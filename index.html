@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,18 +7,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
 :root{
+  color-scheme:light;
   --bg:#f3f5f8; --surface:#fff; --line:#e3e7ee; --text:#1d2330; --text2:#6b7385; --side:#1f2430; --side-text:#aab1c2;
   --accent:#2f6fe4; --accent-soft:#e8f0fd;
   --s1:#257de0; --s2:#f47230;
   --ok:#2f6fe4; --bad:#dc3c3d; --warn:#f18a59; --good:#0aac23;
   --band:rgba(37,125,224,.07);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#121418; --surface:#1b1e24; --line:#2c313a; --text:#e8eaee; --text2:#99a0ad; --side:#0d0f12; --side-text:#8f97a6;
-  --accent:#4a86ee; --accent-soft:#1d2a40; --s1:#338ced; --s2:#e76624; --band:rgba(51,140,237,.10);}}
-:root[data-theme="dark"]{
-  --bg:#121418; --surface:#1b1e24; --line:#2c313a; --text:#e8eaee; --text2:#99a0ad; --side:#0d0f12; --side-text:#8f97a6;
-  --accent:#4a86ee; --accent-soft:#1d2a40; --s1:#338ced; --s2:#e76624; --band:rgba(51,140,237,.10);}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Pretendard","Malgun Gothic",system-ui,sans-serif}
 .app{display:flex;min-height:100vh}
