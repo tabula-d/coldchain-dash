@@ -65,7 +65,8 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
 .empty{padding:40px 20px;text-align:center;color:var(--text2)}
 .err{color:var(--bad);padding:12px}
 .cm td{text-align:center;font-variant-numeric:tabular-nums;border:2px solid var(--surface)}
-@media (max-width:900px){.split{grid-template-columns:1fr}.app{flex-direction:column}nav{width:100%;flex-direction:row;justify-content:center;padding:6px}nav .logo{display:none}.scroll{max-height:none}}
+.split>*{min-width:0}
+@media (max-width:900px){.split{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}.counters{gap:6px}.cnt{padding:8px}.cnt .num{font-size:20px}.app{flex-direction:column}nav{width:100%;flex-direction:row;justify-content:center;padding:6px}nav .logo{display:none}.scroll{max-height:55vh}.chartbox{height:280px}}
 </style>
 </head>
 <body>
@@ -107,8 +108,14 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
         <b id="tripTitle">운행을 고르세요</b><span id="tripMeta" class="small muted"></span>
       </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
+        <label class="small muted">모델 겹쳐 보기 <select id="overlay"><option value="">없음</option></select></label>
+        <span id="alertSummary" class="small"></span>
+      </div>
       <div class="legend" id="tripLegend"></div>
       <div class="chartbox"><canvas id="tripChart"></canvas></div>
+      <div id="scoreBox" style="display:none;margin-top:8px"><div class="small muted">모델 위험 점수 (0~1, 점선 = 알림 문턱)</div>
+        <div class="chartbox" style="height:130px"><canvas id="scoreChart"></canvas></div></div>
     </div>
     <div class="card">
       <b>이 운행의 사건(정답 라벨)</b>
@@ -155,6 +162,11 @@ async function api(path, params = {}) {
     if (path === "trip") { const s = STATIC.series[params.id]?.[params.trip]; if (!s) throw new Error("이 판에는 운행 그래프가 없습니다"); return s; }
     if (path === "runs") return STATIC.runs;
     if (path === "run") return STATIC.run[params.id];
+    if (path === "preds") {
+      if (STATIC.gh) return ghGet(`preds__${params.id}.json`);
+      if (STATIC.preds?.[params.id]) return STATIC.preds[params.id];
+      throw new Error("이 판에는 모델 예측이 없습니다");
+    }
   }
   const r = await fetch("/api/" + path + "?" + new URLSearchParams(params));
   const j = await r.json();
@@ -247,6 +259,7 @@ async function loadDataset(id) {
   filt = null; selTrip = null;
   $("#dsinfo").textContent = `운행 ${DS.n_trips.toLocaleString()}개 · ${Math.round(DS.hours).toLocaleString()}시간 · 기록 ${DS.n_rec.toLocaleString()}줄`;
   renderCounters(); renderTrips(); renderReal();
+  try { fillOverlay(await api("runs")); } catch (e) { fillOverlay([]); }
   const pick = DS.trips.find(t => t.status === "action") || DS.trips[0];
   if (pick) showTrip(pick.trip);
 }
@@ -289,11 +302,14 @@ function renderTrips() {
     $("#triplist").innerHTML = [...g.entries()].sort((a, b) => b[1].length - a[1].length).map(([k, rs], i) =>
       `<details class="group" ${i < 2 || g.size <= 3 ? "open" : ""}><summary>${esc(k)}<span class="muted small">${rs.length}개</span></summary>${tbl(rs)}</details>`).join("");
   }
-  document.querySelectorAll("tr.pick").forEach(tr => tr.onclick = () => showTrip(+tr.dataset.trip));
+  document.querySelectorAll("tr.pick").forEach(tr => tr.onclick = async () => {
+    await showTrip(+tr.dataset.trip);
+    if (window.innerWidth <= 900) $("#tripTitle").scrollIntoView({behavior: "smooth", block: "start"});
+  });
 }
 
 // ---------- 운행 그래프 ----------
-// 사건 구간은 '정답 라벨'이다. 대응 필요 = 빨강 계열, 그 밖 = 회색. (모델 알림은 학습 뒤 여기에 겹칠 예정)
+// 사건 구간은 '정답 라벨'이다. 대응 필요 = 빨강 계열, 그 밖 = 회색.
 const spanPlugin = {
   id: "spans",
   beforeDatasetsDraw(c, _a, o) {
@@ -308,6 +324,51 @@ const spanPlugin = {
     });
   }
 };
+// 위밋 현행 규칙(책자 p.34): 범위 밖이 되면 즉시 알림, 같은 채널에서 이어지면 10분마다 다시 알림. 지속시간 조건 없음.
+const RULE_REPEAT_MIN = 10;
+function ruleAlerts(S) {
+  const out = [];
+  Object.entries(S.ch).forEach(([ch, c]) => {
+    let last = -1e9, prevOut = false;
+    S.t.forEach((t, i) => {
+      const v = c.temp[i]; if (v == null) return;
+      const lo = Array.isArray(c.lo) ? c.lo[i] : c.lo, hi = Array.isArray(c.hi) ? c.hi[i] : c.hi;
+      const o = (hi != null && v > hi) || (lo != null && v < lo);
+      if (o && (!prevOut || t - last >= RULE_REPEAT_MIN)) { out.push({t, ch}); last = t; }
+      prevOut = o;
+    });
+  });
+  return out.sort((a, b) => a.t - b.t);
+}
+// 알림 표시: 그래프 위쪽 줄 = 현행 규칙(회색 ▼), 그 아래 줄 = 모델(초록 ▼)
+const markPlugin = {
+  id: "marks",
+  afterDatasetsDraw(c, _a, o) {
+    const {ctx, chartArea: A, scales: {x}} = c;
+    const tri = (t, y, col) => { const px = x.getPixelForValue(t); if (px < A.left || px > A.right) return;
+      ctx.beginPath(); ctx.moveTo(px - 5, y - 5); ctx.lineTo(px + 5, y - 5); ctx.lineTo(px, y + 4); ctx.closePath();
+      ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = css("--surface"); ctx.lineWidth = 1.5; ctx.stroke(); };
+    ctx.save();
+    (o.rule || []).forEach(a => tri(a.t, A.top + 7, "#6b7385"));
+    (o.model || []).forEach(t => tri(t, A.top + 20, "#008a17"));
+    ctx.restore();
+  }
+};
+let PREDS = {}, scoreChart = null;
+function fillOverlay(runs) {
+  const sel = $("#overlay"), cur = sel.value;
+  const ok = (runs || []).filter(r => r.preds && (!DS || r.preds.dataset === DS.id));
+  sel.innerHTML = `<option value="">없음</option>` + ok.map(r => `<option value="${esc(r.id)}">${esc(r.name)}${r.preds.horizon_min ? ` (${r.preds.horizon_min}분 앞)` : ""}</option>`).join("");
+  if (ok.some(r => r.id === cur)) sel.value = cur;
+  sel.disabled = !ok.length; sel.title = ok.length ? "" : "이 데이터셋에 예측을 저장한 학습 실행이 아직 없습니다";
+}
+$("#overlay").onchange = () => selTrip != null && showTrip(selTrip);
+async function loadPreds(id) {
+  if (!id) return null;
+  if (!PREDS[id]) PREDS[id] = await api("preds", {id});
+  return PREDS[id];
+}
+
 async function showTrip(trip) {
   selTrip = trip;
   document.querySelectorAll("tr.pick").forEach(tr => tr.classList.toggle("sel", +tr.dataset.trip === trip));
@@ -328,23 +389,44 @@ async function showTrip(trip) {
   });
   const spans = S.events.filter(e => e.type !== "bg_episode" || true).map(e => ({a: e.onset_min, b: e.end_min, need: !!e.needs_action, lane: chs.length > 1 && e.ch == chs[1], lanes: chs.length > 1}));
   $("#tripLegend").innerHTML = chs.map(ch => `<span><i style="background:${cols[ch]}"></i>${ch}채널 ${esc(S.ch[ch].usage)} (점선 = 허용 범위)</span>`).join("") +
+    `<span>▼ 위 줄 = 현행 규칙 알림, 아래 줄 = 모델 알림</span>` +
     (S.events.length ? `<span><i class="box" style="background:rgba(220,60,61,.3)"></i>대응 필요 사건</span><span><i class="box" style="background:rgba(128,128,128,.25)"></i>그 밖 사건</span>${chs.length > 1 ? `<span>위 = ${chs[0]}채널, 아래 = ${chs[1]}채널 사건</span>` : ""}` : "");
+  const rule = ruleAlerts(S);
+  let P = null, pt = null;
+  try { P = await loadPreds($("#overlay").value); pt = P?.trips?.[String(trip)] || null; } catch (e) { P = null; }
+  const model = pt?.alerts || [];
+  const nNeed = S.events.filter(e => e.needs_action).length;
+  $("#alertSummary").innerHTML = `<span style="color:#6b7385">▼ 현행 규칙 알림 <b>${rule.length}</b>개</span>` +
+    (P ? ` · <span style="color:#008a17">▼ ${esc(P.label || "모델")} 알림 <b>${model.length}</b>개</span>${pt ? "" : ` <span class="muted">(이 운행 예측 없음)</span>`}` : "") +
+    (DS.real ? "" : ` · 대응 필요 사건 <b>${nNeed}</b>개`);
   const grid = css("--line"), tc = css("--text2");
   if (tripChart) tripChart.destroy();
   tripChart = new Chart($("#tripChart"), {
-    type: "line", data: {datasets: ds}, plugins: [spanPlugin],
+    type: "line", data: {datasets: ds}, plugins: [spanPlugin, markPlugin],
     options: {
       animation: false, maintainAspectRatio: false, parsing: true, normalized: true,
       interaction: {mode: "index", intersect: false},
       scales: {x: {type: "linear", title: {display: true, text: "경과(분)", color: tc}, grid: {color: grid}, ticks: {color: tc}},
-               y: {title: {display: true, text: "℃", color: tc}, grid: {color: grid}, ticks: {color: tc}}},
-      plugins: {legend: {display: false}, spans: {spans},
+               y: {title: {display: true, text: "℃", color: tc}, grid: {color: grid}, ticks: {color: tc}, afterFit: a => { a.width = 56; }}},
+      layout: {padding: {top: 4}},
+      plugins: {legend: {display: false}, spans: {spans}, marks: {rule, model},
         tooltip: {filter: i => !i.dataset._band, callbacks: {
           title: it => `${(+it[0].parsed.x).toFixed(0)}분 · ${S.status[it[0].dataIndex] ?? ""}`,
           label: i => `${i.dataset.label}: ${f1(i.parsed.y)}℃`,
           afterBody: it => { const t = it[0].parsed.x; return S.events.filter(e => e.onset_min <= t && t <= e.end_min).map(e => `▸ ${e.name} (${e.ch}채널${e.needs_action ? ", 대응 필요" : ""})`); }}}}
     }
   });
+  if (scoreChart) { scoreChart.destroy(); scoreChart = null; }
+  $("#scoreBox").style.display = pt?.score ? "" : "none";
+  if (pt?.score) {
+    const xs = tripChart.scales.x;
+    scoreChart = new Chart($("#scoreChart"), {type: "line",
+      data: {datasets: [{label: "위험 점수", data: pt.t.map((t, i) => ({x: t, y: pt.score[i]})), borderColor: "#008a17", backgroundColor: "#008a17", borderWidth: 2, pointRadius: 0}]
+        .concat(P.threshold != null ? [{label: "문턱", data: [{x: xs.min, y: P.threshold}, {x: xs.max, y: P.threshold}], borderColor: "#6b7385", borderDash: [5, 4], borderWidth: 1, pointRadius: 0}] : [])},
+      options: {animation: false, maintainAspectRatio: false, interaction: {mode: "nearest", axis: "x", intersect: false},
+        scales: {x: {type: "linear", min: xs.min, max: xs.max, grid: {color: grid}, ticks: {color: tc}}, y: {min: 0, max: 1, grid: {color: grid}, ticks: {color: tc, stepSize: .5}, afterFit: a => { a.width = 56; }}},
+        plugins: {legend: {display: false}, tooltip: {callbacks: {title: it => `${(+it[0].parsed.x).toFixed(0)}분`, label: i => `${i.dataset.label}: ${(+i.parsed.y).toFixed(2)}`}}}}});
+  }
   const bad = chs.flatMap(ch => S.ch[ch].bad.map(b => `${ch}채널 ${b.t.toFixed(0)}분 ${b.v}`));
   $("#tripEvents").innerHTML = (S.events.length ? `<table><thead><tr><th>사건</th><th>칸</th><th class="num">시작~끝(분)</th><th>대응 필요</th><th>이탈 유발</th><th class="num">최대 초과</th></tr></thead><tbody>` +
     S.events.map(e => `<tr><td>${esc(e.name)}${e.group ? `<div class="small muted">${esc(e.group)}</div>` : ""}</td><td>${e.ch}</td>
@@ -379,6 +461,7 @@ async function loadRuns() {
   if (!STATIC && !SERVER) { $("#runlist").innerHTML = `<div class="empty">먼저 운행 관제 화면에서 데이터를 연결하세요</div>`; return; }
   if (STATIC?.gh) { try { await ghLoad(true); } catch (e) { /* 다음 차례에 다시 */ } $("#mode").textContent = `GitHub · 데이터 ${STATIC.built} · 학습 ${STATIC.runsBuilt}`; }
   try { runs = await api("runs"); } catch (e) { $("#runlist").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  fillOverlay(runs);
   if (!runs.length) { $("#runlist").innerHTML = `<div class="empty">아직 학습 기록이 없습니다</div>`; return; }
   const keys = [...new Set(runs.flatMap(r => Object.keys(r.metrics || {}).filter(k => k !== "epoch" && typeof r.metrics[k] === "number")))].slice(0, 4);
   $("#runlist").innerHTML = `<table><thead><tr><th>상태</th><th>실행</th><th class="num">에포크</th>${keys.map(k => `<th class="num">${esc(k)}</th>`).join("")}</tr></thead><tbody>` +
