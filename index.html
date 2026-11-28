@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>콜드체인 학습 관제</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f3f5f8; --surface:#fff; --line:#e3e7ee; --text:#1d2330; --text2:#6b7385; --side:#1f2430; --side-text:#aab1c2;
+  --accent:#2f6fe4; --accent-soft:#e8f0fd;
+  --s1:#257de0; --s2:#f47230;
+  --ok:#2f6fe4; --bad:#dc3c3d; --warn:#f18a59; --good:#0aac23;
+  --band:rgba(37,125,224,.07);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121418; --surface:#1b1e24; --line:#2c313a; --text:#e8eaee; --text2:#99a0ad; --side:#0d0f12; --side-text:#8f97a6;
+  --accent:#4a86ee; --accent-soft:#1d2a40; --s1:#338ced; --s2:#e76624; --band:rgba(51,140,237,.10);}}
+:root[data-theme="dark"]{
+  --bg:#121418; --surface:#1b1e24; --line:#2c313a; --text:#e8eaee; --text2:#99a0ad; --side:#0d0f12; --side-text:#8f97a6;
+  --accent:#4a86ee; --accent-soft:#1d2a40; --s1:#338ced; --s2:#e76624; --band:rgba(51,140,237,.10);}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Pretendard","Malgun Gothic",system-ui,sans-serif}
+.app{display:flex;min-height:100vh}
+nav{width:76px;background:var(--side);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px;flex-shrink:0}
+nav .logo{color:#fff;font-weight:800;font-size:18px;margin-bottom:14px}
+nav button{all:unset;cursor:pointer;width:64px;padding:8px 0;border-radius:8px;color:var(--side-text);font-size:11px;text-align:center}
+nav button svg{display:block;margin:0 auto 4px;width:20px;height:20px}
+nav button.on{background:var(--accent);color:#fff}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
+header h1{font-size:18px;margin:0}
+select,input{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.muted{color:var(--text2)} .small{font-size:12px}
+.page{display:none;flex:1;min-height:0} .page.on{display:flex}
+.split{display:grid;grid-template-columns:minmax(360px,520px) 1fr;gap:16px;padding:16px;width:100%;min-height:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0}
+.tabs{display:flex;gap:16px;border-bottom:1px solid var(--line);margin:-4px 0 10px;font-size:13px;flex-wrap:wrap}
+.tabs span{padding:6px 0;cursor:pointer;color:var(--text2)} .tabs span.on{color:var(--accent);border-bottom:2px solid var(--accent);font-weight:600}
+.counters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cnt{border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;position:relative}
+.cnt.on{outline:2px solid var(--accent)}
+.cnt .lab{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.cnt .num{font-size:26px;font-weight:700;margin-top:2px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.d-normal{background:var(--ok)} .d-action{background:var(--bad)} .d-error{background:var(--warn)}
+.group{border:1px solid var(--line);border-radius:10px;margin-top:8px;overflow:hidden}
+.group>summary{padding:9px 12px;cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between}
+.group>summary::-webkit-details-marker{display:none}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font-weight:600;color:var(--text2);text-align:left;background:var(--bg);padding:6px 8px;white-space:nowrap}
+td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{background:var(--accent-soft)}
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 8px;font-size:12px;border:1px solid currentColor;white-space:nowrap}
+.b-normal{color:var(--ok)} .b-action{color:var(--bad)} .b-error{color:var(--warn)}
+.b-running{color:var(--accent)} .b-done{color:var(--good)} .b-failed{color:var(--bad)} .b-stale{color:var(--warn)} .b-unknown{color:var(--text2)}
+.t-out{color:var(--bad);font-weight:600}
+.scroll{overflow:auto;max-height:calc(100vh - 330px)}
+.chartbox{position:relative;height:340px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .k{font-size:12px;color:var(--text2)}
+pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;background:var(--bg);padding:10px;border-radius:8px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text2);margin:6px 0}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.legend i.box{height:10px;width:12px;border-radius:2px}
+.empty{padding:40px 20px;text-align:center;color:var(--text2)}
+.err{color:var(--bad);padding:12px}
+.cm td{text-align:center;font-variant-numeric:tabular-nums;border:2px solid var(--surface)}
+@media (max-width:900px){.split{grid-template-columns:1fr}.app{flex-direction:column}nav{width:100%;flex-direction:row;justify-content:center;padding:6px}nav .logo{display:none}.scroll{max-height:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+  <div class="logo">CC</div>
+  <button data-page="data" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 7 4-14 3 7h4"/></svg>운행 관제</button>
+  <button data-page="real"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>사실감</button>
+  <button data-page="runs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3"/></svg>학습 결과</button>
+</nav>
+<main>
+<header>
+  <h1 id="title">운행 관제</h1>
+  <label class="small muted">데이터셋 <select id="ds"></select></label>
+  <span id="dsinfo" class="small muted"></span>
+  <span style="flex:1"></span>
+  <span id="mode" class="small muted"></span>
+  <a href="#" id="ghReload" class="small" style="color:var(--accent);text-decoration:none" onclick="return false">새로 고침</a>
+  <a href="#" id="ghLogout" class="small muted" style="text-decoration:none" onclick="return false" hidden>연결 끊기</a>
+  <label class="small" style="cursor:pointer;color:var(--accent)" title="build.py로 만든 묶음 파일(.json). 브라우저 안에서만 읽고 어디에도 보내지 않습니다">데이터 파일 열기<input type="file" id="file" accept=".json" hidden></label>
+</header>
+
+<!-- 운행 관제 -->
+<section class="page on" id="p-data"><div class="split">
+  <div class="col">
+    <div class="card">
+      <input id="q" placeholder="운행번호, 칸 종류, 사건으로 검색" style="width:100%;margin-bottom:10px">
+      <div class="counters" id="counters"></div>
+    </div>
+    <div class="card" style="flex:1;min-height:0">
+      <div class="tabs" id="groupby">
+        <span data-g="layout" class="on">칸 배치별</span><span data-g="main">주요 사건별</span><span data-g="none">묶지 않음</span>
+      </div>
+      <div class="scroll" id="triplist"></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+        <b id="tripTitle">운행을 고르세요</b><span id="tripMeta" class="small muted"></span>
+      </div>
+      <div class="legend" id="tripLegend"></div>
+      <div class="chartbox"><canvas id="tripChart"></canvas></div>
+    </div>
+    <div class="card">
+      <b>이 운행의 사건(정답 라벨)</b>
+      <div class="scroll" style="max-height:260px;margin-top:8px" id="tripEvents"></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- 사실감 -->
+<section class="page" id="p-real"><div style="padding:16px;width:100%;display:flex;flex-direction:column;gap:16px">
+  <div class="card"><b>데이터셋 구성</b><div id="realKpis" class="kpis" style="margin-top:10px"></div></div>
+  <div class="card"><b>사건 종류별 개수와 정답 비율</b><div id="evTypes" style="margin-top:8px;overflow:auto"></div></div>
+  <div class="card"><b>실데이터 대 가상 — 온도 통계</b><div id="stats" style="margin-top:8px;overflow:auto"></div></div>
+  <div class="card"><b>생성 설정(meta.json)과 보정 기록</b><div class="split" style="padding:0;margin-top:8px"><pre id="meta"></pre><pre id="calib"></pre></div></div>
+</div></section>
+
+<!-- 학습 결과 -->
+<section class="page" id="p-runs"><div class="split">
+  <div class="col">
+    <div class="card" style="flex:1"><b>학습 실행</b> <span class="small muted">out/runs/</span>
+      <div class="scroll" id="runlist" style="margin-top:8px"></div></div>
+  </div>
+  <div class="col" id="runDetail"><div class="card empty">학습 실행을 고르세요.<br><span class="small">학습 코드에서 <code>runlog.RunLogger</code>로 기록하면 여기에 나옵니다.</span></div></div>
+</div></section>
+</main>
+</div>
+
+<script>
+"use strict";
+let STATIC = window.DASH_DATA || null;             // 묶음 파일(build.py)을 열었거나 데이터가 들어간 판
+const SERVER = !STATIC && /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.port !== "";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const f1 = v => v == null || Number.isNaN(v) ? "—" : (+v).toFixed(1);
+const fnum = v => v == null ? "—" : typeof v === "number" ? (Math.abs(v) >= 100 || Number.isInteger(v) ? v.toLocaleString("ko-KR", {maximumFractionDigits: 1}) : v.toFixed(3)) : esc(v);
+const STATUS = {normal: "정상", action: "대응 필요", error: "이상값"};
+const RUNSTATE = {running: "학습 중", done: "완료", failed: "실패", stale: "멈춤?", unknown: "알 수 없음"};
+
+async function api(path, params = {}) {
+  if (STATIC) {
+    if (path === "datasets") return STATIC.datasets;
+    if (path === "dataset") return STATIC.ds[params.id];
+    if (path === "trip") { const s = STATIC.series[params.id]?.[params.trip]; if (!s) throw new Error("이 판에는 운행 그래프가 없습니다"); return s; }
+    if (path === "runs") return STATIC.runs;
+    if (path === "run") return STATIC.run[params.id];
+  }
+  const r = await fetch("/api/" + path + "?" + new URLSearchParams(params));
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+
+// ---------- 화면 전환 ----------
+const TITLES = {data: "운행 관제", real: "사실감 점검", runs: "학습 결과"};
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.page));
+  $("#title").textContent = TITLES[b.dataset.page];
+  if (b.dataset.page === "runs") loadRuns();
+});
+
+// ---------- 데이터셋 ----------
+let DS = null, filt = null, groupBy = "layout", selTrip = null, tripChart = null;
+
+// ---------- 비공개 GitHub 저장소(dash-data 브랜치)에서 읽기 ----------
+// 토큰은 이 브라우저(localStorage)에만 두고 api.github.com 말고는 어디에도 보내지 않는다.
+const store = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+               set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }};
+const GH = {ref: "dash-data", repo: null, token: null};
+(() => { const p = new URLSearchParams(location.search); if (p.get("repo")) store.set("dash.repo", p.get("repo"));
+  GH.repo = store.get("dash.repo"); GH.token = store.get("dash.token"); })();
+async function ghGet(name) {
+  const r = await fetch(`https://api.github.com/repos/${GH.repo}/contents/${name}?ref=${GH.ref}`,
+    {headers: {Authorization: `Bearer ${GH.token}`, Accept: "application/vnd.github.raw+json"}, cache: "no-store"});
+  if (r.status === 401) throw new Error("토큰이 틀렸거나 만료됐습니다");
+  if (r.status === 403 || r.status === 404) throw new Error("저장소나 dash-data 브랜치를 읽지 못했습니다(저장소 이름과 토큰 권한을 확인)");
+  if (!r.ok) throw new Error(`GitHub 응답 ${r.status}`);
+  return r.json();
+}
+async function ghLoad(runsOnly) {
+  const R = await ghGet("runs.json");
+  if (!runsOnly || !STATIC) STATIC = Object.assign(await ghGet("datasets.json"), {gh: true});
+  Object.assign(STATIC, {runs: R.runs, run: R.run, runsBuilt: R.built});
+}
+function ghForm(msg) {
+  return `<div class="empty" style="text-align:left;max-width:440px;margin:0 auto"><b>팀 데이터 연결</b>
+    <p class="small muted">데이터는 비공개 저장소에 있어 팀 토큰이 있어야 보입니다. 토큰은 이 브라우저에만 저장됩니다.</p>
+    ${msg ? `<p class="err" style="padding:0">${esc(msg)}</p>` : ""}
+    <label class="small">저장소 <input id="ghRepo" placeholder="owner/repo" value="${esc(GH.repo || "")}" style="width:100%;margin:4px 0 10px"></label>
+    <label class="small">토큰 <input id="ghToken" type="password" placeholder="github_pat_…" value="${esc(GH.token || "")}" style="width:100%;margin:4px 0 10px"></label>
+    <button id="ghGo" style="font:inherit;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 16px;cursor:pointer">연결</button>
+    <p class="small muted" style="margin-top:16px">또는 <code>.json</code> 묶음 파일을 이 창에 끌어다 놓으세요.</p></div>`;
+}
+function bindGhForm() {
+  const b = $("#ghGo"); if (!b) return;
+  b.onclick = async () => {
+    GH.repo = $("#ghRepo").value.trim(); GH.token = $("#ghToken").value.trim();
+    store.set("dash.repo", GH.repo); store.set("dash.token", GH.token);
+    $("#triplist").innerHTML = `<div class="empty">불러오는 중…</div>`;
+    STATIC = null; loadDatasets();
+  };
+}
+$("#ghReload").onclick = () => { if (GH.token && STATIC?.gh) { STATIC = null; loadDatasets(); } else location.reload(); };
+$("#ghLogout").onclick = () => { store.set("dash.token", null); location.reload(); };
+
+async function openBundle(file) {
+  try { STATIC = JSON.parse(await file.text()); } catch (e) { alert("묶음 파일을 읽지 못했습니다: " + e.message); return; }
+  if (!STATIC.datasets) { alert("대시보드 묶음 파일이 아닙니다"); STATIC = null; return; }
+  selRun = null; await loadDatasets();
+  if ($("#p-runs").classList.contains("on")) loadRuns();
+}
+$("#file").onchange = e => e.target.files[0] && openBundle(e.target.files[0]);
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) openBundle(f); });
+
+async function loadDatasets() {
+  if (!STATIC && !SERVER) {
+    $("#mode").textContent = "";
+    if (GH.repo && GH.token) {
+      try { await ghLoad(false); } catch (e) { $("#triplist").innerHTML = ghForm(e.message); bindGhForm(); return; }
+    } else { $("#triplist").innerHTML = ghForm(); bindGhForm(); return; }
+  }
+  const list = await api("datasets");
+  $("#ds").innerHTML = list.map(d => `<option value="${esc(d.id)}" ${d.has_trips ? "" : "disabled"}>${esc(d.name)}${d.has_trips ? "" : " (csv 없음)"}</option>`).join("");
+  const first = list.find(d => d.has_trips);
+  if (first) { $("#ds").value = first.id; loadDataset(first.id); }
+  $("#mode").textContent = STATIC?.gh ? `GitHub · 데이터 ${STATIC.built} · 학습 ${STATIC.runsBuilt}` : STATIC ? `묶음 파일 · ${STATIC.built}` : "로컬 서버 · 새로 고침하면 최신";
+  $("#ghLogout").hidden = !STATIC?.gh;
+}
+$("#ds").onchange = e => loadDataset(e.target.value);
+
+async function loadDataset(id) {
+  $("#triplist").innerHTML = `<div class="empty">불러오는 중…</div>`;
+  try { DS = await api("dataset", {id}); } catch (e) { $("#triplist").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  filt = null; selTrip = null;
+  $("#dsinfo").textContent = `운행 ${DS.n_trips.toLocaleString()}개 · ${Math.round(DS.hours).toLocaleString()}시간 · 기록 ${DS.n_rec.toLocaleString()}줄`;
+  renderCounters(); renderTrips(); renderReal();
+  const pick = DS.trips.find(t => t.status === "action") || DS.trips[0];
+  if (pick) showTrip(pick.trip);
+}
+
+function renderCounters() {
+  $("#counters").innerHTML = ["normal", "action", "error"].map(k => `
+    <div class="cnt ${filt === k ? "on" : ""}" data-k="${k}" title="눌러서 이 상태만 보기">
+      <div class="lab"><span class="dot d-${k}"></span>${esc(DS.labels[k])}</div>
+      <div class="num">${DS.counts[k].toLocaleString()}</div></div>`).join("");
+  document.querySelectorAll(".cnt").forEach(c => c.onclick = () => { filt = filt === c.dataset.k ? null : c.dataset.k; renderCounters(); renderTrips(); });
+}
+$("#q").oninput = () => renderTrips();
+document.querySelectorAll("#groupby span").forEach(s => s.onclick = () => {
+  groupBy = s.dataset.g; document.querySelectorAll("#groupby span").forEach(x => x.classList.toggle("on", x === s)); renderTrips();
+});
+
+function tempCell(v, lo, hi) {
+  if (v == null) return `<span class="muted">—</span>`;
+  const out = (lo != null && v < lo) || (hi != null && v > hi);
+  return `<span class="${out ? "t-out" : ""}">${f1(v)}℃</span>`;
+}
+function tripRow(t) {
+  return `<tr class="pick ${t.trip === selTrip ? "sel" : ""}" data-trip="${t.trip}">
+    <td><span class="badge b-${t.status}">${esc(DS.labels[t.status])}</span></td>
+    <td><b>${t.trip}</b><div class="small muted">${esc(t.layout)} · ${f1(t.dur_h)}시간</div></td>
+    <td class="num">${tempCell(t.last1, t.lo1, t.hi1)}<span class="muted"> | </span>${tempCell(t.last2, t.lo2, t.hi2)}</td>
+    <td class="small">${DS.real ? `이탈 기록 ${(t.out_frac * 100).toFixed(0)}%` : esc(t.main)}${t.n_action ? ` <span class="muted">(대응 ${t.n_action})</span>` : ""}</td></tr>`;
+}
+function renderTrips() {
+  const q = $("#q").value.trim();
+  let rows = DS.trips.filter(t => (!filt || t.status === filt) && (!q || `${t.trip} ${t.layout} ${t.causes} ${t.main}`.includes(q)));
+  const head = `<table><thead><tr><th>상태</th><th>운행</th><th class="num">1|2채널 마지막 온도</th><th>${DS.real ? "이탈" : "주요 사건"}</th></tr></thead><tbody>`;
+  const LIMIT = 300;
+  const tbl = rs => head + rs.slice(0, LIMIT).map(tripRow).join("") + `</tbody></table>` + (rs.length > LIMIT ? `<div class="small muted" style="padding:6px">앞 ${LIMIT}개만 보임 — 검색으로 좁히세요</div>` : "");
+  if (!rows.length) { $("#triplist").innerHTML = `<div class="empty">맞는 운행이 없습니다</div>`; return; }
+  if (groupBy === "none" || (groupBy === "main" && DS.real)) { $("#triplist").innerHTML = tbl(rows); }
+  else {
+    const g = new Map();
+    rows.forEach(t => { const k = t[groupBy] || "—"; if (!g.has(k)) g.set(k, []); g.get(k).push(t); });
+    $("#triplist").innerHTML = [...g.entries()].sort((a, b) => b[1].length - a[1].length).map(([k, rs], i) =>
+      `<details class="group" ${i < 2 || g.size <= 3 ? "open" : ""}><summary>${esc(k)}<span class="muted small">${rs.length}개</span></summary>${tbl(rs)}</details>`).join("");
+  }
+  document.querySelectorAll("tr.pick").forEach(tr => tr.onclick = () => showTrip(+tr.dataset.trip));
+}
+
+// ---------- 운행 그래프 ----------
+// 사건 구간은 '정답 라벨'이다. 대응 필요 = 빨강 계열, 그 밖 = 회색. (모델 알림은 학습 뒤 여기에 겹칠 예정)
+const spanPlugin = {
+  id: "spans",
+  beforeDatasetsDraw(c, _a, o) {
+    const {ctx, chartArea: A, scales: {x}} = c;
+    (o.spans || []).forEach(s => {
+      const x0 = Math.max(x.getPixelForValue(s.a), A.left), x1 = Math.min(x.getPixelForValue(s.b), A.right);
+      if (x1 <= x0) return;
+      ctx.save(); ctx.fillStyle = s.need ? "rgba(220,60,61,.16)" : "rgba(128,128,128,.12)";
+      const h = (A.bottom - A.top);
+      ctx.fillRect(x0, A.top + (s.lane ? h / 2 : 0), Math.max(x1 - x0, 2), s.lanes ? h / 2 : h);
+      ctx.restore();
+    });
+  }
+};
+async function showTrip(trip) {
+  selTrip = trip;
+  document.querySelectorAll("tr.pick").forEach(tr => tr.classList.toggle("sel", +tr.dataset.trip === trip));
+  const meta = DS.trips.find(t => t.trip === trip) || {};
+  $("#tripTitle").textContent = `운행 ${trip}`;
+  $("#tripMeta").textContent = `${meta.layout ?? ""} · ${f1(meta.dur_h)}시간 · 기록 ${meta.n_rec ?? "?"}줄 · 이탈 기록 ${((meta.out_frac || 0) * 100).toFixed(0)}%`;
+  let S;
+  try { S = await api("trip", {id: DS.id, trip}); } catch (e) { $("#tripEvents").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  const cols = {1: css("--s1"), 2: css("--s2")};
+  const ds = [];
+  const chs = Object.keys(S.ch);
+  chs.forEach(ch => {
+    const c = S.ch[ch], col = cols[ch];
+    const lo = Array.isArray(c.lo) ? c.lo : S.t.map(() => c.lo), hi = Array.isArray(c.hi) ? c.hi : S.t.map(() => c.hi);
+    ds.push({label: `${ch}채널 ${c.usage}`, data: S.t.map((t, i) => ({x: t, y: c.temp[i]})), borderColor: col, backgroundColor: col, borderWidth: 2, pointRadius: 0, spanGaps: false, tension: 0});
+    ds.push({label: `${ch}채널 허용 상한`, data: S.t.map((t, i) => ({x: t, y: hi[i]})), borderColor: col, borderDash: [5, 4], borderWidth: 1, pointRadius: 0, _band: true});
+    ds.push({label: `${ch}채널 허용 하한`, data: S.t.map((t, i) => ({x: t, y: lo[i]})), borderColor: col, borderDash: [2, 3], borderWidth: 1, pointRadius: 0, _band: true});
+  });
+  const spans = S.events.filter(e => e.type !== "bg_episode" || true).map(e => ({a: e.onset_min, b: e.end_min, need: !!e.needs_action, lane: chs.length > 1 && e.ch == chs[1], lanes: chs.length > 1}));
+  $("#tripLegend").innerHTML = chs.map(ch => `<span><i style="background:${cols[ch]}"></i>${ch}채널 ${esc(S.ch[ch].usage)} (점선 = 허용 범위)</span>`).join("") +
+    (S.events.length ? `<span><i class="box" style="background:rgba(220,60,61,.3)"></i>대응 필요 사건</span><span><i class="box" style="background:rgba(128,128,128,.25)"></i>그 밖 사건</span>${chs.length > 1 ? `<span>위 = ${chs[0]}채널, 아래 = ${chs[1]}채널 사건</span>` : ""}` : "");
+  const grid = css("--line"), tc = css("--text2");
+  if (tripChart) tripChart.destroy();
+  tripChart = new Chart($("#tripChart"), {
+    type: "line", data: {datasets: ds}, plugins: [spanPlugin],
+    options: {
+      animation: false, maintainAspectRatio: false, parsing: true, normalized: true,
+      interaction: {mode: "index", intersect: false},
+      scales: {x: {type: "linear", title: {display: true, text: "경과(분)", color: tc}, grid: {color: grid}, ticks: {color: tc}},
+               y: {title: {display: true, text: "℃", color: tc}, grid: {color: grid}, ticks: {color: tc}}},
+      plugins: {legend: {display: false}, spans: {spans},
+        tooltip: {filter: i => !i.dataset._band, callbacks: {
+          title: it => `${(+it[0].parsed.x).toFixed(0)}분 · ${S.status[it[0].dataIndex] ?? ""}`,
+          label: i => `${i.dataset.label}: ${f1(i.parsed.y)}℃`,
+          afterBody: it => { const t = it[0].parsed.x; return S.events.filter(e => e.onset_min <= t && t <= e.end_min).map(e => `▸ ${e.name} (${e.ch}채널${e.needs_action ? ", 대응 필요" : ""})`); }}}}
+    }
+  });
+  const bad = chs.flatMap(ch => S.ch[ch].bad.map(b => `${ch}채널 ${b.t.toFixed(0)}분 ${b.v}`));
+  $("#tripEvents").innerHTML = (S.events.length ? `<table><thead><tr><th>사건</th><th>칸</th><th class="num">시작~끝(분)</th><th>대응 필요</th><th>이탈 유발</th><th class="num">최대 초과</th></tr></thead><tbody>` +
+    S.events.map(e => `<tr><td>${esc(e.name)}${e.group ? `<div class="small muted">${esc(e.group)}</div>` : ""}</td><td>${e.ch}</td>
+      <td class="num">${f1(e.onset_min)}~${f1(e.end_min)}</td><td>${e.needs_action ? `<span class="badge b-action">예</span>` : `<span class="muted">아니오</span>`}</td>
+      <td>${e.caused_out ? "예" : "아니오"}</td><td class="num">${e.max_excess_c != null ? f1(e.max_excess_c) + "℃" : "—"}</td></tr>`).join("") + `</tbody></table>`
+    : `<div class="empty">${DS.real ? "실데이터는 원인 정답이 없습니다" : "사건 없음"}</div>`) +
+    (bad.length ? `<div class="small" style="margin-top:8px;color:var(--warn)">센서 이상값(그래프에서 뺌): ${esc(bad.slice(0, 10).join(", "))}${bad.length > 10 ? " …" : ""}</div>` : "");
+}
+
+// ---------- 사실감 ----------
+function table(cols, rows, numFrom = 0) {
+  return `<table><thead><tr>${cols.map((c, i) => `<th class="${i >= numFrom ? "num" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr>${r.map((v, i) => `<td class="${i >= numFrom ? "num" : ""}">${fnum(v)}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
+}
+function renderReal() {
+  const s = DS.side || {};
+  const k = [["운행", DS.n_trips], ["운행 시간", Math.round(DS.hours)], ["기록 줄", DS.n_rec], ["대응 필요 운행", DS.counts.action]];
+  if (s.heldout) Object.entries(s.heldout).forEach(([n, v]) => { if (v && v.mean != null) k.push([`판별 AUC · ${n}`, `${v.mean.toFixed(3)} ± ${(v.sd ?? 0).toFixed(3)}`]); });
+  $("#realKpis").innerHTML = k.map(([n, v]) => `<div class="kpi"><div class="k">${esc(n)}</div><div class="v">${fnum(v)}</div></div>`).join("") +
+    (s.heldout ? `<div class="small muted" style="grid-column:1/-1">판별 AUC 0.5에 가까울수록 가상과 실데이터를 구분하기 어렵다(= 사실적).</div>` : "");
+  $("#evTypes").innerHTML = DS.ev_types.length ? table(["종류", "화면 이름", "개수", "대응 필요 비율", "이탈 유발 비율", "채점 대상 비율"],
+    DS.ev_types.map(e => [e.type, e.name, e.n, e.needs_action, e.caused_out, e.scored]), 2) : `<div class="muted">사건 파일(events.csv) 없음</div>`;
+  $("#stats").innerHTML = s.stats_compare ? table(s.stats_compare.columns, s.stats_compare.rows, 2) : `<div class="muted">없음</div>`;
+  $("#meta").textContent = s.meta ? JSON.stringify(s.meta, null, 1) : "meta.json 없음";
+  $("#calib").textContent = s.calib_log ? `${s.calib_log.name}\n\n${s.calib_log.text}` : "보정 기록 없음";
+}
+
+// ---------- 학습 결과 ----------
+let selRun = null, runCharts = [], pollTimer = null;
+async function loadRuns() {
+  let runs;
+  if (!STATIC && !SERVER) { $("#runlist").innerHTML = `<div class="empty">먼저 운행 관제 화면에서 데이터를 연결하세요</div>`; return; }
+  if (STATIC?.gh) { try { await ghLoad(true); } catch (e) { /* 다음 차례에 다시 */ } $("#mode").textContent = `GitHub · 데이터 ${STATIC.built} · 학습 ${STATIC.runsBuilt}`; }
+  try { runs = await api("runs"); } catch (e) { $("#runlist").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  if (!runs.length) { $("#runlist").innerHTML = `<div class="empty">아직 학습 기록이 없습니다</div>`; return; }
+  const keys = [...new Set(runs.flatMap(r => Object.keys(r.metrics || {}).filter(k => k !== "epoch" && typeof r.metrics[k] === "number")))].slice(0, 4);
+  $("#runlist").innerHTML = `<table><thead><tr><th>상태</th><th>실행</th><th class="num">에포크</th>${keys.map(k => `<th class="num">${esc(k)}</th>`).join("")}</tr></thead><tbody>` +
+    runs.map(r => `<tr class="pick ${r.id === selRun ? "sel" : ""}" data-id="${esc(r.id)}"><td><span class="badge b-${r.state}">${RUNSTATE[r.state] || r.state}</span></td>
+      <td><b>${esc(r.name)}</b><div class="small muted">${esc(r.model || "")} ${esc(r.started || "")}</div></td><td class="num">${r.epochs}</td>
+      ${keys.map(k => `<td class="num">${fnum(r.metrics?.[k])}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
+  document.querySelectorAll("#runlist tr.pick").forEach(tr => tr.onclick = () => showRun(tr.dataset.id));
+  if (!selRun) showRun(runs[0].id);
+  clearTimeout(pollTimer);
+  // 로컬 서버: 학습 중일 때 5초마다 / GitHub: 30초마다(집 PC가 1분마다 올림)
+  const every = STATIC?.gh ? 30000 : (!STATIC && runs.some(r => r.state === "running")) ? 5000 : 0;
+  if (every && $("#p-runs").classList.contains("on")) pollTimer = setTimeout(() => { loadRuns(); if (selRun) showRun(selRun, true); }, every);
+}
+async function showRun(id, quiet) {
+  selRun = id;
+  document.querySelectorAll("#runlist tr.pick").forEach(tr => tr.classList.toggle("sel", tr.dataset.id === id));
+  let R;
+  try { R = await api("run", {id}); } catch (e) { $("#runDetail").innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
+  const H = R.history || [];
+  const mkeys = [...new Set(H.flatMap(h => Object.keys(h)))].filter(k => k !== "epoch" && H.some(h => typeof h[k] === "number"));
+  const lossK = mkeys.filter(k => /loss/i.test(k)), otherK = mkeys.filter(k => !/loss/i.test(k));
+  const fin = R.final || (H.length ? H[H.length - 1] : {});
+  $("#runDetail").innerHTML = `
+    <div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">${esc(R.name)}</b>
+      <span class="badge b-${R.state}">${RUNSTATE[R.state] || R.state}</span><span class="small muted">${esc(R.started || "")} → ${esc(R.updated || "")}</span></div>
+      ${R.message ? `<div class="small" style="margin-top:6px">${esc(R.message)}</div>` : ""}
+      <div class="kpis" style="margin-top:10px">${Object.entries(fin).filter(([k, v]) => typeof v === "number" && k !== "epoch").map(([k, v]) => `<div class="kpi"><div class="k">${esc(k)}</div><div class="v">${fnum(v)}</div></div>`).join("") || `<span class="muted">최종 지표 없음</span>`}</div></div>
+    ${lossK.length ? `<div class="card"><b>손실</b> <span class="small muted">에포크별</span><div class="chartbox" style="height:260px"><canvas id="cLoss"></canvas></div></div>` : ""}
+    ${otherK.length ? `<div class="card"><b>검증 지표</b> <span class="small muted">에포크별</span><div class="chartbox" style="height:260px"><canvas id="cMet"></canvas></div></div>` : ""}
+    ${R.compare ? `<div class="card"><b>비교</b><div style="overflow:auto;margin-top:8px" id="cmp"></div></div>` : ""}
+    ${R.confusion ? `<div class="card"><b>원인 혼동 행렬</b> <span class="small muted">행 = 정답, 열 = 예측</span><div style="overflow:auto;margin-top:8px" id="cm"></div></div>` : ""}
+    <div class="card"><b>설정</b><pre style="margin-top:8px">${esc(JSON.stringify(R.config, null, 1))}</pre></div>`;
+  runCharts.forEach(c => c.destroy()); runCharts = [];
+  const pal = ["--s1", "--s2"].map(css).concat(["#00b894", "#f2a600", "#ee7fac", "#008a17", "#7c5cff", "#9a6b3f"]);
+  const line = (el, keys) => runCharts.push(new Chart(el, {type: "line",
+    data: {labels: H.map(h => h.epoch), datasets: keys.map((k, i) => ({label: k, data: H.map(h => h[k] ?? null), borderColor: pal[i % pal.length], backgroundColor: pal[i % pal.length], borderWidth: 2, pointRadius: H.length < 40 ? 3 : 0, spanGaps: true}))},
+    options: {animation: false, maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+      scales: {x: {title: {display: true, text: "에포크", color: css("--text2")}, grid: {color: css("--line")}, ticks: {color: css("--text2")}}, y: {grid: {color: css("--line")}, ticks: {color: css("--text2")}}},
+      plugins: {legend: {labels: {color: css("--text"), boxWidth: 14, boxHeight: 3}}, tooltip: {callbacks: {label: i => `${i.dataset.label}: ${fnum(i.parsed.y)}`}}}}}));
+  if (lossK.length) line($("#cLoss"), lossK);
+  if (otherK.length) line($("#cMet"), otherK);
+  if (R.compare) {
+    const names = Object.keys(R.compare), mk = [...new Set(names.flatMap(n => Object.keys(R.compare[n])))];
+    $("#cmp").innerHTML = table(["지표", ...names], mk.map(k => [k, ...names.map(n => R.compare[n][k])]), 1);
+  }
+  if (R.confusion) {
+    const {labels: L, matrix: M} = R.confusion;
+    const rowSum = M.map(r => r.reduce((a, b) => a + b, 0) || 1);
+    $("#cm").innerHTML = `<table class="cm"><thead><tr><th></th>${L.map(l => `<th class="num">${esc(l)}</th>`).join("")}</tr></thead><tbody>` +
+      M.map((r, i) => `<tr><th>${esc(L[i])}</th>${r.map((v, j) => { const p = v / rowSum[i];
+        return `<td title="${esc(L[i])} → ${esc(L[j])}: ${v}개 (${(p * 100).toFixed(0)}%)" style="background:rgba(37,125,224,${(0.08 + 0.8 * p).toFixed(2)});color:${p > .5 ? "#fff" : "inherit"}">${v}</td>`; }).join("")}</tr>`).join("") + `</tbody></table>`;
+  }
+}
+
+const startPage = location.hash.slice(1);
+if (TITLES[startPage]) document.querySelector(`nav button[data-page="${startPage}"]`).click();
+loadDatasets().catch(e => { $("#triplist").innerHTML = `<div class="err">${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>
