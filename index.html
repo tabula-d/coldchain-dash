@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>콜드체인 학습 관제</title>
+<title>콜드체인 관제</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
 :root{
@@ -12,102 +12,184 @@
   --accent:#2f6fe4; --accent-soft:#e8f0fd;
   --s1:#257de0; --s2:#f47230;
   --ok:#2f6fe4; --bad:#dc3c3d; --warn:#f18a59; --good:#0aac23;
-  --band:rgba(37,125,224,.07);
+  --tA:#7c5cff; --tB:#dc3c3d; --t3:#e8790c; --tS:#2f6fe4; --tC:#00a3a3; --tM:#9aa1b0; --tR:#6b7385;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Pretendard","Malgun Gothic",system-ui,sans-serif}
 .app{display:flex;min-height:100vh}
-nav{width:76px;background:var(--side);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px;flex-shrink:0}
-nav .logo{color:#fff;font-weight:800;font-size:18px;margin-bottom:14px}
-nav button{all:unset;cursor:pointer;width:64px;padding:8px 0;border-radius:8px;color:var(--side-text);font-size:11px;text-align:center}
-nav button svg{display:block;margin:0 auto 4px;width:20px;height:20px}
+nav{width:92px;background:var(--side);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:4px;flex-shrink:0}
+nav .logo{color:#fff;font-weight:800;font-size:18px;margin-bottom:8px}
+nav .ng{color:#7f879a;font-size:10px;letter-spacing:.08em;margin:10px 0 2px;width:76px;border-top:1px solid #343a48;padding-top:8px;text-align:center}
+nav button{all:unset;cursor:pointer;width:80px;padding:7px 0;border-radius:8px;color:var(--side-text);font-size:11px;text-align:center;line-height:1.25}
+nav button svg{display:block;margin:0 auto 3px;width:20px;height:20px}
 nav button.on{background:var(--accent);color:#fff}
 main{flex:1;min-width:0;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
-header h1{font-size:18px;margin:0}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
+header h1{font-size:18px;margin:0;white-space:nowrap}
+.flow{display:flex;gap:2px;align-items:center;font-size:12px;color:var(--text2);flex-wrap:wrap}
+.flow span{padding:2px 8px;border-radius:999px}
+.flow span.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.flow i{font-style:normal;color:#c3c8d2}
 select,input{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button.btn{font:inherit;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 12px;cursor:pointer}
+button.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.seg{display:inline-flex}.seg button.btn{border-radius:0;margin-left:-1px}.seg button.btn:first-child{border-radius:8px 0 0 8px;margin-left:0}.seg button.btn:last-child{border-radius:0 8px 8px 0}
 .muted{color:var(--text2)} .small{font-size:12px}
 .page{display:none;flex:1;min-height:0} .page.on{display:flex} .page>*{min-width:0}
-.split{display:grid;grid-template-columns:minmax(360px,520px) 1fr;gap:16px;padding:16px;width:100%;min-height:0}
+.wrap{padding:16px;width:100%;display:flex;flex-direction:column;gap:16px;min-width:0}
+.split{display:grid;grid-template-columns:minmax(360px,500px) minmax(0,1fr);gap:16px;padding:16px;width:100%;min-height:0}
+.split>*{min-width:0}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.split2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
-.col{display:flex;flex-direction:column;gap:12px;min-height:0}
-.tabs{display:flex;gap:16px;border-bottom:1px solid var(--line);margin:-4px 0 10px;font-size:13px;flex-wrap:wrap}
+.card h2{font-size:15px;margin:0 0 2px}
+.card .sub{font-size:12px;color:var(--text2);margin-bottom:10px}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.tabs{display:flex;gap:16px;border-bottom:1px solid var(--line);margin:0 0 10px;font-size:13px;flex-wrap:wrap}
 .tabs span{padding:6px 0;cursor:pointer;color:var(--text2)} .tabs span.on{color:var(--accent);border-bottom:2px solid var(--accent);font-weight:600}
-.counters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.cnt{border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;position:relative}
+.counters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cnt{border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;min-width:0}
 .cnt.on{outline:2px solid var(--accent)}
-.cnt .lab{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px;min-width:0}
-.cnt .num{font-size:26px;font-weight:700;margin-top:2px}
-.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.cnt .lab{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cnt .num{font-size:24px;font-weight:700;margin-top:2px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
 .d-normal{background:var(--ok)} .d-action{background:var(--bad)} .d-error{background:var(--warn)}
 .group{border:1px solid var(--line);border-radius:10px;margin-top:8px;overflow:hidden}
 .group>summary{padding:9px 12px;cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between}
 .group>summary::-webkit-details-marker{display:none}
 table{border-collapse:collapse;width:100%;font-size:13px}
-th{font-weight:600;color:var(--text2);text-align:left;background:var(--bg);padding:6px 8px;white-space:nowrap}
+th{font-weight:600;color:var(--text2);text-align:left;background:var(--bg);padding:6px 8px}
 td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{background:var(--accent-soft)}
 .badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 8px;font-size:12px;border:1px solid currentColor;white-space:nowrap}
 .b-normal{color:var(--ok)} .b-action{color:var(--bad)} .b-error{color:var(--warn)}
 .b-running{color:var(--accent)} .b-done{color:var(--good)} .b-failed{color:var(--bad)} .b-stale{color:var(--warn)} .b-unknown{color:var(--text2)}
-.t-out{color:var(--bad);font-weight:600}
-.scroll{overflow:auto;max-height:calc(100vh - 330px)}
-.chartbox{position:relative;height:340px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.t-out{color:var(--bad);font-weight:600} .t-good{color:var(--good);font-weight:600}
+.scroll{overflow:auto;max-height:calc(100vh - 300px)}
+.chartbox{position:relative;height:320px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .kpi .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 .kpi .k{font-size:12px;color:var(--text2)}
+.kpi .d{font-size:12px;margin-top:2px}
+.hero{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.hero .kpi{padding:14px}
+.hero .v{font-size:26px}
+.hero .arrow{color:var(--text2);font-weight:400;font-size:18px;margin:0 4px}
+.sec{font-size:12px;font-weight:600;color:var(--text2);margin:12px 0 6px;grid-column:1/-1}
+.sec:first-child{margin-top:0}
 pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;background:var(--bg);padding:10px;border-radius:8px}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text2);margin:6px 0}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--text2);margin:6px 0}
 .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
 .legend i.box{height:10px;width:12px;border-radius:2px}
-.empty{padding:40px 20px;text-align:center;color:var(--text2)}
+.empty{padding:30px 16px;text-align:center;color:var(--text2)}
 .err{color:var(--bad);padding:12px}
 .cm td{text-align:center;font-variant-numeric:tabular-nums;border:2px solid var(--surface)}
-.split>*{min-width:0}
-.split2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .chip{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12px;color:var(--text2);white-space:nowrap}
 .chip b{font-size:15px;color:var(--text);margin-left:4px;font-variant-numeric:tabular-nums}
 .chip.hot{border-color:var(--bad)} .chip.hot b{color:var(--bad)} .chip.info{border-color:var(--accent)} .chip.info b{color:var(--accent)}
-.sec{font-size:12px;font-weight:600;color:var(--text2);margin:12px 0 6px;grid-column:1/-1}
-.sec:first-child{margin-top:0}
-@media (max-width:900px){#triplist th{white-space:normal}.cnt .lab{font-size:11px}.split{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}.counters{gap:6px}.cnt{padding:8px}.cnt .num{font-size:20px}.app{flex-direction:column}nav{width:100%;flex-direction:row;justify-content:center;padding:6px}nav .logo{display:none}.scroll{max-height:55vh}.chartbox{height:280px}.split2{grid-template-columns:minmax(0,1fr)}}
+.typ{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.typ i{width:10px;height:10px;border-radius:2px;display:inline-block}
+/* 기사 휴대폰 화면 */
+.phone{width:340px;max-width:100%;margin:0 auto;border:10px solid #1f2430;border-radius:34px;background:#f6f7fa;min-height:640px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+.phone .top{background:#1f2430;color:#fff;padding:12px 16px 14px}
+.phone .top b{font-size:16px}
+.phone .list{padding:10px;display:flex;flex-direction:column;gap:8px;max-height:560px;overflow:auto}
+.tcard{background:#fff;border-radius:12px;padding:10px 12px;border-left:5px solid var(--tM);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.tcard .h{display:flex;justify-content:space-between;font-size:12px;color:var(--text2)}
+.tcard .t{font-weight:700;font-size:15px;margin:2px 0}
+.tcard .a{font-size:13px}
+/* 화주 리포트 */
+.report{max-width:860px;margin:0 auto;width:100%}
+.report .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--text);padding-bottom:8px;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.report .hd b{font-size:20px}
+.calc{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.calc label{font-size:12px;color:var(--text2);display:flex;flex-direction:column;gap:3px}
+.bigout{font-size:34px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:var(--text2);margin-top:6px}
+@media (max-width:1100px){.g2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){
+  .split,.split2{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}.wrap{padding:10px;gap:10px}
+  .app{flex-direction:column}
+  nav{width:100%;flex-direction:row;justify-content:flex-start;padding:6px;overflow-x:auto;gap:2px}
+  nav .logo{display:none} nav .ng{border-top:0;border-left:1px solid #343a48;width:auto;margin:0 4px;padding:0 6px;writing-mode:vertical-rl}
+  nav button{width:64px;flex-shrink:0}
+  .scroll{max-height:60vh}.chartbox{height:260px}.cnt .num{font-size:20px}#triplist th{white-space:normal}
+}
 </style>
 </head>
 <body>
 <div class="app">
 <nav>
   <div class="logo">CC</div>
-  <button data-page="data" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 7 4-14 3 7h4"/></svg>운행 관제</button>
-  <button data-page="ops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h6"/></svg>관제 요약</button>
-  <button data-page="real"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>사실감</button>
-  <button data-page="runs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3"/></svg>학습 결과</button>
+  <div class="ng">운영</div>
+  <button data-page="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>계획·출발 전</button>
+  <button data-page="ops" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 7 4-14 3 7h4"/></svg>관제</button>
+  <button data-page="driver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>기사</button>
+  <button data-page="shipper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg>화주 리포트</button>
+  <button data-page="impact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M6 16l4-5 3 3 6-8"/></svg>제안 효과</button>
+  <div class="ng">분석</div>
+  <button data-page="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>데이터</button>
+  <button data-page="runs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3"/></svg>모델 학습</button>
 </nav>
 <main>
 <header>
-  <h1 id="title">운행 관제</h1>
-  <label class="small muted">데이터셋 <select id="ds"></select></label>
-  <span id="dsinfo" class="small muted"></span>
+  <h1 id="title">관제</h1>
+  <div class="flow" id="flow"></div>
   <span style="flex:1"></span>
+  <label class="small muted">데이터 <select id="ds"></select></label>
+  <span id="dsinfo" class="small muted"></span>
   <span id="mode" class="small muted"></span>
   <a href="#" id="ghReload" class="small" style="color:var(--accent);text-decoration:none" onclick="return false">새로 고침</a>
   <a href="#" id="ghLogout" class="small muted" style="text-decoration:none" onclick="return false" hidden>연결 끊기</a>
-  <label class="small" style="cursor:pointer;color:var(--accent)" title="build.py로 만든 묶음 파일(.json). 브라우저 안에서만 읽고 어디에도 보내지 않습니다">데이터 파일 열기<input type="file" id="file" accept=".json" hidden></label>
+  <label class="small" style="cursor:pointer;color:var(--accent)" title="build.py로 만든 묶음 파일(.json). 브라우저 안에서만 읽고 어디에도 보내지 않습니다">파일 열기<input type="file" id="file" accept=".json" hidden></label>
 </header>
 
-<!-- 운행 관제 -->
-<section class="page on" id="p-data"><div class="split">
+<!-- 계획·출발 전 -->
+<section class="page" id="p-plan"><div class="wrap">
+  <div class="card"><h2>출발 직후 설정 점검</h2>
+    <div class="sub">출발 후 30분 기록이 모두 허용 범위 밖이고 범위에서 2℃ 넘게 떨어진 칸입니다. 냉동기 설정온도·운전 모드가 화물과 맞지 않는 경우가 대부분이라, 출발 전에 확인하면 운행 내내 범위 밖을 막을 수 있습니다.</div>
+    <div class="kpis" id="planSetupKpis"></div>
+    <div class="scroll" id="planSetup" style="margin-top:10px;max-height:320px"></div></div>
+  <div class="g2">
+    <div class="card"><h2>정차 사이 회복 시간</h2>
+      <div class="sub">문을 연 뒤 다음 정차 전까지 몇 분 달려야 온도가 허용 범위로 돌아오는지(시뮬레이터, 보정 통과 차량). 배차할 때 정차 간격의 최소값으로 씁니다.</div>
+      <div class="calc">
+        <label>칸<select id="rcKind"><option value="chilled">냉장</option><option value="frozen">냉동</option></select></label>
+        <label>외기(℃)<select id="rcAmb"></select></label>
+        <label>문 연 시간(분)<select id="rcOpen"></select></label>
+        <label>문 여는 동안 냉동기<select id="rcUnit"><option value="true">끔</option><option value="false">켬</option></select></label>
+      </div>
+      <div style="display:flex;gap:24px;align-items:flex-end;margin-top:12px;flex-wrap:wrap">
+        <div><div class="small muted">다음 정차 전 최소 주행(차량 90%가 회복)</div><div class="bigout" id="rcOut">—</div></div>
+        <div class="small" id="rcMore"></div></div>
+      <div class="sec">외기 × 문 연 시간별 필요 주행 분(90% 차량 기준, 위에서 고른 칸·냉동기 조건)</div>
+      <div id="rcGrid" style="overflow:auto"></div></div>
+    <div class="card"><h2>관제 인원 계획</h2>
+      <div class="sub">관제 1명이 받는 경보(10분당 평균)를 차량 수별로 모의했습니다. 산업 경보 관리 기준(ISA-18.2/EEMUA 191): 10분당 1건 이하 = 감당 가능, 10건 넘음 = 경보 홍수.</div>
+      <div id="fleetHead" class="chips"></div>
+      <div class="chartbox" style="height:280px;margin-top:8px"><canvas id="fleetChart"></canvas></div></div>
+  </div>
+  <div class="card"><h2>배송 경로·배차 정책 비교</h2>
+    <div class="sub">같은 하루 주문을 정책마다 다르게 배정·순서화해 온도 시뮬레이터로 돌린 결과입니다. 값은 <b>지금의 루티식 대비 변화율</b>(시뮬레이터 안의 상대 차이)이며 절대 금액으로 읽지 않습니다.</div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="tabs" id="rtTabs" style="margin:0"></div><span id="rtState" class="small"></span></div>
+    <div id="rtTable" style="overflow:auto;margin-top:10px"></div>
+    <div id="rtVerdict" style="margin-top:10px"></div></div>
+</div></section>
+
+<!-- 관제 -->
+<section class="page on" id="p-ops"><div style="width:100%;display:flex;flex-direction:column;min-width:0">
+<div style="padding:16px 16px 0"><div class="chips" id="opsTop" style="margin:0"></div></div>
+<div class="split">
   <div class="col">
     <div class="card">
-      <input id="q" placeholder="운행번호, 칸 종류, 사건으로 검색" style="width:100%;margin-bottom:10px">
+      <input id="q" placeholder="운행번호, 칸 종류로 검색" style="width:100%;margin-bottom:10px">
       <div class="counters" id="counters"></div>
     </div>
     <div class="card" style="flex:1;min-height:0">
-      <div class="tabs" id="groupby">
-        <span data-g="layout" class="on">칸 배치별</span><span data-g="main">주요 사건별</span><span data-g="none">묶지 않음</span>
-      </div>
+      <div class="tabs" id="groupby"><span data-g="risk" class="on">위험 순위</span><span data-g="layout">칸 배치별</span><span data-g="none">운행번호 순</span></div>
       <div class="scroll" id="triplist"></div>
     </div>
   </div>
@@ -115,45 +197,73 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <div><b id="tripTitle" style="font-size:16px">운행을 고르세요</b> <span id="tripMeta" class="small muted"></span></div>
-        <label class="small muted">모델 겹쳐 보기 <select id="overlay"><option value="">없음</option></select></label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span class="seg" id="viewSeg"><button class="btn" data-v="cur">현행</button><button class="btn" data-v="prop">제안</button><button class="btn on" data-v="both">비교</button></span>
+          <label class="small muted">모델 <select id="overlay"><option value="">없음</option></select></label></div>
       </div>
       <div class="chips" id="tripKpis"></div>
       <div class="legend" id="tripLegend"></div>
       <div class="chartbox"><canvas id="tripChart"></canvas></div>
-      <div id="laneBox" style="margin-top:2px"><div class="chartbox" id="laneWrap" style="height:120px"><canvas id="laneChart"></canvas></div>
-        <div class="legend" id="laneLegend"></div></div>
-      <div id="cumBox" style="display:none;margin-top:8px"><div class="small muted">누적 운행 손실 (① 운행 중 + ② 종료 직전, 공기 ℃·분, 팀 손실 정의)</div>
-        <div class="chartbox" style="height:120px"><canvas id="cumChart"></canvas></div></div>
-      <div id="scoreBox" style="display:none;margin-top:8px"><div class="small muted">모델 위험 점수 (0~1, 점선 = 알림 문턱)</div>
-        <div class="chartbox" style="height:130px"><canvas id="scoreChart"></canvas></div></div>
+      <div class="chartbox" id="laneWrap" style="height:120px;margin-top:2px"><canvas id="laneChart"></canvas></div>
+      <div class="legend" id="laneLegend"></div>
+      <div id="cumBox" style="display:none;margin-top:6px"><div class="small muted">누적 온도 이탈(공기 ℃·분 = 벗어난 온도 × 분, 운행 중 + 종료 직전)</div>
+        <div class="chartbox" style="height:110px"><canvas id="cumChart"></canvas></div></div>
+      <div id="scoreBox" style="display:none;margin-top:6px"><div class="small muted">모델 위험 점수(0~1, 점선 = 알림 문턱)</div>
+        <div class="chartbox" style="height:120px"><canvas id="scoreChart"></canvas></div></div>
     </div>
-    <div class="card">
-      <b id="evTitle">이 운행의 사건(정답 라벨)</b>
-      <div class="scroll" style="max-height:260px;margin-top:8px" id="tripEvents"></div>
-    </div>
+    <div class="card"><h2>이 운행의 알림</h2><div class="sub" id="alSub">시각순. 받는 사람과 할 일은 제안 경보 체계 기준입니다.</div>
+      <div class="scroll" style="max-height:300px" id="tripAlerts"></div></div>
+    <div class="card"><h2 id="evTitle">이 운행의 이탈 사건</h2>
+      <div class="scroll" style="max-height:260px;margin-top:8px" id="tripEvents"></div></div>
+  </div>
+</div></div></section>
+
+<!-- 기사 -->
+<section class="page" id="p-driver"><div class="wrap">
+  <div class="split2" style="padding:0">
+    <div class="card"><h2>기사 휴대폰 화면</h2>
+      <div class="sub">제안 경보 체계에서 기사에게 가는 알림을 할 일 카드로 보여 줍니다. 관제 화면에서 고른 운행이 그대로 나옵니다.</div>
+      <div class="calc" style="margin-bottom:12px"><label>운행번호<input id="drTrip" type="number" style="width:120px"></label><button class="btn" id="drPrev">이전 대응 필요 운행</button><button class="btn" id="drNext">다음 대응 필요 운행</button></div>
+      <div class="phone"><div class="top"><div class="small" style="opacity:.7">콜드체인 기사 앱</div><b id="drHead">운행</b><div class="small" id="drSub" style="opacity:.8"></div></div>
+        <div class="list" id="drList"></div></div></div>
+    <div class="card"><h2>알림 종류와 할 일</h2><div class="sub">누가 받고 무엇을 하는지(경보 체계 제안 ④ 받는 사람 나누기)</div>
+      <div id="drRules" style="overflow:auto"></div></div>
   </div>
 </div></section>
 
-<!-- 관제 요약 -->
-<section class="page" id="p-ops"><div style="padding:16px;width:100%;display:flex;flex-direction:column;gap:16px">
-  <div class="card"><b>이 데이터셋 한눈에</b> <span class="small muted" id="opsNote"></span><div id="opsKpis" class="kpis" style="margin-top:10px"></div></div>
-  <div class="card"><b>출발 직후 설정 점검 알림</b> <span class="small muted">출발 후 30분 측정이 모두 범위 밖이고 중앙값이 범위에서 2℃ 넘게 떨어진 칸 — 운행 내내 범위 밖을 미리 막는 대상</span>
-    <div class="scroll" id="opsSetup" style="margin-top:8px;max-height:300px"></div></div>
-  <div class="card"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><b>운행 순위</b>
-    <label class="small muted">기준 <select id="opsSort"><option value="loss">운행 손실(①+②) ℃·분</option><option value="n_long">1안 긴 이탈 수</option><option value="n_rule">현행 규칙 알림 수</option></select></label>
-    <span class="small muted">지난 운행 기록 기준(사후). 눌러서 운행 그래프 보기</span></div>
-    <div class="scroll" id="opsRank" style="margin-top:8px"></div></div>
+<!-- 화주 리포트 -->
+<section class="page" id="p-shipper"><div class="wrap">
+  <div class="card report">
+    <div class="calc" style="margin-bottom:14px"><label>운행번호<input id="shTrip" type="number" style="width:120px"></label>
+      <label>거래처 유형<select id="shScen"><option value="gen">일반 거래처</option><option value="sch">검수형 급식</option></select></label></div>
+    <div id="shBody"></div>
+  </div>
+  <div class="card report"><h2>100운행당 손실(이 데이터 전체)</h2><div class="sub">공기 ℃·분 → 화물 ℃·분 → 원 번역(운행당 화물 445만 원 기준, 괄호 = 가정 8개를 함께 흔든 90% 구간)</div>
+    <div id="shTotal" style="overflow:auto"></div></div>
 </div></section>
 
-<!-- 사실감 -->
-<section class="page" id="p-real"><div style="padding:16px;width:100%;display:flex;flex-direction:column;gap:16px">
-  <div class="card"><b>데이터셋 구성</b><div id="realKpis" class="kpis" style="margin-top:10px"></div></div>
-  <div class="card"><b>사건 종류별 개수와 정답 비율</b><div id="evTypes" style="margin-top:8px;overflow:auto"></div></div>
-  <div class="card"><b>실데이터 대 가상 — 온도 통계</b><div id="stats" style="margin-top:8px;overflow:auto"></div></div>
-  <div class="card"><b>생성 설정(meta.json)과 보정 기록</b><div class="split" style="padding:0;margin-top:8px"><pre id="meta"></pre><pre id="calib"></pre></div></div>
+<!-- 제안 효과 -->
+<section class="page" id="p-impact"><div class="wrap">
+  <div class="card"><h2>현행 규칙 대비 제안 경보 체계</h2>
+    <div class="sub" id="imSub">현행 = 이탈 기록 즉시 알림 + 같은 차량 20분 재알림 제한. 제안 = 출발 직후 설정 점검 + 안정 칸 예고 + 이탈 지속 + 누적 노출, 같은 칸 10분 병합. 값은 검증 구간(운행번호 60~80%).</div>
+    <div class="hero" id="imHero"></div>
+    <div id="imH1" style="margin-top:12px"></div></div>
+  <div class="card"><h2>방식별 비교</h2><div class="sub">포착 = 긴 이탈 확정 전에 같은 칸 경보가 있었던 비율. 여유 = 긴 이탈 확정까지 남은 분(중앙). 덮음 = 경보 뒤 쌓인 ℃·분 몫(조치로 줄일 수 있었던 몫).</div>
+    <div id="imCmp" style="overflow:auto"></div></div>
+  <div class="card"><h2>지표 바꾸기: 행 단위 이탈률 대신</h2><div class="sub">'기록의 몇 %가 이탈'은 설정 문제 칸에 끌려갑니다. 손실(℃·분)과 긴 이탈로 보면 문제가 어디 몰렸는지 보입니다.</div>
+    <div id="imInd" style="overflow:auto"></div></div>
 </div></section>
 
-<!-- 학습 결과 -->
+<!-- 데이터 -->
+<section class="page" id="p-data"><div class="wrap">
+  <div class="card"><h2>데이터셋 구성</h2><div id="realKpis" class="kpis" style="margin-top:10px"></div></div>
+  <div class="card"><h2>사건 종류별 개수와 정답 비율</h2><div id="evTypes" style="margin-top:8px;overflow:auto"></div></div>
+  <div class="card"><h2>실데이터 대 가상 — 온도 통계</h2><div id="stats" style="margin-top:8px;overflow:auto"></div></div>
+  <div class="card"><h2>배송 시뮬레이터 패턴 검증</h2><div class="sub">시뮬레이터가 실데이터 패턴(보정에 안 쓴 검증 구간)을 재현하는지. 통과한 패턴만 결론에 씁니다.</div><div id="patTable" style="overflow:auto"></div></div>
+  <div class="card"><h2>생성 설정과 보정 기록</h2><div class="g2" style="margin-top:8px"><pre id="meta"></pre><pre id="calib"></pre></div></div>
+</div></section>
+
+<!-- 모델 학습 -->
 <section class="page" id="p-runs"><div style="width:100%;display:flex;flex-direction:column;min-width:0">
 <div style="padding:16px 16px 0"><div class="card" id="expCard" style="display:none">
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">실험 요약</b>
@@ -183,18 +293,41 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
 let STATIC = window.DASH_DATA || null;             // 묶음 파일(build.py)을 열었거나 데이터가 들어간 판
 const SERVER = !STATIC && /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.port !== "";
 const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const f1 = v => v == null || Number.isNaN(v) ? "—" : (+v).toFixed(1);
+const f1 = v => v == null || Number.isNaN(+v) ? "—" : (+v).toFixed(1);
+const fint = v => v == null ? "—" : Math.round(+v).toLocaleString("ko-KR");
+const fpct = (v, d = 0) => v == null ? "—" : `${(100 * v).toFixed(d)}%`;
+const fwon = v => v == null ? "—" : Math.round(+v).toLocaleString("ko-KR") + "원";
 const fnum = v => v == null ? "—" : typeof v === "number" ? (Math.abs(v) >= 100 || Number.isInteger(v) ? v.toLocaleString("ko-KR", {maximumFractionDigits: 1}) : v.toFixed(3)) : esc(v);
-const STATUS = {normal: "정상", action: "대응 필요", error: "이상값"};
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 const RUNSTATE = {running: "학습 중", done: "완료", failed: "실패", stale: "멈춤?", unknown: "알 수 없음"};
+const Y_AXIS_W = 72;      // 운행 그래프·타임라인·누적·위험 점수의 왼쪽 축 폭을 맞춰 시간 축을 줄 세운다
+const KIND = {chilled: "냉장", frozen: "냉동"};
+
+// 경보 유형: 화면 이름·색·기사 카드 제목
+const TYPE = {
+  "① 설정 점검": {name: "설정 점검", col: "--tS", title: "출발 설정 확인"},
+  "② A 예고": {name: "곧 이탈(예고)", col: "--tA", title: "곧 온도가 벗어날 수 있어요"},
+  "② B 지속": {name: "이탈 지속", col: "--tB", title: "온도 이탈이 이어지고 있어요"},
+  "③ 누적 노출": {name: "누적 노출", col: "--t3", title: "벗어난 양이 커졌어요"},
+  "과냉": {name: "너무 차가움", col: "--tC", title: "칸이 너무 차가워요"},
+  "기준선": {name: "현행 알림", col: "--tR", title: "온도 이탈"},
+};
+const tcol = t => css((TYPE[t] || {}).col || "--tM");
+// 다른 작업 폴더 표의 내부 표기(결정 기호·1안 등)를 화면용 말로
+const plain = s => String(s ?? "").replace(/\s*\(결정 [^)]*\)/g, "").replace(/\(1안\)/g, "").replace(/1안 /g, "").replace(/\s+\)/g, ")").trim();
+const WAY = w => /^기준선/.test(w) ? "현행 규칙(같은 차량 20분)" : /^제안 체계 변형/.test(w) ? "제안 경보 체계(권고안)" : /^제안 체계/.test(w) ? "제안 경보 체계(안정 칸만)" : plain(w);
+const PATTERN = {P1_slope: "운행이 길수록 긴 이탈이 늘어나는 정도", P2_long_100h: "100시간당 긴 이탈 수", P2_short_100h: "100시간당 짧은 이탈 수",
+  P3_below: "짧은 이탈 중 하한 아래 비율", P4_half_min: "문 닫은 뒤 절반 회복 시간(분)", P5_early_ratio: "출발 30분 새 이탈 빈도(운송 중 대비)", P6_top10: "상위 10% 구간의 손실 몫"};
+const tname = t => (TYPE[t] || {}).name || t;
 
 async function api(path, params = {}) {
   if (STATIC) {
     if (path === "datasets") return STATIC.datasets;
     if (path === "dataset") return STATIC.ds[params.id];
-    if (path === "trip") { const s = STATIC.series[params.id]?.[params.trip]; if (!s) throw new Error("이 판에는 운행 그래프가 없습니다"); return s; }
+    if (path === "trip") { const s = STATIC.series[params.id]?.[params.trip]; if (!s) throw new Error("이 판에는 이 운행의 그래프가 없습니다(그래프가 있는 운행은 목록에서 진하게 보입니다)"); return s; }
     if (path === "runs") return STATIC.runs;
     if (path === "run") return STATIC.run[params.id];
     if (path === "experiments") return STATIC.exp || [];
@@ -209,23 +342,25 @@ async function api(path, params = {}) {
   if (!r.ok) throw new Error(j.error || r.status);
   return j;
 }
+const hasSeries = trip => !STATIC || !!STATIC.series?.[DS?.id]?.[trip];
 
 // ---------- 화면 전환 ----------
-const TITLES = {data: "운행 관제", ops: "관제 요약", real: "사실감 점검", runs: "학습 결과"};
-const fint = v => v == null ? "—" : Math.round(+v).toLocaleString("ko-KR");
-function goTrip(trip) {
-  document.querySelector(`nav button[data-page="data"]`).click();
-  showTrip(trip).then(() => $("#tripTitle").scrollIntoView({behavior: "smooth", block: "start"}));
+const PAGES = {
+  plan: {title: "계획·출발 전", flow: [0, 1]}, ops: {title: "관제", flow: [2]}, driver: {title: "기사", flow: [1, 2]},
+  shipper: {title: "화주 리포트", flow: [3, 4]}, impact: {title: "제안 효과", flow: [0, 1, 2, 3, 4]},
+  data: {title: "데이터", flow: null}, runs: {title: "모델 학습", flow: null}};
+const FLOW = ["계획", "출발 전", "운행 중", "도착", "사후"];
+function setPage(pg) {
+  $$("nav button").forEach(x => x.classList.toggle("on", x.dataset.page === pg));
+  $$(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + pg));
+  $("#title").textContent = PAGES[pg].title;
+  const f = PAGES[pg].flow;
+  $("#flow").innerHTML = f ? FLOW.map((s, i) => `<span class="${f.includes(i) ? "on" : ""}">${s}</span>`).join("<i>›</i>") : `<span class="muted">분석(팀 내부)</span>`;
+  if (history.replaceState) history.replaceState(null, "", location.pathname + location.search + "#" + pg);
+  if (pg === "runs") loadRuns();
+  if (DS) { if (pg === "driver") renderDriver(); if (pg === "shipper") renderShipper(); if (pg === "plan") drawFleet(); }
 }
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
-  document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.page));
-  $("#title").textContent = TITLES[b.dataset.page];
-  if (b.dataset.page === "runs") loadRuns();
-});
-
-// ---------- 데이터셋 ----------
-let DS = null, filt = null, groupBy = "layout", selTrip = null, tripChart = null;
+$$("nav button").forEach(b => b.onclick = () => setPage(b.dataset.page));
 
 // ---------- 비공개 GitHub 저장소(dash-data 브랜치)에서 읽기 ----------
 // 토큰은 이 브라우저(localStorage)에만 두고 api.github.com 말고는 어디에도 보내지 않는다.
@@ -253,12 +388,13 @@ function ghForm(msg) {
     ${msg ? `<p class="err" style="padding:0">${esc(msg)}</p>` : ""}
     <label class="small">저장소 <input id="ghRepo" placeholder="owner/repo" value="${esc(GH.repo || "")}" style="width:100%;margin:4px 0 10px"></label>
     <label class="small">토큰 <input id="ghToken" type="password" placeholder="github_pat_…" value="${esc(GH.token || "")}" style="width:100%;margin:4px 0 10px"></label>
-    <button id="ghGo" style="font:inherit;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 16px;cursor:pointer">연결</button>
+    <button id="ghGo" class="btn on">연결</button>
     <p class="small muted" style="margin-top:16px">또는 <code>.json</code> 묶음 파일을 이 창에 끌어다 놓으세요.</p></div>`;
 }
-function bindGhForm() {
-  const b = $("#ghGo"); if (!b) return;
-  b.onclick = async () => {
+function showGhForm(msg) {
+  if (!$("#p-ops").classList.contains("on")) setPage("ops");
+  $("#triplist").innerHTML = ghForm(msg);
+  $("#ghGo").onclick = async () => {
     GH.repo = $("#ghRepo").value.trim(); GH.token = $("#ghToken").value.trim();
     store.set("dash.repo", GH.repo); store.set("dash.token", GH.token);
     $("#triplist").innerHTML = `<div class="empty">불러오는 중…</div>`;
@@ -267,7 +403,6 @@ function bindGhForm() {
 }
 $("#ghReload").onclick = () => { if (GH.token && STATIC?.gh) { STATIC = null; loadDatasets(); } else location.reload(); };
 $("#ghLogout").onclick = () => { store.set("dash.token", null); location.reload(); };
-
 async function openBundle(file) {
   try { STATIC = JSON.parse(await file.text()); } catch (e) { alert("묶음 파일을 읽지 못했습니다: " + e.message); return; }
   if (!STATIC.datasets) { alert("대시보드 묶음 파일이 아닙니다"); STATIC = null; return; }
@@ -278,85 +413,98 @@ $("#file").onchange = e => e.target.files[0] && openBundle(e.target.files[0]);
 document.addEventListener("dragover", e => e.preventDefault());
 document.addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) openBundle(f); });
 
+// ---------- 데이터셋 ----------
+let DS = null, filt = null, groupBy = "risk", selTrip = null, VIEW = "both";
+let tripChart = null, laneChart = null, cumChart = null, scoreChart = null, shChart = null, PREDS = {}, CUR = null, CARDS = [];
 async function loadDatasets() {
   if (!STATIC && !SERVER) {
     $("#mode").textContent = "";
     if (GH.repo && GH.token) {
-      try { await ghLoad(false); } catch (e) { $("#triplist").innerHTML = ghForm(e.message); bindGhForm(); return; }
-    } else { $("#triplist").innerHTML = ghForm(); bindGhForm(); return; }
+      try { await ghLoad(false); } catch (e) { showGhForm(e.message); return; }
+    } else { showGhForm(); return; }
   }
   const list = await api("datasets");
   $("#ds").innerHTML = list.map(d => `<option value="${esc(d.id)}" ${d.has_trips ? "" : "disabled"}>${esc(d.name)}${d.has_trips ? "" : " (csv 없음)"}</option>`).join("");
-  const want = new URLSearchParams(location.search).get("ds");      // ?ds=<데이터셋 id> (발표 시연용 바로가기)
+  const want = new URLSearchParams(location.search).get("ds");
   const first = list.find(d => d.has_trips && d.id === want) || list.find(d => d.has_trips);
   if (first) { $("#ds").value = first.id; loadDataset(first.id); }
-  $("#mode").textContent = STATIC?.gh ? `GitHub · 데이터 ${STATIC.built} · 학습 ${STATIC.runsBuilt}` : STATIC ? `묶음 파일 · ${STATIC.built}` : "로컬 서버 · 새로 고침하면 최신";
+  $("#mode").textContent = STATIC?.gh ? `데이터 ${STATIC.built} · 학습 ${STATIC.runsBuilt}` : STATIC ? `묶음 파일 · ${STATIC.built}` : "로컬 서버";
   $("#ghLogout").hidden = !STATIC?.gh;
 }
 $("#ds").onchange = e => loadDataset(e.target.value);
-
 async function loadDataset(id) {
-  $("#triplist").innerHTML = `<div class="empty">불러오는 중…</div>`;
+  $("#triplist").innerHTML = `<div class="empty">불러오는 중… (실운행은 처음 한 번 1~2분)</div>`;
   try { DS = await api("dataset", {id}); } catch (e) { $("#triplist").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
-  filt = null; selTrip = null;
-  $("#dsinfo").textContent = `운행 ${DS.n_trips.toLocaleString()}개 · ${Math.round(DS.hours).toLocaleString()}시간 · 기록 ${DS.n_rec.toLocaleString()}줄`;
-  renderCounters(); renderTrips(); renderReal(); renderOps();
+  filt = null; selTrip = null; CUR = null;
+  CARDS = (DS.ops?.company?.cards) || [];
+  $("#dsinfo").textContent = `운행 ${DS.n_trips.toLocaleString()}개 · ${Math.round(DS.hours).toLocaleString()}시간`;
+  renderOpsTop(); renderCounters(); renderTrips(); renderData(); renderPlan(); renderImpact(); renderDriverRules();
   try { fillOverlay(await api("runs")); } catch (e) { fillOverlay([]); }
-  const wantTrip = +new URLSearchParams(location.search).get("trip");   // ?trip=<운행번호>
-  const pick = DS.trips.find(t => t.trip === wantTrip) || DS.trips.find(t => t.status === "action") || DS.trips[0];
-  if (pick) showTrip(pick.trip);
+  const wantTrip = +new URLSearchParams(location.search).get("trip");
+  const ranked = rankTrips(DS.trips);
+  const pick = DS.trips.find(t => t.trip === wantTrip) || ranked.find(t => t.status === "action" && hasSeries(t.trip)) || DS.trips.find(t => hasSeries(t.trip)) || DS.trips[0];
+  if (pick) await showTrip(pick.trip);
+}
+const hasProp = () => !!DS?.ops?.company;
+const rankKey = t => (t.risk ?? -1) * 1e6 + (t.loss || 0);
+const rankTrips = ts => [...ts].sort((a, b) => rankKey(b) - rankKey(a));
+
+// ---------- 관제: 위 요약 ----------
+function renderOpsTop() {
+  const o = DS.ops || {};
+  const c = (k, v, cls = "", tip = "") => `<span class="chip ${cls}" title="${esc(tip)}">${k}<b>${v}</b></span>`;
+  $("#opsTop").innerHTML = c("운행", fint(DS.n_trips)) + c("운행 시간", `${fint(DS.hours)}h`) +
+    c("현행 알림 / 10시간", f1(o.rule_per10h), "", "이탈 기록 즉시 + 같은 차량 20분 재알림 제한") +
+    (hasProp() ? c("제안 알림 / 10시간", f1(o.prop_per10h), "info", "관제 화면에 뜨는 제안 경보(같은 칸 10분 병합)") + c("관리자 대기열 / 10시간", f1(o.mgr_per10h), "", "출발 설정 문제 칸의 이후 경보 — 실시간 아님") : "") +
+    c("긴 이탈", fint((o.long?.chilled || 0) + (o.long?.frozen || 0)), "hot", "냉장 30분·냉동 60분 이상 이어진 이탈(예냉 제외)") +
+    c("설정 점검 운행", fint(o.n_setup_trips), "", "출발 30분 설정 점검 신호가 켜진 운행") +
+    (o.company_error ? `<span class="small" style="color:var(--warn)">제안 경보를 불러오지 못해 현행 규칙만 보입니다 (${esc(o.company_error)})</span>` : "");
 }
 
+// ---------- 관제: 운행 목록 ----------
 function renderCounters() {
-  $("#counters").innerHTML = ["normal", "action", "error"].map(k => `
+  $("#counters").innerHTML = ["action", "normal", "error"].map(k => `
     <div class="cnt ${filt === k ? "on" : ""}" data-k="${k}" title="눌러서 이 상태만 보기">
       <div class="lab"><span class="dot d-${k}"></span>${esc(DS.labels[k])}</div>
       <div class="num">${DS.counts[k].toLocaleString()}</div></div>`).join("");
-  document.querySelectorAll(".cnt").forEach(c => c.onclick = () => { filt = filt === c.dataset.k ? null : c.dataset.k; renderCounters(); renderTrips(); });
+  $$(".cnt").forEach(c => c.onclick = () => { filt = filt === c.dataset.k ? null : c.dataset.k; renderCounters(); renderTrips(); });
 }
 $("#q").oninput = () => renderTrips();
-document.querySelectorAll("#groupby span").forEach(s => s.onclick = () => {
-  groupBy = s.dataset.g; document.querySelectorAll("#groupby span").forEach(x => x.classList.toggle("on", x === s)); renderTrips();
-});
-
-function tempCell(v, lo, hi) {
-  if (v == null) return `<span class="muted">—</span>`;
-  const out = (lo != null && v < lo) || (hi != null && v > hi);
-  return `<span class="${out ? "t-out" : ""}">${f1(v)}℃</span>`;
-}
-function tripRow(t) {
-  return `<tr class="pick ${t.trip === selTrip ? "sel" : ""}" data-trip="${t.trip}">
-    <td><span class="badge b-${t.status}">${esc(DS.labels[t.status])}</span></td>
-    <td><b>${t.trip}</b><div class="small muted">${esc(t.layout)} · ${f1(t.dur_h)}시간</div></td>
-    <td class="num">${tempCell(t.last1, t.lo1, t.hi1)}<span class="muted"> | </span>${tempCell(t.last2, t.lo2, t.hi2)}</td>
-    <td class="small">${DS.real ? (t.n_long != null ? `긴 이탈 ${t.n_long} · 손실 ${fint(t.loss)}℃·분` : `이탈 기록 ${(t.out_frac * 100).toFixed(0)}%`) : esc(t.main)}${t.n_action ? ` <span class="muted">(대응 ${t.n_action})</span>` : ""}${flags(t)}</td></tr>`;
-}
+$$("#groupby span").forEach(s => s.onclick = () => { groupBy = s.dataset.g; $$("#groupby span").forEach(x => x.classList.toggle("on", x === s)); renderTrips(); });
 function flags(t) {
   return (t.setup ? ` <span class="badge" style="color:var(--accent)" title="출발 후 30분 측정이 모두 범위 밖(범위에서 2℃ 넘게)">설정 점검</span>` : "") +
-    (t.always ? ` <span class="badge b-error" title="범위 안 측정이 한 번도 없는 칸이 있음 — 손실 아님, 따로 보고(결정 3)">내내 범위 밖</span>` : "");
+    (t.always ? ` <span class="badge b-error" title="범위 안 측정이 한 번도 없는 칸 — 손실로 세지 않고 따로 관리(설정 문제)">내내 범위 밖</span>` : "");
+}
+function tripRow(t, rank) {
+  const al = t.n_prop != null ? `${t.n_rule} → <b style="color:var(--accent)">${t.n_prop}</b>` : `${t.n_rule ?? "—"}`;
+  return `<tr class="pick ${t.trip === selTrip ? "sel" : ""}" data-trip="${t.trip}" style="${hasSeries(t.trip) ? "" : "opacity:.55"}">
+    <td>${rank ? `<span class="muted small">${rank}</span> ` : ""}<span class="badge b-${t.status}">${esc(DS.labels[t.status])}</span>
+      <div style="margin-top:3px"><b>운행 ${t.trip}</b> <span class="small muted">${esc(t.layout)} · ${f1(t.dur_h)}h</span></div>${flags(t)}</td>
+    <td class="num">${t.n_long ?? "—"}</td><td class="num">${fint(t.loss)}</td><td class="num">${al}</td></tr>`;
 }
 function renderTrips() {
   const q = $("#q").value.trim();
-  let rows = DS.trips.filter(t => (!filt || t.status === filt) && (!q || `${t.trip} ${t.layout} ${t.causes} ${t.main} ${t.setup ? "설정 점검" : ""} ${t.always ? "내내 범위 밖" : ""}`.includes(q)));
-  const head = `<table><thead><tr><th>상태</th><th>운행</th><th class="num">1|2채널 마지막 온도</th><th>${DS.real ? "이탈" : "주요 사건"}</th></tr></thead><tbody>`;
+  let rows = DS.trips.filter(t => (!filt || t.status === filt) && (!q || `${t.trip} ${t.layout} ${t.setup ? "설정 점검" : ""} ${t.always ? "내내 범위 밖" : ""}`.includes(q)));
+  const head = `<table><thead><tr><th>운행</th><th class="num" title="냉장 30분·냉동 60분 이상">긴 이탈</th><th class="num" title="공기 ℃·분(운행 중 + 종료 직전)">이탈 ℃·분</th><th class="num" title="현행 → 제안">알림</th></tr></thead><tbody>`;
   const LIMIT = 300;
-  const tbl = rs => head + rs.slice(0, LIMIT).map(tripRow).join("") + `</tbody></table>` + (rs.length > LIMIT ? `<div class="small muted" style="padding:6px">앞 ${LIMIT}개만 보임 — 검색으로 좁히세요</div>` : "");
+  const tbl = (rs, ranked) => head + rs.slice(0, LIMIT).map((t, i) => tripRow(t, ranked ? i + 1 : 0)).join("") + `</tbody></table>` +
+    (rs.length > LIMIT ? `<div class="small muted" style="padding:6px">앞 ${LIMIT}개만 보임 — 검색이나 상태로 좁히세요</div>` : "");
   if (!rows.length) { $("#triplist").innerHTML = `<div class="empty">맞는 운행이 없습니다</div>`; return; }
-  if (groupBy === "none" || (groupBy === "main" && DS.real)) { $("#triplist").innerHTML = tbl(rows); }
+  if (groupBy === "risk") $("#triplist").innerHTML = `<div class="small muted" style="margin-bottom:6px">${DS.trips.some(t => t.risk != null) ? "위험 점수(이탈 ℃·분 100당 1점 + 긴 이탈 1건당 1점 + 설정 문제 칸 1점) 높은 순" : "이탈 ℃·분 큰 순"}</div>` + tbl(rankTrips(rows), true);
+  else if (groupBy === "none") $("#triplist").innerHTML = tbl(rows, false);
   else {
     const g = new Map();
-    rows.forEach(t => { const k = t[groupBy] || "—"; if (!g.has(k)) g.set(k, []); g.get(k).push(t); });
+    rows.forEach(t => { const k = t.layout || "—"; if (!g.has(k)) g.set(k, []); g.get(k).push(t); });
     $("#triplist").innerHTML = [...g.entries()].sort((a, b) => b[1].length - a[1].length).map(([k, rs], i) =>
-      `<details class="group" ${i < 2 || g.size <= 3 ? "open" : ""}><summary>${esc(k)}<span class="muted small">${rs.length}개</span></summary>${tbl(rs)}</details>`).join("");
+      `<details class="group" ${i < 2 || g.size <= 3 ? "open" : ""}><summary>${esc(k)}<span class="muted small">${rs.length}개</span></summary>${tbl(rs, false)}</details>`).join("");
   }
-  document.querySelectorAll("tr.pick").forEach(tr => tr.onclick = async () => {
+  $$("#triplist tr.pick").forEach(tr => tr.onclick = async () => {
     await showTrip(+tr.dataset.trip);
     if (window.innerWidth <= 900) $("#tripTitle").scrollIntoView({behavior: "smooth", block: "start"});
   });
 }
 
-// ---------- 운행 그래프 ----------
-// 사건 구간은 '정답 라벨'이다. 대응 필요 = 빨강 계열, 그 밖 = 회색.
+// ---------- 관제: 운행 그래프 ----------
 const spanPlugin = {
   id: "spans",
   beforeDatasetsDraw(c, _a, o) {
@@ -365,16 +513,14 @@ const spanPlugin = {
       const x0 = Math.max(x.getPixelForValue(s.a), A.left), x1 = Math.min(x.getPixelForValue(s.b), A.right);
       if (x1 <= x0) return;
       ctx.save(); ctx.fillStyle = s.need ? "rgba(220,60,61,.16)" : "rgba(128,128,128,.12)";
-      const h = (A.bottom - A.top);
+      const h = A.bottom - A.top;
       ctx.fillRect(x0, A.top + (s.lane ? h / 2 : 0), Math.max(x1 - x0, 2), s.lanes ? h / 2 : h);
       ctx.restore();
     });
   }
 };
-// 현행 규칙(기준선): 이탈 기록이 1건이라도 있으면 알림, 같은 차량 20분 재알림 제한.
-// 서버가 센 값(S.rule)을 쓰고, 예전 묶음 파일이면 여기서 같은 규칙으로 센다(측정 시각 기준, 운행 = 차량).
 const RULE_REALERT_MIN = 20;
-function ruleAlerts(S) {
+function ruleAlerts(S) {       // 서버 값이 없을 때(예전 묶음 파일)만 같은 규칙으로 센다
   if (S.rule) return S.rule;
   const pts = [];
   Object.entries(S.ch).forEach(([ch, c]) => S.t.forEach((t, i) => {
@@ -387,7 +533,6 @@ function ruleAlerts(S) {
   pts.forEach(p => { if (p.t - last >= RULE_REALERT_MIN) { out.push(p); last = p.t; } });
   return out;
 }
-// 타임라인(운행 그래프 아래, 같은 시간 축): 줄마다 알림 ▼·설정 점검 ◆·이탈 띠
 const LONG_COL = {long: "#b3261e", short: "rgba(241,138,89,.85)", grey: "rgba(128,128,128,.45)"};
 const lanePlugin = {
   id: "lanes",
@@ -400,42 +545,59 @@ const lanePlugin = {
       ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(A.left, cy); ctx.lineTo(A.right, cy); ctx.stroke();
       (L.bars || []).forEach(b => { const x0 = Math.max(X(b.a), A.left), x1 = Math.min(X(b.b), A.right); if (x1 <= x0) return;
         ctx.fillStyle = b.col; ctx.fillRect(x0, cy - 5, Math.max(x1 - x0, 2), 10); });
-      (L.marks || []).forEach(t => { const px = X(t); if (!inside(px)) return; ctx.beginPath();
-        if (L.shape === "dia") { ctx.moveTo(px, cy - 6); ctx.lineTo(px + 6, cy); ctx.lineTo(px, cy + 6); ctx.lineTo(px - 6, cy); }
+      (L.marks || []).forEach(m => { const px = X(m.t); if (!inside(px)) return; ctx.beginPath();
+        if (m.shape === "dia") { ctx.moveTo(px, cy - 6); ctx.lineTo(px + 6, cy); ctx.lineTo(px, cy + 6); ctx.lineTo(px - 6, cy); }
         else { ctx.moveTo(px - 5, cy - 5); ctx.lineTo(px + 5, cy - 5); ctx.lineTo(px, cy + 5); }
-        ctx.closePath(); ctx.fillStyle = L.col; ctx.fill(); ctx.strokeStyle = css("--surface"); ctx.lineWidth = 1.5; ctx.stroke(); });
+        ctx.closePath();
+        if (m.hollow) { ctx.strokeStyle = m.col; ctx.lineWidth = 1.5; ctx.stroke(); }
+        else { ctx.fillStyle = m.col; ctx.fill(); ctx.strokeStyle = css("--surface"); ctx.lineWidth = 1.5; ctx.stroke(); } });
     });
     ctx.restore();
   }
 };
-let laneChart = null;
-const Y_AXIS_W = 72;      // 운행 그래프·타임라인·누적 손실·위험 점수의 왼쪽 축 폭을 맞춰 시간 축을 줄 세운다
-let PREDS = {}, scoreChart = null, cumChart = null;
 function fillOverlay(runs) {
   const sel = $("#overlay"), cur = sel.value;
   const ok = (runs || []).filter(r => r.preds && (!DS || r.preds.dataset === DS.id));
   sel.innerHTML = `<option value="">없음</option>` + ok.map(r => `<option value="${esc(r.id)}">${esc(r.name)}${r.preds.horizon_min ? ` (${r.preds.horizon_min}분 앞)` : ""}</option>`).join("");
   if (ok.some(r => r.id === cur)) sel.value = cur;
-  sel.disabled = !ok.length; sel.title = ok.length ? "" : "이 데이터셋에 예측을 저장한 학습 실행이 아직 없습니다";
+  sel.disabled = !ok.length; sel.title = ok.length ? "" : "이 데이터에 예측을 저장한 학습 실행이 아직 없습니다";
 }
 $("#overlay").onchange = () => selTrip != null && showTrip(selTrip);
+$$("#viewSeg button").forEach(b => b.onclick = () => { VIEW = b.dataset.v; $$("#viewSeg button").forEach(x => x.classList.toggle("on", x === b)); if (selTrip != null) showTrip(selTrip); });
 async function loadPreds(id) {
   if (!id) return null;
   if (!PREDS[id]) PREDS[id] = await api("preds", {id});
   return PREDS[id];
 }
-
+// 기사 카드 유형: 제안 경보 + 그 시각 칸 온도가 하한 아래면 '과냉'(할 일 = 설정온도 올리기)
+function withCold(S, al) {
+  return al.map(a => {
+    const c = S.ch[a.ch] || S.ch[String(a.ch)]; if (!c || a.typ === "① 설정 점검") return a;
+    let i = S.t.findIndex(t => t >= a.t); if (i < 0) i = S.t.length - 1;
+    const v = c.temp[i], lo = Array.isArray(c.lo) ? c.lo[i] : c.lo;
+    return v != null && lo != null && v < lo ? {...a, typ: "과냉", orig: a.typ} : a;
+  });
+}
+async function getTrip(trip) {
+  if (CUR && CUR.trip === trip && CUR.ds === DS.id) return CUR.S;
+  const S = await api("trip", {id: DS.id, trip});
+  CUR = {trip, ds: DS.id, S};
+  return S;
+}
 async function showTrip(trip) {
   selTrip = trip;
-  document.querySelectorAll("tr.pick").forEach(tr => tr.classList.toggle("sel", +tr.dataset.trip === trip));
+  $$("tr.pick").forEach(tr => tr.classList.toggle("sel", +tr.dataset.trip === trip));
   const meta = DS.trips.find(t => t.trip === trip) || {};
   $("#tripTitle").textContent = `운행 ${trip}`;
-  $("#tripMeta").textContent = `${meta.layout ?? ""} · ${f1(meta.dur_h)}시간 · 기록 ${meta.n_rec ?? "?"}줄`;
+  $("#tripMeta").textContent = `${meta.layout ?? ""} · ${f1(meta.dur_h)}시간${meta.part ? ` · ${meta.part} 구간` : ""}`;
+  $("#drTrip").value = trip; $("#shTrip").value = trip;
   let S;
-  try { S = await api("trip", {id: DS.id, trip}); } catch (e) { $("#tripEvents").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  try { S = await getTrip(trip); } catch (e) {
+    [tripChart, laneChart, cumChart, scoreChart].forEach(c => c && c.destroy()); tripChart = laneChart = cumChart = scoreChart = null;
+    $("#tripKpis").innerHTML = ""; $("#tripLegend").innerHTML = ""; $("#laneLegend").innerHTML = "";
+    $("#tripAlerts").innerHTML = $("#tripEvents").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   const cols = {1: css("--s1"), 2: css("--s2")};
-  const ds = [];
-  const chs = Object.keys(S.ch);
+  const chs = Object.keys(S.ch), ds = [];
   chs.forEach(ch => {
     const c = S.ch[ch], col = cols[ch];
     const lo = Array.isArray(c.lo) ? c.lo : S.t.map(() => c.lo), hi = Array.isArray(c.hi) ? c.hi : S.t.map(() => c.hi);
@@ -443,155 +605,309 @@ async function showTrip(trip) {
     ds.push({label: `${ch}채널 허용 상한`, data: S.t.map((t, i) => ({x: t, y: hi[i]})), borderColor: col, borderDash: [5, 4], borderWidth: 1, pointRadius: 0, _band: true});
     ds.push({label: `${ch}채널 허용 하한`, data: S.t.map((t, i) => ({x: t, y: lo[i]})), borderColor: col, borderDash: [2, 3], borderWidth: 1, pointRadius: 0, _band: true});
   });
-  const spans = S.events.filter(e => e.type !== "bg_episode" || true).map(e => ({a: e.onset_min, b: e.end_min, need: !!e.needs_action, lane: chs.length > 1 && e.ch == chs[1], lanes: chs.length > 1}));
+  const spans = S.events.map(e => ({a: e.onset_min, b: e.end_min, need: !!e.needs_action, lane: chs.length > 1 && e.ch == chs[1], lanes: chs.length > 1}));
   const rule = ruleAlerts(S);
+  const prop = S.prop ? withCold(S, S.prop) : null, mgr = S.mgr || [];
   let P = null, pt = null;
   try { P = await loadPreds($("#overlay").value); pt = P?.trips?.[String(trip)] || null; } catch (e) { P = null; }
   const model = pt?.alerts || [];
-  const nNeed = S.events.filter(e => e.needs_action).length;
   const nLong = (S.long || []).filter(e => e.long && !e.precool).length;
   const chip = (k, v, cls = "", tip = "") => `<span class="chip ${cls}" title="${esc(tip)}">${k}<b>${v}</b></span>`;
   $("#tripKpis").innerHTML =
-    (meta.loss != null ? chip("운행 손실 ①+②", `${fint(meta.loss)}℃·분`, meta.loss > 0 ? "hot" : "", `① 운행 중 ${fint(meta.loss1)} · ② 종료 직전 ${fint(meta.loss2)} (공기 ℃·분, 팀 손실 정의)`) : "") +
-    (S.long ? chip("1안 긴 이탈", nLong, nLong ? "hot" : "", "냉장 30분·냉동 60분 이상, 예냉 구간 제외") : "") +
-    chip("현행 규칙 알림", rule.length, "", "이탈 기록이 있으면 알림, 같은 차량 20분 재알림 제한") +
+    (S.long ? chip("긴 이탈", nLong, nLong ? "hot" : "", "냉장 30분·냉동 60분 이상, 예냉 구간 제외") : "") +
+    (meta.loss != null ? chip("이탈 ℃·분", fint(meta.loss), meta.loss > 0 ? "hot" : "", `운행 중 ${fint(meta.loss1)} · 종료 직전 ${fint(meta.loss2)}`) : "") +
+    chip("현행 알림", rule.length) + (prop ? chip("제안 알림", prop.length, "info") + (mgr.length ? chip("관리자 대기열", mgr.length) : "") : "") +
     (P ? chip(`${esc(P.label || "모델")} 알림`, pt ? model.length : "예측 없음", "", P.sealed_dropped ? `봉인 운행 예측 ${P.sealed_dropped}개는 뺌` : "") : "") +
-    (S.setup?.length ? chip("출발 30분 설정 점검", S.setup.map(x => `${x.ch}채널`).join("·"), "info", "출발 후 30분 측정이 모두 범위 밖이고 범위에서 2℃ 넘게 떨어짐") : "") +
-    (meta.always ? chip("내내 범위 밖 칸", "있음", "", "범위 안 측정이 한 번도 없는 칸 — 손실 아님, 따로 보고") : "") +
-    (DS.real ? "" : chip("대응 필요 사건(정답)", nNeed, nNeed ? "hot" : ""));
+    (meta.krw_gen ? chip("손실 어림", `${fwon(meta.krw_gen)} / ${fwon(meta.krw_sch)}`, "", "일반 거래처 / 검수형 급식 — 화주 리포트에서 자세히") : "") +
+    (S.setup?.length ? chip("설정 점검", S.setup.map(x => `${x.ch}채널`).join("·"), "info") : "") +
+    (meta.always ? chip("내내 범위 밖 칸", "있음") : "") + (DS.real ? "" : chip("대응 필요 사건(정답)", S.events.filter(e => e.needs_action).length));
   $("#tripLegend").innerHTML = chs.map(ch => `<span><i style="background:${cols[ch]}"></i>${ch}채널 ${esc(S.ch[ch].usage)}</span>`).join("") +
     `<span><i style="background:repeating-linear-gradient(90deg,var(--text2) 0 4px,transparent 4px 7px)"></i>허용 범위</span>` +
-    (S.events.length ? `<span><i class="box" style="background:rgba(220,60,61,.3)"></i>대응 필요 사건(정답)</span><span><i class="box" style="background:rgba(128,128,128,.25)"></i>그 밖 사건</span>${chs.length > 1 ? `<span class="muted">사건 칸: 위 절반 = ${chs[0]}채널, 아래 = ${chs[1]}채널</span>` : ""}` : "");
+    (S.events.length ? `<span><i class="box" style="background:rgba(220,60,61,.3)"></i>대응 필요 사건(정답)</span><span><i class="box" style="background:rgba(128,128,128,.25)"></i>그 밖 사건</span>` : "");
   const grid = css("--line"), tc = css("--text2");
   if (tripChart) tripChart.destroy();
   tripChart = new Chart($("#tripChart"), {
     type: "line", data: {datasets: ds}, plugins: [spanPlugin],
-    options: {
-      animation: false, maintainAspectRatio: false, parsing: true, normalized: true,
-      interaction: {mode: "index", intersect: false},
-      scales: {x: {type: "linear", title: {display: true, text: "경과(분)", color: tc}, grid: {color: grid}, ticks: {color: tc}},
+    options: {animation: false, maintainAspectRatio: false, normalized: true, interaction: {mode: "index", intersect: false},
+      scales: {x: {type: "linear", title: {display: true, text: "출발 후 경과(분)", color: tc}, grid: {color: grid}, ticks: {color: tc}},
                y: {title: {display: true, text: "℃", color: tc}, grid: {color: grid}, ticks: {color: tc}, afterFit: a => { a.width = Y_AXIS_W; }}},
-      layout: {padding: {top: 4}},
       plugins: {legend: {display: false}, spans: {spans},
         tooltip: {filter: i => !i.dataset._band, callbacks: {
-          title: it => `${(+it[0].parsed.x).toFixed(0)}분 · ${S.status[it[0].dataIndex] ?? ""}`,
-          label: i => `${i.dataset.label}: ${f1(i.parsed.y)}℃`,
-          afterBody: it => { const t = it[0].parsed.x; return S.events.filter(e => e.onset_min <= t && t <= e.end_min).map(e => `▸ ${e.name} (${e.ch}채널${e.needs_action ? ", 대응 필요" : ""})`); }}}}
-    }
+          title: it => `${(+it[0].parsed.x).toFixed(0)}분`, label: i => `${i.dataset.label}: ${f1(i.parsed.y)}℃`,
+          afterBody: it => { const t = it[0].parsed.x; return S.events.filter(e => e.onset_min <= t && t <= e.end_min).map(e => `▸ ${e.name} (${e.ch}채널${e.needs_action ? ", 대응 필요" : ""})`); }}}}}
   });
   // 타임라인
-  const lanes = [{label: "현행 알림", col: "#6b7385", marks: rule.map(a => a.t)}];
-  if (P) lanes.push({label: `${P.label || "모델"} 알림`, col: "#008a17", marks: model});
-  if (S.setup?.length) lanes.push({label: "설정 점검", col: css("--accent"), shape: "dia", marks: S.setup.map(x => x.t)});
+  const lanes = [];
+  if (VIEW !== "prop" || !prop) lanes.push({label: "현행 알림", marks: rule.map(a => ({t: a.t, col: tcol("기준선")}))});
+  if (prop && VIEW !== "cur") {
+    lanes.push({label: "제안 알림", marks: prop.map(a => ({t: a.t, col: tcol(a.typ), shape: a.typ === "① 설정 점검" ? "dia" : ""}))});
+    if (mgr.length) lanes.push({label: "관리자", marks: mgr.map(a => ({t: a.t, col: css("--tM"), hollow: true}))});
+  }
+  if (!prop && S.setup?.length) lanes.push({label: "설정 점검", marks: S.setup.map(x => ({t: x.t, col: tcol("① 설정 점검"), shape: "dia"}))});
+  if (P) lanes.push({label: `${P.label || "모델"}`.slice(0, 8), marks: model.map(t => ({t, col: "#008a17"}))});
   if (S.long) chs.forEach(ch => lanes.push({label: `${ch}채널 이탈`, bars: S.long.filter(e => String(e.ch) === ch).map(e => ({a: e.start_m, b: e.end_m + 1,
     col: e.precool || e.censored ? LONG_COL.grey : e.long ? LONG_COL.long : LONG_COL.short}))}));
   if (laneChart) laneChart.destroy();
   $("#laneWrap").style.height = `${26 * lanes.length + 30}px`;
-  {
-    const xs = tripChart.scales.x;
-    laneChart = new Chart($("#laneChart"), {type: "line", data: {labels: lanes.map(l => l.label), datasets: []}, plugins: [lanePlugin],
-      options: {animation: false, maintainAspectRatio: false, events: [],
-        scales: {x: {type: "linear", min: xs.min, max: xs.max, grid: {display: false}, ticks: {color: tc}},
-                 y: {type: "category", labels: lanes.map(l => l.label), offset: true, grid: {display: false}, ticks: {color: tc, font: {size: 11}}, afterFit: a => { a.width = Y_AXIS_W; }}},
-        plugins: {legend: {display: false}, tooltip: {enabled: false}, lanes: {lanes}}}});
-  }
-  $("#laneLegend").innerHTML = `<span>▼ 알림</span>` + (S.setup?.length ? `<span style="color:var(--accent)">◆ 출발 30분 설정 점검</span>` : "") +
-    (S.long ? `<span><i class="box" style="background:${LONG_COL.long}"></i>1안 긴 이탈(냉장 30·냉동 60분 이상)</span><span><i class="box" style="background:${LONG_COL.short}"></i>짧은 이탈</span><span><i class="box" style="background:${LONG_COL.grey}"></i>예냉 구간·길이 모름(평가 제외)</span>` : "");
+  const xs = tripChart.scales.x;
+  laneChart = new Chart($("#laneChart"), {type: "line", data: {labels: lanes.map(l => l.label), datasets: []}, plugins: [lanePlugin],
+    options: {animation: false, maintainAspectRatio: false, events: [],
+      scales: {x: {type: "linear", min: xs.min, max: xs.max, grid: {display: false}, ticks: {color: tc}},
+               y: {type: "category", labels: lanes.map(l => l.label), offset: true, grid: {display: false}, ticks: {color: tc, font: {size: 11}}, afterFit: a => { a.width = Y_AXIS_W; }}},
+      plugins: {legend: {display: false}, tooltip: {enabled: false}, lanes: {lanes}}}});
+  const usedT = [...new Set((prop || []).map(a => a.typ))];
+  $("#laneLegend").innerHTML = `<span class="typ"><i style="background:${tcol("기준선")}"></i>현행 알림 ▼</span>` +
+    usedT.map(t => `<span class="typ"><i style="background:${tcol(t)}"></i>${esc(tname(t))}</span>`).join("") +
+    (mgr.length ? `<span>▽ 관리자 대기열(실시간 아님)</span>` : "") +
+    (S.long ? `<span><i class="box" style="background:${LONG_COL.long}"></i>긴 이탈</span><span><i class="box" style="background:${LONG_COL.short}"></i>짧은 이탈</span><span><i class="box" style="background:${LONG_COL.grey}"></i>예냉 구간·길이 모름</span>` : "");
   if (cumChart) { cumChart.destroy(); cumChart = null; }
   const hasCum = chs.some(ch => S.ch[ch].cum);
   $("#cumBox").style.display = hasCum ? "" : "none";
-  if (hasCum) {
-    const xs = tripChart.scales.x;
-    cumChart = new Chart($("#cumChart"), {type: "line",
-      data: {datasets: chs.filter(ch => S.ch[ch].cum).map(ch => ({label: `${ch}채널 ${S.ch[ch].usage}`, data: S.t.map((t, i) => ({x: t, y: S.ch[ch].cum[i]})),
-        borderColor: cols[ch], backgroundColor: cols[ch], borderWidth: 2, pointRadius: 0, stepped: true}))},
-      options: {animation: false, maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
-        scales: {x: {type: "linear", min: xs.min, max: xs.max, grid: {color: grid}, ticks: {color: tc}}, y: {min: 0, grid: {color: grid}, ticks: {color: tc}, afterFit: a => { a.width = Y_AXIS_W; }}},
-        plugins: {legend: {display: false}, tooltip: {callbacks: {title: it => `${(+it[0].parsed.x).toFixed(0)}분`, label: i => `${i.dataset.label}: ${fint(i.parsed.y)}℃·분`}}}}});
-  }
+  if (hasCum) cumChart = new Chart($("#cumChart"), {type: "line",
+    data: {datasets: chs.filter(ch => S.ch[ch].cum).map(ch => ({label: `${ch}채널 ${S.ch[ch].usage}`, data: S.t.map((t, i) => ({x: t, y: S.ch[ch].cum[i]})),
+      borderColor: cols[ch], backgroundColor: cols[ch], borderWidth: 2, pointRadius: 0, stepped: true}))},
+    options: {animation: false, maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+      scales: {x: {type: "linear", min: xs.min, max: xs.max, grid: {color: grid}, ticks: {color: tc}}, y: {min: 0, grid: {color: grid}, ticks: {color: tc}, afterFit: a => { a.width = Y_AXIS_W; }}},
+      plugins: {legend: {display: false}, tooltip: {callbacks: {title: it => `${(+it[0].parsed.x).toFixed(0)}분`, label: i => `${i.dataset.label}: ${fint(i.parsed.y)}℃·분`}}}}});
   if (scoreChart) { scoreChart.destroy(); scoreChart = null; }
   $("#scoreBox").style.display = pt?.score ? "" : "none";
-  if (pt?.score) {
-    const xs = tripChart.scales.x;
-    scoreChart = new Chart($("#scoreChart"), {type: "line",
-      data: {datasets: [{label: "위험 점수", data: pt.t.map((t, i) => ({x: t, y: pt.score[i]})), borderColor: "#008a17", backgroundColor: "#008a17", borderWidth: 2, pointRadius: 0}]
-        .concat(P.threshold != null ? [{label: "문턱", data: [{x: xs.min, y: P.threshold}, {x: xs.max, y: P.threshold}], borderColor: "#6b7385", borderDash: [5, 4], borderWidth: 1, pointRadius: 0}] : [])},
-      options: {animation: false, maintainAspectRatio: false, interaction: {mode: "nearest", axis: "x", intersect: false},
-        scales: {x: {type: "linear", min: xs.min, max: xs.max, grid: {color: grid}, ticks: {color: tc}}, y: {min: 0, max: 1, grid: {color: grid}, ticks: {color: tc, stepSize: .5}, afterFit: a => { a.width = Y_AXIS_W; }}},
-        plugins: {legend: {display: false}, tooltip: {callbacks: {title: it => `${(+it[0].parsed.x).toFixed(0)}분`, label: i => `${i.dataset.label}: ${(+i.parsed.y).toFixed(2)}`}}}}});
-  }
-  $("#evTitle").textContent = S.events.length || !DS.real ? "이 운행의 사건(정답 라벨)" : "이 운행의 이탈 사건(1안 정의)";
-  const bad = chs.flatMap(ch => S.ch[ch].bad.map(b => `${ch}채널 ${b.t.toFixed(0)}분 ${b.v}`));
-  $("#tripEvents").innerHTML = (S.events.length ? `<table><thead><tr><th>사건</th><th>칸</th><th class="num">시작~끝(분)</th><th>대응 필요</th><th>이탈 유발</th><th class="num">최대 초과</th></tr></thead><tbody>` +
+  if (pt?.score) scoreChart = new Chart($("#scoreChart"), {type: "line",
+    data: {datasets: [{label: "위험 점수", data: pt.t.map((t, i) => ({x: t, y: pt.score[i]})), borderColor: "#008a17", backgroundColor: "#008a17", borderWidth: 2, pointRadius: 0}]
+      .concat(P.threshold != null ? [{label: "문턱", data: [{x: xs.min, y: P.threshold}, {x: xs.max, y: P.threshold}], borderColor: "#6b7385", borderDash: [5, 4], borderWidth: 1, pointRadius: 0}] : [])},
+    options: {animation: false, maintainAspectRatio: false, interaction: {mode: "nearest", axis: "x", intersect: false},
+      scales: {x: {type: "linear", min: xs.min, max: xs.max, grid: {color: grid}, ticks: {color: tc}}, y: {min: 0, max: 1, grid: {color: grid}, ticks: {color: tc, stepSize: .5}, afterFit: a => { a.width = Y_AXIS_W; }}},
+      plugins: {legend: {display: false}}}});
+  renderTripAlerts(S, rule, prop, mgr);
+  renderTripEvents(S);
+  if ($("#p-driver").classList.contains("on")) renderDriver();
+  if ($("#p-shipper").classList.contains("on")) renderShipper();
+}
+const card = typ => CARDS.find(c => String(c["경보 유형"]).startsWith(typ === "과냉" ? "하한 아래" : typ)) || null;
+function renderTripAlerts(S, rule, prop, mgr) {
+  const rows = [];
+  if (VIEW !== "prop" || !prop) rule.forEach(a => rows.push({t: a.t, ch: a.ch, kind: "현행", typ: "기준선"}));
+  if (prop && VIEW !== "cur") { prop.forEach(a => rows.push({t: a.t, ch: a.ch, kind: "제안", typ: a.typ})); mgr.forEach(a => rows.push({t: a.t, ch: a.ch, kind: "관리자", typ: a.typ})); }
+  rows.sort((a, b) => a.t - b.t || (a.kind > b.kind ? 1 : -1));
+  $("#alSub").textContent = prop ? "시각순. 받는 사람과 할 일은 제안 경보 체계 기준입니다(현행 규칙은 받는 사람 구분 없이 같은 알림)." : "이 데이터에는 제안 경보가 없어 현행 규칙 알림만 보입니다.";
+  $("#tripAlerts").innerHTML = rows.length ? `<table><thead><tr><th class="num">분</th><th>칸</th><th>구분</th><th>알림</th><th>받는 사람</th><th>할 일</th></tr></thead><tbody>` +
+    rows.map(r => { const c = r.kind === "현행" ? null : card(r.kind === "관리자" ? "관리자 대기열" : r.typ);
+      return `<tr><td class="num">${fint(r.t)}</td><td style="white-space:nowrap">${r.ch}채널</td><td class="small">${r.kind === "현행" ? `<span class="muted">현행</span>` : r.kind === "관리자" ? `<span class="muted">관리자 대기열</span>` : `<b style="color:var(--accent)">제안</b>`}</td>
+        <td><span class="typ"><i style="background:${r.kind === "관리자" ? css("--tM") : tcol(r.typ)}"></i>${esc(r.kind === "현행" ? "온도 이탈" : tname(r.typ))}</span></td>
+        <td class="small">${esc(plain(c?.["받는 사람"] ?? (r.kind === "현행" ? "관제·기사" : "—")))}</td><td class="small">${esc(plain(c?.["할 일(카드 문구)"] ?? (r.kind === "현행" ? "확인" : "")))}</td></tr>`; }).join("") + `</tbody></table>`
+    : `<div class="empty">알림 없음</div>`;
+}
+function renderTripEvents(S) {
+  const bad = Object.keys(S.ch).flatMap(ch => (S.ch[ch].bad || []).map(b => `${ch}채널 ${b.t.toFixed(0)}분 ${b.v}`));
+  $("#evTitle").textContent = S.events.length ? "이 운행의 사건(가상데이터 정답)" : "이 운행의 이탈 사건";
+  $("#tripEvents").innerHTML = (S.events.length ? `<table><thead><tr><th>사건</th><th>칸</th><th class="num">시작~끝(분)</th><th>대응 필요</th><th class="num">최대 초과</th></tr></thead><tbody>` +
     S.events.map(e => `<tr><td>${esc(e.name)}${e.group ? `<div class="small muted">${esc(e.group)}</div>` : ""}</td><td>${e.ch}</td>
       <td class="num">${f1(e.onset_min)}~${f1(e.end_min)}</td><td>${e.needs_action ? `<span class="badge b-action">예</span>` : `<span class="muted">아니오</span>`}</td>
-      <td>${e.caused_out ? "예" : "아니오"}</td><td class="num">${e.max_excess_c != null ? f1(e.max_excess_c) + "℃" : "—"}</td></tr>`).join("") + `</tbody></table>`
-    : S.long?.length ? `<div class="small muted" style="margin-bottom:6px">실데이터는 원인 정답이 없어 1안 정의(5분 안 재이탈은 한 사건으로 병합)의 이탈 사건을 보입니다</div>` +
-      table(["칸", "구분", "시작~끝(분)", "길이(분)"], S.long.map(e => [`${e.ch}채널`,
-        e.precool ? "예냉 구간(평가 제외)" : e.long ? `긴 이탈(${e.D}분 이상)` : e.censored ? "길이 모름(운행 끝)" : "짧은 이탈", `${e.start_m}~${e.end_m}`, e.length]), 2)
-    : `<div class="empty">${DS.real ? "실데이터는 원인 정답이 없습니다" : "사건 없음"}</div>`) +
-    (S.loss ? `<div class="small muted" style="margin-top:8px">칸별 공기 ℃·분: ${Object.entries(S.loss).map(([ch, l]) => `${ch}채널 ` + (Object.entries(l).map(([k, v]) => `${esc(k)} ${fint(v)}`).join(", ") || "벗어남 없음")).join(" · ")}</div>` : "") +
+      <td class="num">${e.max_excess_c != null ? f1(e.max_excess_c) + "℃" : "—"}</td></tr>`).join("") + `</tbody></table>`
+    : S.long?.length ? table(["칸", "구분", "시작~끝(분)", "길이(분)", "공기 ℃·분"], S.long.map(e => [`${e.ch}채널 ${KIND[e.kind] || ""}`,
+        e.precool ? "예냉 구간(평가 제외)" : e.long ? `긴 이탈(${e.D}분 이상)` : e.censored ? "길이 모름(운행 끝)" : "짧은 이탈", `${e.start_m}~${e.end_m}`, e.length, e.dev_cm != null ? Math.round(e.dev_cm) : null]), 2) +
+      `<div class="note">이탈 = 허용 범위 밖 기록. 5분 안에 다시 벗어나면 같은 사건으로 묶습니다.</div>`
+    : `<div class="empty">이탈 사건 없음</div>`) +
     (bad.length ? `<div class="small" style="margin-top:8px;color:var(--warn)">센서 이상값(그래프에서 뺌): ${esc(bad.slice(0, 10).join(", "))}${bad.length > 10 ? " …" : ""}</div>` : "");
 }
 
-// ---------- 사실감 ----------
+// ---------- 기사 ----------
+function renderDriverRules() {
+  $("#drRules").innerHTML = CARDS.length ? `<table><thead><tr><th>알림</th><th>언제</th><th>받는 사람</th><th>할 일</th></tr></thead><tbody>` +
+    CARDS.map(c => { const k = Object.keys(TYPE).find(t => String(c["경보 유형"]).startsWith(t)) || (String(c["경보 유형"]).startsWith("하한") ? "과냉" : null);
+      return `<tr><td><span class="typ"><i style="background:${k ? tcol(k) : css("--tM")}"></i>${esc(k ? tname(k) : c["경보 유형"])}</span></td><td class="small">${esc(plain(c["언제"]).replace(/^①/, "설정 점검"))}</td><td class="small">${esc(plain(c["받는 사람"]))}</td><td class="small">${esc(plain(c["할 일(카드 문구)"]))}</td></tr>`; }).join("") + `</tbody></table>`
+    : `<div class="muted small">할 일 카드 표가 없습니다(실운행 데이터에서 보입니다).</div>`;
+}
+async function renderDriver() {
+  if (!DS) return;
+  const trip = +$("#drTrip").value || selTrip; if (!trip) return;
+  const meta = DS.trips.find(t => t.trip === trip) || {};
+  $("#drHead").textContent = `운행 ${trip}`;
+  $("#drSub").textContent = `${meta.layout ?? ""} · ${f1(meta.dur_h)}시간`;
+  let S; try { S = await getTrip(trip); } catch (e) { $("#drList").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  if (!S.prop) { $("#drList").innerHTML = `<div class="empty">제안 경보는 실운행 데이터에서만 계산됩니다. 위 데이터 선택을 실운행으로 바꾸세요.</div>`; return; }
+  const al = withCold(S, S.prop);
+  $("#drList").innerHTML = al.length ? al.map(a => { const c = card(a.typ) || {}; const T = TYPE[a.typ] || {};
+    return `<div class="tcard" style="border-left-color:${tcol(a.typ)}"><div class="h"><span>출발 후 ${fint(a.t)}분</span><span>${a.ch}채널 ${esc(S.ch[a.ch]?.usage ?? "")}</span></div>
+      <div class="t">${esc(T.title || a.typ)}</div><div class="a">${esc(plain(c["할 일(카드 문구)"] || ""))}</div>
+      ${String(c["받는 사람"] || "").includes("관제") ? `<div class="small muted" style="margin-top:4px">관제에도 같이 갑니다</div>` : ""}</div>`; }).join("")
+    : `<div class="tcard" style="border-left-color:var(--good)"><div class="t">이상 없음</div><div class="a">이 운행에는 기사에게 간 알림이 없습니다.</div></div>`;
+}
+$("#drTrip").onchange = () => { selTrip = +$("#drTrip").value; renderDriver(); };
+function stepAction(dir) {
+  const ids = DS.trips.filter(t => t.status === "action" && hasSeries(t.trip)).map(t => t.trip).sort((a, b) => a - b);
+  const cur = +$("#drTrip").value || 0;
+  const nxt = dir > 0 ? ids.find(t => t > cur) : [...ids].reverse().find(t => t < cur);
+  if (nxt != null) { $("#drTrip").value = nxt; selTrip = nxt; renderDriver(); }
+}
+$("#drNext").onclick = () => stepAction(1); $("#drPrev").onclick = () => stepAction(-1);
+
+// ---------- 화주 리포트 ----------
+const GRP = {"①긴": "운행 중 · 긴 이탈", "①짧은": "운행 중 · 짧은 이탈", "①기타": "운행 중 · 예냉/길이 모름", "②긴": "종료 직전 · 긴 이탈", "②짧은": "종료 직전 · 짧은 이탈"};
+async function renderShipper() {
+  if (!DS) return;
+  const trip = +$("#shTrip").value || selTrip; if (!trip) return;
+  const sc = $("#shScen").value, meta = DS.trips.find(t => t.trip === trip) || {};
+  let S; try { S = await getTrip(trip); } catch (e) { $("#shBody").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const ev = (S.long || []).filter(e => e.grp);
+  const krw = sc === "gen" ? meta.krw_gen : meta.krw_sch;
+  const nLong = (S.long || []).filter(e => e.long && !e.precool).length;
+  const k = (n, v, d = "") => `<div class="kpi"><div class="k">${n}</div><div class="v">${v}</div>${d ? `<div class="d muted">${d}</div>` : ""}</div>`;
+  $("#shBody").innerHTML = `<div class="hd"><div><div class="small muted">운행 뒤 온도 리포트</div><b>운행 ${trip}</b></div><div class="small muted">${esc(meta.layout ?? "")} · ${f1(meta.dur_h)}시간 · ${sc === "gen" ? "일반 거래처" : "검수형 급식"} 기준</div></div>
+    <div class="kpis">${k("오래 이어진 이탈", `${nLong}건`, "냉장 30분·냉동 60분 이상")}${k("이탈 ℃·분", fint(meta.loss), `운행 중 ${fint(meta.loss1)} · 종료 직전 ${fint(meta.loss2)}`)}
+      ${k("추정 손실", krw != null ? fwon(krw) : "—", "화물 온도 변화 → 품목 피해 → 원(어림)")}${meta.always ? k("설정 문제 칸", "있음", "운행 내내 범위 밖 — 손실과 따로 관리") : ""}</div>
+    <div class="chartbox" style="height:220px;margin-top:12px"><canvas id="shChart"></canvas></div>
+    <div class="sec">이탈별 내역</div>` +
+    (ev.length ? table(["칸", "구분", "시각(분)", "길이(분)", "공기 ℃·분", "추정 손실"], ev.map(e => [`${e.ch}채널 ${KIND[e.kind] || ""}`, GRP[e.grp] || e.grp, `${e.start_m}~${e.end_m}`, e.length,
+      Math.round(e.dev_cm), fwon(sc === "gen" ? e.krw_gen : e.krw_sch)]), 2) : `<div class="muted small">손실로 세는 이탈이 없습니다.</div>`) +
+    `<div class="note">손실 어림 = 이탈의 공기 ℃·분 × 묶음별 번역 계수(원/공기 1,000℃·분, 평균 상자·운행당 화물 445만 원 기준). 검수형 급식은 허용 범위 안 공기에서도 검수 한계(육류 5℃) 때문에 손실이 생기는데, 그 몫은 이 리포트(이탈분)에 들어 있지 않습니다.</div>`;
+  const cols = {1: css("--s1"), 2: css("--s2")};
+  if (shChart) shChart.destroy();
+  shChart = new Chart($("#shChart"), {type: "line", data: {datasets: Object.keys(S.ch).flatMap(ch => { const c = S.ch[ch];
+      const hi = Array.isArray(c.hi) ? c.hi : S.t.map(() => c.hi), lo = Array.isArray(c.lo) ? c.lo : S.t.map(() => c.lo);
+      return [{label: `${ch}채널 ${c.usage}`, data: S.t.map((t, i) => ({x: t, y: c.temp[i]})), borderColor: cols[ch], borderWidth: 2, pointRadius: 0},
+              {label: "상한", data: S.t.map((t, i) => ({x: t, y: hi[i]})), borderColor: cols[ch], borderDash: [5, 4], borderWidth: 1, pointRadius: 0},
+              {label: "하한", data: S.t.map((t, i) => ({x: t, y: lo[i]})), borderColor: cols[ch], borderDash: [2, 3], borderWidth: 1, pointRadius: 0}]; })},
+    options: {animation: false, maintainAspectRatio: false, events: [], scales: {x: {type: "linear", title: {display: true, text: "출발 후 경과(분)"}}, y: {title: {display: true, text: "℃"}}},
+      plugins: {legend: {labels: {filter: i => !/한$/.test(i.text), boxWidth: 14, boxHeight: 3}}}}});
+  const T = DS.ops?.company?.krw100 || [];
+  $("#shTotal").innerHTML = T.length ? table(["용도", "거래처 유형", "원/100운행", "90% 구간"], T.map(r => [r["용도"], r["시나리오"], fwon(r["원_100운행"]), `${fwon(r["원_100운행_5"])} ~ ${fwon(r["원_100운행_95"])}`]), 2)
+    : `<div class="muted small">손실 번역 표가 없습니다.</div>`;
+}
+$("#shTrip").onchange = () => { selTrip = +$("#shTrip").value; renderShipper(); };
+$("#shScen").onchange = renderShipper;
+
+// ---------- 계획·출발 전 ----------
+let fleetChart = null, RT_TYPE = null;
+function renderPlan() {
+  const o = DS.ops || {};
+  const su = o.setup || [];
+  const kp = (n, v, d = "") => `<div class="kpi"><div class="k">${esc(n)}</div><div class="v">${v}</div>${d ? `<div class="d muted">${d}</div>` : ""}</div>`;
+  const t1 = (DS.ops?.company?.cmp || []).find(r => String(r["방식"]).startsWith("①"));
+  $("#planSetupKpis").innerHTML = kp("설정 점검 신호가 켜진 운행", fint(o.n_setup_trips)) + kp("내내 범위 밖 칸이 있는 운행", fint(o.n_always_trips), "손실로 세지 않고 따로 관리") +
+    kp("내내 범위 밖 ℃·분", fint(o.loss?.loss_always), "벗어난 양 전체의 큰 몫") + (t1 ? kp("현행 알림 중 이 칸에서 나온 몫", esc(String(t1["비고"]).match(/[\d.]+%/)?.[0] ?? "—"), "관리자 대기열로 옮기면 관제 알림이 그만큼 준다") : "");
+  $("#planSetup").innerHTML = su.length ? `<table><thead><tr><th>운행</th><th>칸</th><th class="num">허용 범위</th><th class="num">첫 30분 중앙값</th><th class="num">범위와 차이</th></tr></thead><tbody>` +
+    su.slice(0, 300).map(s => `<tr class="pick" data-trip="${s.trip}"><td><b>${s.trip}</b></td><td>${s.ch}채널 ${esc(s.usage)}</td><td class="num">${f1(s.lo)}~${f1(s.hi)}℃</td>
+      <td class="num t-out">${f1(s.med)}℃</td><td class="num">${s.med > s.hi ? `상한보다 ${f1(s.med - s.hi)}℃ 높음` : `하한보다 ${f1(s.lo - s.med)}℃ 낮음`}</td></tr>`).join("") + `</tbody></table>` +
+    (su.length > 300 ? `<div class="small muted" style="padding:6px">앞 300개만 보임</div>` : "") : `<div class="empty">없음</div>`;
+  $$("#planSetup tr.pick").forEach(tr => tr.onclick = () => { setPage("ops"); showTrip(+tr.dataset.trip); });
+  renderRecovery(); drawFleet(); renderRoute();
+}
+function renderRecovery() {
+  const R = DS.ops?.route?.recovery || [];
+  if (!R.length) { $("#rcOut").textContent = "—"; $("#rcGrid").innerHTML = `<div class="muted small">회복 시간 표가 아직 없습니다.</div>`; return; }
+  const ambs = [...new Set(R.map(r => r.amb))].sort((a, b) => a - b), opens = [...new Set(R.map(r => r.open_min))].sort((a, b) => a - b);
+  const fill = (sel, vals, def) => { const cur = sel.value; sel.innerHTML = vals.map(v => `<option value="${v}">${v}</option>`).join(""); sel.value = vals.map(String).includes(cur) ? cur : String(def); };
+  fill($("#rcAmb"), ambs, ambs.includes(30) ? 30 : ambs[ambs.length - 1]); fill($("#rcOpen"), opens, opens.includes(8) ? 8 : opens[0]);
+  const upd = () => {
+    const k = $("#rcKind").value, a = +$("#rcAmb").value, o = +$("#rcOpen").value, u = $("#rcUnit").value === "true";
+    const r = R.find(x => x.kind === k && x.amb === a && x.open_min === o && !!x.unit_off === u);
+    $("#rcOut").textContent = r ? `${Math.ceil(r.need_p90)}분` : "—";
+    $("#rcMore").innerHTML = r ? `중앙 차량 ${f1(r.need_min)}분<br>문을 열지 않아도 상한을 넘는 차량 ${fpct(r.cannot_hold_share)} <span class="muted">(냉각 여유 부족 — 회복 시간으로 해결 안 됨)</span>` : "";
+    const sub = R.filter(x => x.kind === k && !!x.unit_off === u);
+    $("#rcGrid").innerHTML = `<table><thead><tr><th>문 연 분</th>${ambs.map(v => `<th class="num">외기 ${v}℃</th>`).join("")}</tr></thead><tbody>` +
+      opens.map(op => `<tr><td>${op}분</td>${ambs.map(am => { const c = sub.find(x => x.amb === am && x.open_min === op); const v = c ? c.need_p90 : null;
+        const sel = am === a && op === o; return `<td class="num" style="${sel ? "outline:2px solid var(--accent);" : ""}background:rgba(220,60,61,${v ? Math.min(.05 + v / 60, .5).toFixed(2) : 0})">${v == null ? "—" : Math.ceil(v)}</td>`; }).join("")}</tr>`).join("") + `</tbody></table>`;
+  };
+  ["#rcKind", "#rcAmb", "#rcOpen", "#rcUnit"].forEach(s => $(s).onchange = upd);
+  upd();
+}
+function drawFleet() {
+  const F = DS?.ops?.company?.fleet || [];
+  if (fleetChart) { fleetChart.destroy(); fleetChart = null; }
+  if (!F.length) { $("#fleetHead").innerHTML = `<span class="muted small">관제 부하 표는 실운행 데이터에서 보입니다.</span>`; return; }
+  const ways = [...new Set(F.map(r => r["방식"]))];
+  const cap = w => { const rs = F.filter(r => r["방식"] === w).sort((a, b) => a["차량수"] - b["차량수"]); const per = rs.length ? rs[0]["평균_10분당"] / rs[0]["차량수"] : null; return per ? 1 / per : null; };
+  $("#fleetHead").innerHTML = ways.map(w => `<span class="chip ${/^기준선/.test(w) ? "" : "info"}">${esc(WAY(w))} · 관제 1명 감당<b>약 ${fint(cap(w))}대</b></span>`).join("");
+  const pal = [css("--tR"), css("--accent"), "#9db8f0"];
+  const Ns = [...new Set(F.map(r => r["차량수"]))].sort((a, b) => a - b);
+  fleetChart = new Chart($("#fleetChart"), {type: "line",
+    data: {labels: Ns, datasets: ways.map((w, i) => ({label: WAY(w), data: Ns.map(n => F.find(r => r["방식"] === w && r["차량수"] === n)?.["평균_10분당"] ?? null), borderColor: pal[i % 3], backgroundColor: pal[i % 3], borderWidth: /변형/.test(w) || /^기준선/.test(w) ? 2.5 : 1.5, pointRadius: 3}))
+      .concat([{label: "감당 가능 한계(10분당 1건)", data: Ns.map(() => 1), borderColor: css("--good"), borderDash: [5, 4], borderWidth: 1, pointRadius: 0},
+               {label: "경보 홍수(10분당 10건)", data: Ns.map(() => 10), borderColor: css("--bad"), borderDash: [5, 4], borderWidth: 1, pointRadius: 0}])},
+    options: {animation: false, maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+      scales: {x: {title: {display: true, text: "관제 1명이 맡는 차량 수"}}, y: {title: {display: true, text: "10분당 경보(평균)"}, min: 0}},
+      plugins: {legend: {labels: {boxWidth: 14, boxHeight: 3, font: {size: 11}}}}}});
+}
+function renderRoute() {
+  const RT = DS.ops?.route || {};
+  const live = RT.live || [];
+  if (!live.length) { $("#rtTabs").innerHTML = ""; $("#rtTable").innerHTML = `<div class="muted small">정책 비교 결과가 아직 없습니다${RT.error ? ` (${esc(RT.error)})` : ""}.</div>`; return; }
+  const types = [...new Set(live.map(r => r.type))].sort();
+  if (!types.includes(RT_TYPE)) RT_TYPE = types[0];
+  $("#rtTabs").innerHTML = types.map(t => `<span data-t="${t}" class="${t === RT_TYPE ? "on" : ""}">${esc(RT.types?.[t] || t)}</span>`).join("");
+  $$("#rtTabs span").forEach(s => s.onclick = () => { RT_TYPE = s.dataset.t; renderRoute(); });
+  const rows = live.filter(r => r.type === RT_TYPE);
+  const order = ["P1", "P1R", "P2", "P4a", "P4b", "P3"];
+  rows.sort((a, b) => order.indexOf(a.policy) - order.indexOf(b.policy));
+  const n = Math.min(...rows.map(r => r.n));
+  $("#rtState").innerHTML = RT.summary ? `<span class="badge b-done">요약 완료</span>` : `<span class="badge b-running">진행 중 · 하루 시나리오 ${n}개</span>`;
+  const tempSide = new Set(["cmin", "n_long", "loss_won"]);       // 온도 쪽: 줄면 좋음
+  const M = RT.metrics || [];
+  const cell = (r, m) => { const k = m.k;
+    if (r.policy === "P1") return `<td class="num muted">기준</td>`;
+    const p = r[k], d = r[k + "_d"];
+    if (p == null) return `<td class="num">${d == null ? "—" : (d > 0 ? "+" : "") + f1(d) + "분"}</td>`;
+    const col = tempSide.has(k) ? (p < -0.005 ? "var(--good)" : p > 0.005 ? "var(--bad)" : "inherit") : (p > 0.005 ? "var(--warn)" : "inherit");
+    return `<td class="num" style="color:${col}">${p > 0 ? "+" : ""}${(100 * p).toFixed(1)}%</td>`; };
+  $("#rtTable").innerHTML = `<table><thead><tr><th>정책</th>${M.map(m => `<th class="num">${esc(m.name)}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr style="${r.policy === "P3" ? "background:var(--accent-soft)" : ""}"><td><b>${esc(RT.policy?.[r.policy] || r.policy)}</b></td>${M.map(m => cell(r, m)).join("")}</tr>`).join("") + `</tbody></table>` +
+    `<div class="note">온도 쪽(℃·분·긴 이탈·손실)은 줄면 초록, 늘면 빨강. 운영 쪽(km·CO₂·대기·공회전·업무·지각)이 늘면 주황. 대기·지각은 기준이 0이라 분 차이로 보입니다.</div>`;
+  const V = RT.verdict;
+  $("#rtVerdict").innerHTML = V ? Object.entries(V).map(([h, v]) => `<span class="chip ${v["잠정_통과"] ? "info" : ""}">${esc(h === "H3" ? "온도 위험 인지 대 루티식(손실)" : h === "H5" ? "지침 준수 대 현장 관행(℃·분)" : h)} · ${v["통과_유형수"]}개 유형 통과<b>${v["잠정_통과"] ? "잠정 통과" : "미통과"}</b></span>`).join(" ") +
+    `<div class="note">${esc(Object.values(V)[0]?.["비고"] || "")}</div>` : "";
+}
+
+// ---------- 제안 효과 ----------
+function renderImpact() {
+  const C = DS.ops?.company;
+  if (!C) { $("#imHero").innerHTML = `<div class="muted">제안 경보 체계 결과는 실운행 데이터에서 보입니다. 위에서 실운행 데이터를 고르세요.</div>`; $("#imCmp").innerHTML = $("#imInd").innerHTML = $("#imH1").innerHTML = ""; return; }
+  const rows = C.cmp || [];
+  const base = rows.find(r => String(r["방식"]).startsWith("기준선")), prop = rows.find(r => String(r["방식"]).startsWith("제안 체계 변형"));
+  const F = C.fleet || [];
+  const cap = pre => { const r = F.filter(x => String(x["방식"]).startsWith(pre)).sort((a, b) => a["차량수"] - b["차량수"])[0]; return r ? r["차량수"] / r["평균_10분당"] : null; };
+  const k = (n, a, b, d, good) => `<div class="kpi"><div class="k">${n}</div><div class="v">${a}<span class="arrow">→</span><span style="color:${good ? "var(--good)" : "var(--warn)"}">${b}</span></div><div class="d muted">${d}</div></div>`;
+  $("#imHero").innerHTML = base && prop ?
+    k("10시간당 경보", f1(base["경보_10h"]), f1(prop["경보_10h"]), `${fpct(1 - prop["경보_10h"] / base["경보_10h"])} 줄어듦`, true) +
+    k("긴 이탈 포착", fpct(base["포착률"]), fpct(prop["포착률"]), `${((prop["포착률"] - base["포착률"]) * 100).toFixed(0)}%p 늘어남`, true) +
+    k("긴 이탈 확정까지 여유(중앙)", `${fint(base["리드_중앙"])}분`, `${fint(prop["리드_중앙"])}분`, "첫 경보가 늦어지는 대가(현행은 이탈 첫 분에 울림)", false) +
+    k("관제 1명이 감당하는 차량", `${fint(cap("기준선"))}대`, `${fint(cap("제안 체계 변형"))}대`, "10분당 경보 1건 기준(ISA-18.2/EEMUA 191)", true) : `<div class="muted">비교 표가 없습니다.</div>`;
+  const h = C.h1;
+  $("#imH1").innerHTML = h ? `<span class="chip ${h["통과"] ? "info" : ""}">사전 등록 가설 H1(검증 구간 예행): 경보 ${fpct(h["경보감소율"])} 감소 [${fpct(h["감소율_하"])}, ${fpct(h["감소율_상"])}], 포착 +${(100 * h["포착차이"]).toFixed(0)}%p [${(100 * h["포착차이_하"]).toFixed(0)}, ${(100 * h["포착차이_상"]).toFixed(0)}]<b>${h["통과"] ? "통과(예행)" : "미통과"}</b></span> <span class="small muted">판정은 봉인 구간을 연 뒤 한 번</span>` : "";
+  $("#imCmp").innerHTML = table(["방식", "10시간당 경보", "포착", "여유(분)", "덮음", "관리자 대기열/10h", "비고"],
+    rows.map(r => [/^기준선|^제안 체계/.test(r["방식"]) ? WAY(r["방식"]) : plain(r["방식"]), r["경보_10h"], fpct(r["포착률"]), r["리드_중앙"], fpct(r["℃분_덮음"]), r["관리자대기열_10h"], plain(r["비고"] || "")]), 1);
+  $$("#imCmp tbody tr").forEach((tr, i) => { const w = String(rows[i]["방식"]); if (w.startsWith("제안 체계 변형")) tr.style.background = "var(--accent-soft)"; if (w.startsWith("기준선")) tr.style.fontWeight = "600"; });
+  const I = C.indicators || [];
+  $("#imInd").innerHTML = I.length ? table(Object.keys(I[0]), I.map(r => Object.values(r).map((v, j) => j === 0 ? plain(v) : typeof v === "number" && v <= 1 && v >= 0 ? fpct(v, 1) : v)), 1) : "";
+}
+
+// ---------- 데이터 ----------
 function table(cols, rows, numFrom = 0) {
   return `<table><thead><tr>${cols.map((c, i) => `<th class="${i >= numFrom ? "num" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>` +
     rows.map(r => `<tr>${r.map((v, i) => `<td class="${i >= numFrom ? "num" : ""}">${fnum(v)}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
 }
-function renderReal() {
+function renderData() {
   const s = DS.side || {};
-  const k = [["운행", DS.n_trips], ["운행 시간", Math.round(DS.hours)], ["기록 줄", DS.n_rec], ["대응 필요 운행", DS.counts.action]];
+  const k = [["운행", DS.n_trips], ["운행 시간", Math.round(DS.hours)], ["기록 줄", DS.n_rec], [DS.labels.action, DS.counts.action]];
+  if (DS.ops?.seal_cut != null) k.push(["봉인 시작 운행번호", DS.ops.seal_cut]);
   if (s.heldout) Object.entries(s.heldout).forEach(([n, v]) => { if (v && v.mean != null) k.push([`판별 AUC · ${n}`, `${v.mean.toFixed(3)} ± ${(v.sd ?? 0).toFixed(3)}`]); });
   $("#realKpis").innerHTML = k.map(([n, v]) => `<div class="kpi"><div class="k">${esc(n)}</div><div class="v">${fnum(v)}</div></div>`).join("") +
-    (s.heldout ? `<div class="small muted" style="grid-column:1/-1">판별 AUC 0.5에 가까울수록 가상과 실데이터를 구분하기 어렵다(= 사실적).</div>` : "");
+    (s.heldout ? `<div class="small muted" style="grid-column:1/-1">판별 AUC 0.5에 가까울수록 가상과 실데이터를 구분하기 어렵다(= 사실적).</div>` : "") +
+    (DS.ops?.seal_cut != null ? `<div class="small muted" style="grid-column:1/-1">결정 M: 운행번호 순 80~100%(봉인)는 마지막 한 번 열 때까지 이 화면 어디에도 나오지 않습니다.</div>` : "");
   $("#evTypes").innerHTML = DS.ev_types.length ? table(["종류", "화면 이름", "개수", "대응 필요 비율", "이탈 유발 비율", "채점 대상 비율"],
-    DS.ev_types.map(e => [e.type, e.name, e.n, e.needs_action, e.caused_out, e.scored]), 2) : `<div class="muted">사건 파일(events.csv) 없음</div>`;
-  $("#stats").innerHTML = s.stats_compare ? table(s.stats_compare.columns, s.stats_compare.rows, 2) : `<div class="muted">없음</div>`;
-  $("#meta").textContent = s.meta ? JSON.stringify(s.meta, null, 1) : "meta.json 없음";
+    DS.ev_types.map(e => [e.type, e.name, e.n, e.needs_action, e.caused_out, e.scored]), 2) : `<div class="muted">사건 정답이 없는 데이터입니다(실운행).</div>`;
+  $("#stats").innerHTML = s.stats_compare ? table(s.stats_compare.columns, s.stats_compare.rows, 2) : `<div class="muted">가상데이터를 고르면 보입니다.</div>`;
+  const PT = DS.ops?.route?.patterns || [];
+  $("#patTable").innerHTML = PT.length ? table(["칸", "패턴", "시뮬레이터", "실데이터(검증)", "검증 95% 구간", "통과"],
+    PT.map(r => [KIND[r["칸"]] || r["칸"], PATTERN[r["패턴"]] || r["패턴"], r["시뮬레이터"], r["실데이터_검증"], `${f1(r["검증_95구간_하"])} ~ ${f1(r["검증_95구간_상"])}`, r["통과"] ? "통과" : "미통과"]), 2) +
+    `<div class="note">${PT.filter(r => r["통과"]).length} / ${PT.length} 통과</div>` : `<div class="muted small">패턴 검증 표가 아직 없습니다.</div>`;
+  $("#meta").textContent = s.meta ? JSON.stringify(s.meta, null, 1) : "생성 설정 없음(실운행)";
   $("#calib").textContent = s.calib_log ? `${s.calib_log.name}\n\n${s.calib_log.text}` : "보정 기록 없음";
 }
 
-// ---------- 관제 요약 ----------
-function renderOps() {
-  const o = DS.ops;
-  if (!o) { $("#opsKpis").innerHTML = `<span class="muted">이 데이터 파일에는 관제 요약이 없습니다(build.py로 다시 만드세요)</span>`; $("#opsSetup").innerHTML = $("#opsRank").innerHTML = ""; return; }
-  $("#opsNote").textContent = (o.seal_cut != null ? `봉인: 운행번호 ${o.seal_cut} 이상(80~100%)은 뺌 · ` : "") + `현행 규칙은 측정 시각 기준, 운행 = 차량으로 셈`;
-  const kp = (n, v, tip = "") => `<div class="kpi" title="${esc(tip)}"><div class="k">${esc(n)}</div><div class="v">${v}</div></div>`;
-  $("#opsKpis").innerHTML =
-    `<div class="sec">알림 — 현행 규칙(같은 차량 20분 재알림 제한)</div>` +
-    kp("10시간당 알림", f1(o.rule_per10h), "운행 시간 합 기준. 같은 실데이터에서 제안 경보 체계와 비교하는 기준선") + kp("알림 합계", fint(o.rule_n)) +
-    `<div class="sec">이탈 — 1안 정의(예냉 구간 제외)</div>` +
-    kp("긴 이탈 · 냉장(30분 이상)", fint(o.long.chilled)) + kp("긴 이탈 · 냉동(60분 이상)", fint(o.long.frozen)) + kp("짧은 이탈", fint(o.short.chilled + o.short.frozen)) +
-    `<div class="sec">손실 — 공기 ℃·분(팀 손실 정의)</div>` +
-    kp("① 운행 중", fint(o.loss.loss1)) + kp("② 운행 종료 직전", fint(o.loss.loss2)) + kp("내내 범위 밖(손실 아님)", fint(o.loss.loss_always), "따로 보고 — 출발 전 설정 점검으로 막을 대상") +
-    `<div class="sec">사전 예방 — 출발 직후 설정 점검</div>` +
-    kp("설정 점검 알림이 켜진 운행", fint(o.n_setup_trips)) + kp("내내 범위 밖 칸이 있는 운행", fint(o.n_always_trips));
-  const su = o.setup || [];
-  $("#opsSetup").innerHTML = su.length ? `<table><thead><tr><th>운행</th><th>칸</th><th class="num">허용 범위</th><th class="num">첫 30분 중앙값</th><th class="num">범위와 차이</th></tr></thead><tbody>` +
-    su.slice(0, 300).map(s => `<tr class="pick" data-trip="${s.trip}"><td><b>${s.trip}</b></td><td>${s.ch}채널 ${esc(s.usage)}</td><td class="num">${f1(s.lo)}~${f1(s.hi)}℃</td>
-      <td class="num t-out">${f1(s.med)}℃</td><td class="num">${s.med > s.hi ? `상한보다 ${f1(s.med - s.hi)}℃ 높음` : `하한보다 ${f1(s.lo - s.med)}℃ 낮음`}</td></tr>`).join("") + `</tbody></table>` +
-    (su.length > 300 ? `<div class="small muted" style="padding:6px">앞 300개만 보임</div>` : "") : `<div class="empty">없음</div>`;
-  renderRank();
-  document.querySelectorAll("#opsSetup tr.pick").forEach(tr => tr.onclick = () => goTrip(+tr.dataset.trip));
-}
-function renderRank() {
-  if (!DS?.ops) return;
-  const k = $("#opsSort").value;
-  const rs = [...DS.trips].sort((a, b) => (b[k] ?? 0) - (a[k] ?? 0)).slice(0, 100);
-  $("#opsRank").innerHTML = `<table><thead><tr><th class="num">순위</th><th>운행</th><th class="num">운행 손실 ℃·분</th><th class="num">1안 긴 이탈</th><th class="num">현행 알림</th><th>표시</th></tr></thead><tbody>` +
-    rs.map((t, i) => `<tr class="pick" data-trip="${t.trip}"><td class="num">${i + 1}</td><td><b>${t.trip}</b><div class="small muted">${esc(t.layout)} · ${f1(t.dur_h)}시간</div></td>
-      <td class="num">${fint(t.loss)}</td><td class="num">${t.n_long}</td><td class="num">${t.n_rule}</td><td class="small">${flags(t)}</td></tr>`).join("") + `</tbody></table>`;
-  document.querySelectorAll("#opsRank tr.pick").forEach(tr => tr.onclick = () => goTrip(+tr.dataset.trip));
-}
-$("#opsSort").onchange = renderRank;
-
-// ---------- 실험 요약(가설별: 실데이터 양 곡선) ----------
+// ---------- 모델 학습: 실험 요약 ----------
 let EXPS = [], expChart = null;
 const pct = f => f === 0 ? "0% (사전 학습만)" : `${Math.round(f * 100)}%`;
 const fsign = v => v == null ? "—" : (v > 0 ? "+" : "") + (+v).toFixed(4);
-const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-// 마무리 학습 속도 고르기: 표 파일(…_검증_학습속도선택.csv)이 있으면 그 값, 없으면 같은 규칙(시드 평균이 높은 쪽, 같으면 작은 값)으로 임시 계산
 function chooseCells(E) {
   const sel = {};
   if (E.lr_select) {
@@ -632,7 +948,6 @@ function showExp() {
   const C = chooseCells(E);
   const fr = [...new Set(C.map(c => c.frac))].sort((a, b) => a - b), arms = [...new Set(C.map(c => c.arm))];
   const pal = ["--s1", "--s2"].map(css).concat(["#00b894", "#7c5cff", "#f2a600", "#ee7fac"]);
-  // 사전 학습만(비율 0) 칸은 '(b) 가상 사전' 같은 갈래 선의 시작점으로 잇는다: 이름 앞부분(b·c 기호)이 같으면 같은 선
   const tag = a => (a.match(/^\(?([a-z])\)?/i) || [, a])[1];
   const lines = [...new Set(arms.map(tag))].map((t, i) => {
     const pts = C.filter(c => tag(c.arm) === t), name = (pts.find(c => c.frac > 0) || pts[0]).arm;
@@ -646,12 +961,10 @@ function showExp() {
         ctx.save(); ctx.strokeStyle = d.borderColor; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px, y0); ctx.lineTo(px, y1);
         ctx.moveTo(px - 4, y0); ctx.lineTo(px + 4, y0); ctx.moveTo(px - 4, y1); ctx.lineTo(px + 4, y1); ctx.stroke(); ctx.restore(); }); }); }};
   expChart = new Chart($("#expChart"), {type: "line", plugins: [errPlugin],
-    data: {labels: fr.map(pct), datasets: lines.map(L => ({label: L.label, data: L.pts.map(p => p?.y ?? null), _r: L.pts, borderColor: L.color, backgroundColor: L.color,
-      borderWidth: 2, pointRadius: 4, spanGaps: true}))},
+    data: {labels: fr.map(pct), datasets: lines.map(L => ({label: L.label, data: L.pts.map(p => p?.y ?? null), _r: L.pts, borderColor: L.color, backgroundColor: L.color, borderWidth: 2, pointRadius: 4, spanGaps: true}))},
     options: {animation: false, maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
-      scales: {x: {title: {display: true, text: "마무리 학습에 쓴 실데이터 비율(학습 구간 운행 중)", color: css("--text2")}, grid: {color: css("--line")}, ticks: {color: css("--text2")}},
-               y: {title: {display: true, text: "검증 PR-AUC", color: css("--text2")}, grid: {color: css("--line")}, ticks: {color: css("--text2")}}},
-      plugins: {legend: {labels: {color: css("--text"), boxWidth: 14, boxHeight: 3}},
+      scales: {x: {title: {display: true, text: "마무리 학습에 쓴 실데이터 비율(학습 구간 운행 중)"}}, y: {title: {display: true, text: "검증 PR-AUC"}}},
+      plugins: {legend: {labels: {boxWidth: 14, boxHeight: 3}},
         tooltip: {callbacks: {label: i => { const r = i.dataset._r[i.dataIndex]; return r ? `${i.dataset.label}: ${r.y.toFixed(4)} (시드 ${r.n}개, ${r.lo.toFixed(4)}~${r.hi.toFixed(4)})` : ""; }}}}}});
   $("#expCells").innerHTML = `<table><thead><tr><th>갈래</th><th class="num">비율</th><th class="num">마무리 속도</th><th class="num">시드</th><th class="num">평균</th><th class="num">최소~최대</th></tr></thead><tbody>` +
     C.map(c => { const v = Object.values(c.seeds), alt = c.alts.map(a => { const w = Object.values(a.seeds); return `${a.lr}: ${w.length ? mean(w).toFixed(4) : "—"} (${w.length})`; }).join(", ");
@@ -659,9 +972,9 @@ function showExp() {
         <td class="num" title="${esc(alt ? "다른 속도 " + alt : "")}">${c.lr ?? "—"}${c.lr != null ? (c.official ? "" : ` <span class="muted small">임시</span>`) : ""}</td>
         <td class="num ${v.length < E.seeds_planned ? "t-out" : ""}">${v.length}/${E.seeds_planned}${c.running ? ` <span class="badge b-running">+${c.running}</span>` : ""}</td>
         <td class="num">${v.length ? mean(v).toFixed(4) : "—"}</td><td class="num">${v.length ? `${Math.min(...v).toFixed(4)}~${Math.max(...v).toFixed(4)}` : "—"}</td></tr>`; }).join("") + `</tbody></table>` +
-    `<div class="small muted" style="margin-top:4px">'임시' = 학습속도선택 표가 아직 없어 지금까지 끝난 시드로 같은 규칙을 적용한 값. 속도 칸에 마우스를 올리면 다른 속도 점수.</div>`;
+    `<div class="small muted" style="margin-top:4px">'임시' = 학습속도선택 표가 아직 없어 지금까지 끝난 시드로 같은 규칙을 적용한 값.</div>`;
   $("#expDiff").innerHTML = diffTable(E.val_summary, "차이와 95% 구간 — 검증 구간(참고)", "검증 운행 단위 부트스트랩. 사전 등록 통과 기준은 봉인 구간에서 10%·25%의 95% 하한 > 0");
-  $("#expSealed").innerHTML = E.sealed_summary ? diffTable(E.sealed_summary, "봉인 구간 결과 (한 번 연 값)", so?.post_hoc ? "주의: 모델을 만든 뒤 코드가 바뀌어 '사후'로 표시해야 합니다" : "사전 등록 판정에 쓰는 값")
+  $("#expSealed").innerHTML = E.sealed_summary ? diffTable(E.sealed_summary, "봉인 구간 결과(한 번 연 값)", so?.post_hoc ? "주의: 모델을 만든 뒤 코드가 바뀌어 '사후'로 표시해야 합니다" : "사전 등록 판정에 쓰는 값")
     : `<div class="small muted">봉인 구간 결과 없음 — 검증 실행이 다 끝나고 코드를 고정(해시 기록)한 뒤 한 번만 엽니다.</div>`;
 }
 function diffTable(T, title, note) {
@@ -669,44 +982,45 @@ function diffTable(T, title, note) {
   const c = T.columns, iF = c.indexOf("실데이터비율"), iCrit = c.indexOf("기준대상");
   const diffs = c.filter(k => k.endsWith("_95하한")).map(k => k.slice(0, -"_95하한".length));
   const name = d => d === "차이" ? "사전학습 − 실만" : d;
-  const rows = T.rows.filter(r => diffs.some(d => r[c.indexOf(d === "차이" ? "차이_평균" : d)] != null));
+  const col = d => c.indexOf(d === "차이" ? "차이_평균" : d);
+  const rows = T.rows.filter(r => diffs.some(d => r[col(d)] != null));
   return `<b>${esc(title)}</b> <span class="small muted">${esc(note)}</span><table style="margin-top:6px"><thead><tr><th class="num">비율</th>` +
     diffs.map(d => `<th class="num">${esc(name(d))}</th><th class="num">95% 구간</th>`).join("") + `<th></th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td class="num">${pct(+r[iF])}</td>` + diffs.map(d => { const m = r[c.indexOf(d === "차이" ? "차이_평균" : d)], lo = r[c.indexOf(d + "_95하한")], hi = r[c.indexOf(d + "_95상한")];
+    rows.map(r => `<tr><td class="num">${pct(+r[iF])}</td>` + diffs.map(d => { const m = r[col(d)], lo = r[c.indexOf(d + "_95하한")], hi = r[c.indexOf(d + "_95상한")];
       return `<td class="num"><b>${fsign(m)}</b></td><td class="num" style="color:${lo > 0 ? "var(--good)" : hi < 0 ? "var(--bad)" : "inherit"}">[${fsign(lo)}, ${fsign(hi)}]${lo > 0 ? " ✓" : ""}</td>`; }).join("") +
       `<td>${iCrit >= 0 && r[iCrit] ? `<span class="badge" style="color:var(--accent)">기준 비율</span>` : ""}</td></tr>`).join("") + `</tbody></table>` +
-    `<div class="small muted" style="margin-top:4px">초록 ✓ = 95% 하한 > 0(사전 학습이 낫다), 빨강 = 상한 < 0(더 나쁘다)</div>`;
+    `<div class="small muted" style="margin-top:4px">초록 ✓ = 95% 하한 > 0, 빨강 = 상한 < 0</div>`;
 }
 
-// ---------- 학습 결과 ----------
+// ---------- 모델 학습: 실행 목록·상세 ----------
 let selRun = null, runCharts = [], pollTimer = null;
-const NOPLOT = /^(epoch|step|steps|steps_used|초|sec|seconds|n_trips|n_minutes)$/;     // 지표가 아닌 기록(곡선에 섞지 않음)
+const NOPLOT = /^(epoch|step|steps|steps_used|초|sec|seconds|n_trips|n_minutes)$/;
 async function loadRuns() {
   let runs;
-  if (!STATIC && !SERVER) { $("#runlist").innerHTML = `<div class="empty">먼저 운행 관제 화면에서 데이터를 연결하세요</div>`; return; }
-  if (STATIC?.gh) { try { await ghLoad(true); } catch (e) { /* 다음 차례에 다시 */ } $("#mode").textContent = `GitHub · 데이터 ${STATIC.built} · 학습 ${STATIC.runsBuilt}`; }
+  if (!STATIC && !SERVER) { $("#runlist").innerHTML = `<div class="empty">먼저 관제 화면에서 데이터를 연결하세요</div>`; return; }
+  if (STATIC?.gh) { try { await ghLoad(true); } catch (e) { /* 다음 차례에 다시 */ } $("#mode").textContent = `데이터 ${STATIC.built} · 학습 ${STATIC.runsBuilt}`; }
   try { runs = await api("runs"); } catch (e) { $("#runlist").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   fillOverlay(runs);
   try { renderExp(await api("experiments")); } catch (e) { renderExp([]); }
   const fx = $("#expSel").value;
-  if (fx && $("#expOnly")?.checked) runs = runs.filter(r => r.hyp === fx);
+  if (fx && $("#expOnly").checked) runs = runs.filter(r => r.hyp === fx);
   if (!runs.length) { $("#runlist").innerHTML = `<div class="empty">아직 학습 기록이 없습니다</div>`; return; }
-  const expView = runs.length && runs.every(r => r.hyp);       // 실험 실행: 검증 PR-AUC 하나만(학습 중이면 지금까지 최고)
+  const expView = runs.every(r => r.hyp);
   const keys = expView ? [] : [...new Set(runs.flatMap(r => Object.keys(r.metrics || {}).filter(k => !NOPLOT.test(k) && typeof r.metrics[k] === "number")))].slice(0, 4);
   $("#runlist").innerHTML = `<table><thead><tr><th>상태</th><th>실행</th><th class="num">${expView ? "검사" : "에포크"}</th>${expView ? `<th class="num">검증 PR-AUC</th>` : ""}${keys.map(k => `<th class="num">${esc(k)}</th>`).join("")}</tr></thead><tbody>` +
     runs.map(r => `<tr class="pick ${r.id === selRun ? "sel" : ""}" data-id="${esc(r.id)}"><td><span class="badge b-${r.state}">${RUNSTATE[r.state] || r.state}</span></td>
-      <td><b>${esc(r.name)}</b>${r.sealed_eval ? ` <span class="badge b-failed" title="설정에 봉인 구간(실데이터 80~100%) 평가라고 적혀 있음 — 결정 기록 M: 마지막 한 번만 연다">봉인 구간 평가</span>` : ""}<div class="small muted">${r.hyp ? `${esc(r.arm || "")}${r.frac != null ? ` · ${pct(+r.frac)}` : ""} · 시드 ${r.seed ?? "—"}${r.lr != null ? ` · 속도 ${r.lr}` : ""}` : `${esc(r.model || "")} ${esc(r.started || "")}`}</div></td><td class="num">${r.epochs}</td>
+      <td><b>${esc(r.name)}</b>${r.sealed_eval ? ` <span class="badge b-failed" title="설정에 봉인 구간(실데이터 80~100%) 평가라고 적혀 있음 — 결정 M: 마지막 한 번만 연다">봉인 구간 평가</span>` : ""}
+      <div class="small muted">${r.hyp ? `${esc(r.arm || "")}${r.frac != null ? ` · ${pct(+r.frac)}` : ""} · 시드 ${r.seed ?? "—"}${r.lr != null ? ` · 속도 ${r.lr}` : ""}` : `${esc(r.model || "")} ${esc(r.started || "")}`}</div></td><td class="num">${r.epochs}</td>
       ${expView ? `<td class="num">${fnum(r.score)}</td>` : ""}${keys.map(k => `<td class="num">${fnum(r.metrics?.[k])}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
-  document.querySelectorAll("#runlist tr.pick").forEach(tr => tr.onclick = () => showRun(tr.dataset.id));
-  if (!selRun) showRun(runs[0].id);
+  $$("#runlist tr.pick").forEach(tr => tr.onclick = () => showRun(tr.dataset.id));
+  if (!selRun || !runs.some(r => r.id === selRun)) showRun(runs[0].id);
   clearTimeout(pollTimer);
-  // 로컬 서버: 학습 중일 때 5초마다 / GitHub: 30초마다(집 PC가 1분마다 올림)
   const every = STATIC?.gh ? 30000 : (!STATIC && runs.some(r => r.state === "running")) ? 5000 : 0;
-  if (every && $("#p-runs").classList.contains("on")) pollTimer = setTimeout(() => { loadRuns(); if (selRun) showRun(selRun, true); }, every);
+  if (every && $("#p-runs").classList.contains("on")) pollTimer = setTimeout(() => { loadRuns(); if (selRun) showRun(selRun); }, every);
 }
-async function showRun(id, quiet) {
+async function showRun(id) {
   selRun = id;
-  document.querySelectorAll("#runlist tr.pick").forEach(tr => tr.classList.toggle("sel", tr.dataset.id === id));
+  $$("#runlist tr.pick").forEach(tr => tr.classList.toggle("sel", tr.dataset.id === id));
   let R;
   try { R = await api("run", {id}); } catch (e) { $("#runDetail").innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
   const H = R.history || [];
@@ -717,10 +1031,10 @@ async function showRun(id, quiet) {
     <div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">${esc(R.name)}</b>
       <span class="badge b-${R.state}">${RUNSTATE[R.state] || R.state}</span><span class="small muted">${esc(R.started || "")} → ${esc(R.updated || "")}</span></div>
       ${R.message ? `<div class="small" style="margin-top:6px">${esc(R.message)}</div>` : ""}
-      ${R.sealed_eval ? `<div class="small" style="margin-top:6px;color:var(--bad)">이 실행은 봉인 구간(실데이터 운행번호 80~100%)에서 평가했다고 적혀 있습니다. 결정 기록 M에 따라 모델 고르기에는 쓰지 마세요.</div>` : ""}
+      ${R.sealed_eval ? `<div class="small" style="margin-top:6px;color:var(--bad)">이 실행은 봉인 구간(실데이터 운행번호 80~100%)에서 평가했다고 적혀 있습니다. 결정 M에 따라 모델 고르기에는 쓰지 마세요.</div>` : ""}
       <div class="kpis" style="margin-top:10px">${Object.entries(fin).filter(([k, v]) => typeof v === "number" && !NOPLOT.test(k)).map(([k, v]) => `<div class="kpi"><div class="k">${esc(k)}</div><div class="v">${fnum(v)}</div></div>`).join("") || `<span class="muted">최종 지표 없음</span>`}</div></div>
-    ${lossK.length ? `<div class="card"><b>손실</b> <span class="small muted">에포크별</span><div class="chartbox" style="height:260px"><canvas id="cLoss"></canvas></div></div>` : ""}
-    ${otherK.length ? `<div class="card"><b>검증 지표</b> <span class="small muted">에포크별</span><div class="chartbox" style="height:260px"><canvas id="cMet"></canvas></div></div>` : ""}
+    ${lossK.length ? `<div class="card"><b>손실</b> <span class="small muted">에포크별</span><div class="chartbox" style="height:240px"><canvas id="cLoss"></canvas></div></div>` : ""}
+    ${otherK.length ? `<div class="card"><b>검증 지표</b> <span class="small muted">에포크별</span><div class="chartbox" style="height:240px"><canvas id="cMet"></canvas></div></div>` : ""}
     ${R.compare ? `<div class="card"><b>비교</b><div style="overflow:auto;margin-top:8px" id="cmp"></div></div>` : ""}
     ${R.confusion ? `<div class="card"><b>원인 혼동 행렬</b> <span class="small muted">행 = 정답, 열 = 예측</span><div style="overflow:auto;margin-top:8px" id="cm"></div></div>` : ""}
     <div class="card"><b>설정</b><pre style="margin-top:8px">${esc(JSON.stringify(R.config, null, 1))}</pre></div>`;
@@ -729,25 +1043,24 @@ async function showRun(id, quiet) {
   const line = (el, keys) => runCharts.push(new Chart(el, {type: "line",
     data: {labels: H.map(h => h.epoch), datasets: keys.map((k, i) => ({label: k, data: H.map(h => h[k] ?? null), borderColor: pal[i % pal.length], backgroundColor: pal[i % pal.length], borderWidth: 2, pointRadius: H.length < 40 ? 3 : 0, spanGaps: true}))},
     options: {animation: false, maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
-      scales: {x: {title: {display: true, text: "에포크", color: css("--text2")}, grid: {color: css("--line")}, ticks: {color: css("--text2")}}, y: {grid: {color: css("--line")}, ticks: {color: css("--text2")}}},
-      plugins: {legend: {labels: {color: css("--text"), boxWidth: 14, boxHeight: 3}}, tooltip: {callbacks: {label: i => `${i.dataset.label}: ${fnum(i.parsed.y)}`}}}}}));
+      scales: {x: {title: {display: true, text: "에포크"}}}, plugins: {legend: {labels: {boxWidth: 14, boxHeight: 3}}, tooltip: {callbacks: {label: i => `${i.dataset.label}: ${fnum(i.parsed.y)}`}}}}}));
   if (lossK.length) line($("#cLoss"), lossK);
   if (otherK.length) line($("#cMet"), otherK);
-  if (R.compare) {
-    const names = Object.keys(R.compare), mk = [...new Set(names.flatMap(n => Object.keys(R.compare[n])))];
-    $("#cmp").innerHTML = table(["지표", ...names], mk.map(k => [k, ...names.map(n => R.compare[n][k])]), 1);
-  }
+  if (R.compare) { const names = Object.keys(R.compare), mk = [...new Set(names.flatMap(n => Object.keys(R.compare[n])))];
+    $("#cmp").innerHTML = table(["지표", ...names], mk.map(k => [k, ...names.map(n => R.compare[n][k])]), 1); }
   if (R.confusion) {
-    const {labels: L, matrix: M} = R.confusion;
-    const rowSum = M.map(r => r.reduce((a, b) => a + b, 0) || 1);
+    const {labels: L, matrix: M} = R.confusion, rowSum = M.map(r => r.reduce((a, b) => a + b, 0) || 1);
     $("#cm").innerHTML = `<table class="cm"><thead><tr><th></th>${L.map(l => `<th class="num">${esc(l)}</th>`).join("")}</tr></thead><tbody>` +
       M.map((r, i) => `<tr><th>${esc(L[i])}</th>${r.map((v, j) => { const p = v / rowSum[i];
         return `<td title="${esc(L[i])} → ${esc(L[j])}: ${v}개 (${(p * 100).toFixed(0)}%)" style="background:rgba(37,125,224,${(0.08 + 0.8 * p).toFixed(2)});color:${p > .5 ? "#fff" : "inherit"}">${v}</td>`; }).join("")}</tr>`).join("") + `</tbody></table>`;
   }
 }
 
+// ---------- 시작 ----------
+Chart.defaults.color = css("--text2"); Chart.defaults.borderColor = css("--line");
+Chart.defaults.font.family = '"Pretendard","Malgun Gothic",system-ui,sans-serif';
 const startPage = location.hash.slice(1);
-if (TITLES[startPage]) document.querySelector(`nav button[data-page="${startPage}"]`).click();
+setPage(PAGES[startPage] ? startPage : "ops");
 loadDatasets().catch(e => { $("#triplist").innerHTML = `<div class="err">${esc(e.message)}</div>`; });
 </script>
 </body>
