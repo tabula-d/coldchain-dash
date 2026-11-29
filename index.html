@@ -101,6 +101,17 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
 .tcard .h{display:flex;justify-content:space-between;font-size:12px;color:var(--text2)}
 .tcard .t{font-weight:700;font-size:15px;margin:2px 0}
 .tcard .a{font-size:13px}
+.pcards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.pcard{width:300px;max-width:100%;border:8px solid #1f2430;border-radius:28px;background:#f6f7fa;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.10);display:flex;flex-direction:column}
+.pcard .top{color:#fff;padding:12px 14px}
+.pcard .top .w{font-size:12px;opacity:.85}
+.pcard .top b{display:block;font-size:17px;margin-top:2px}
+.pcard .body{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}
+.pcard .to{font-size:12px;color:var(--text2)}
+.step{all:unset;cursor:pointer;display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px;font-weight:600;line-height:1.35}
+.step i{flex-shrink:0;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);margin-top:1px}
+.step.done{color:var(--text2);text-decoration:line-through}.step.done i{background:var(--good);border-color:var(--good)}
+.step:focus-visible{outline:2px solid var(--accent)}
 /* 화주 리포트 */
 .report{max-width:860px;margin:0 auto;width:100%}
 .report .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--text);padding-bottom:8px;margin-bottom:12px;gap:8px;flex-wrap:wrap}
@@ -125,7 +136,7 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
 <nav>
   <div class="logo">CC</div>
   <div class="ng">운영</div>
-  <button data-page="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>계획·출발 전</button>
+  <button data-page="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>배차·계획</button>
   <button data-page="ops" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 7 4-14 3 7h4"/></svg>관제</button>
   <button data-page="driver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>기사</button>
   <button data-page="shipper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg>화주 리포트</button>
@@ -147,15 +158,35 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
   <label class="small" style="cursor:pointer;color:var(--accent)" title="build.py로 만든 묶음 파일(.json). 브라우저 안에서만 읽고 어디에도 보내지 않습니다">파일 열기<input type="file" id="file" accept=".json" hidden></label>
 </header>
 
-<!-- 계획·출발 전 -->
+<!-- 배차·계획(출발 전) -->
 <section class="page" id="p-plan"><div class="wrap">
+  <div class="card"><h2>배차에서 온도를 지키는 법 — 세 가지</h2>
+    <div class="sub"><span class="badge b-running">시뮬레이터 탐색 결과(사후), 상대 비교</span> 같은 하루 주문을 배차 방식만 바꿔 돌린 ℃·분 차이입니다(절대 금액 아님). 위밋 실제 운행 길이로 가중했습니다. 여름(30℃ 이상)은 추정입니다.</div>
+    <div class="hero" id="dpHero"></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px">
+      <label class="small muted">비교 <select id="dpCmp"></select></label>
+      <span class="seg" id="dpW"><button class="btn on" data-w="실제 길이 가중">실제 길이 가중</button><button class="btn" data-w="가중 전">가중 전</button></span></div>
+    <div class="chartbox" style="height:260px;margin-top:8px"><canvas id="dpChart"></canvas></div>
+    <div class="note">막대 = 95% 구간, 점 = 추정값. 0보다 위 = ℃·분이 줄어듦(좋음), 아래 = 늘어남. 막대가 0을 걸치면 차이가 있다고 말할 수 없습니다.</div></div>
+  <div class="g2">
+    <div class="card"><h2>권장 조치: 유형마다 배차 방식을 고른다</h2>
+      <div class="sub">추천기(GRU)가 새 시나리오 500개에서 고른 배차 방식의 비율입니다. 한 방식이 모든 상황에서 이기지 않아, 출발 전에 상황(배송 유형·외기·운행 길이)을 보고 고릅니다. 가중 전 값.</div>
+      <div class="chartbox" style="height:240px"><canvas id="dpRec"></canvas></div>
+      <div id="dpRecTable" style="overflow:auto;margin-top:8px"></div></div>
+    <div class="card"><h2>오른 폭으로 보는 회복 시간</h2>
+      <div class="sub">기록에 보이는 온도 상승 폭(℃)별로, 문을 닫은 뒤 범위로 돌아오기까지 달린 분입니다(문 한 번, 여는 동안 냉동기 끔). 큰 폭에서는 시뮬레이터가 실제보다 느려 보수적인 값입니다.</div>
+      <div class="calc"><label>칸<select id="rrKind"><option value="chilled">냉장</option><option value="frozen">냉동</option></select></label>
+        <label>값<select id="rrStat"><option value="p90">90% 차량</option><option value="med">중앙 차량</option></select></label></div>
+      <div id="rrGrid" style="overflow:auto;margin-top:10px"></div>
+      <div class="note">회색 글씨 = 표본 10개 미만. 30℃ 이상 열은 여름 추정(날씨 범위 밖으로 늘린 값)입니다.</div></div>
+  </div>
   <div class="card"><h2>출발 직후 설정 점검</h2>
     <div class="sub">출발 후 30분 기록이 모두 허용 범위 밖이고 범위에서 2℃ 넘게 떨어진 칸입니다. 냉동기 설정온도·운전 모드가 화물과 맞지 않는 경우가 대부분이라, 출발 전에 확인하면 운행 내내 범위 밖을 막을 수 있습니다.</div>
     <div class="kpis" id="planSetupKpis"></div>
     <div class="scroll" id="planSetup" style="margin-top:10px;max-height:320px"></div></div>
   <div class="g2">
     <div class="card"><h2>정차 사이 회복 시간</h2>
-      <div class="sub">문을 연 뒤 다음 정차 전까지 몇 분 달려야 온도가 허용 범위로 돌아오는지(시뮬레이터, 보정 통과 차량). 배차할 때 정차 간격의 최소값으로 씁니다.</div>
+      <div class="sub">문을 연 뒤 다음 정차 전까지 몇 분 달려야 온도가 허용 범위로 돌아오는지(시뮬레이터, 보정 통과 차량). 배차할 때 정차 간격의 최소값으로 씁니다. 여름(30℃ 이상)은 추정입니다.</div>
       <div class="calc">
         <label>칸<select id="rcKind"><option value="chilled">냉장</option><option value="frozen">냉동</option></select></label>
         <label>외기(℃)<select id="rcAmb"></select></label>
@@ -229,6 +260,9 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
     <div class="card"><h2>알림 종류와 할 일</h2><div class="sub">누가 받고 무엇을 하는지(경보 체계 제안 ④ 받는 사람 나누기)</div>
       <div id="drRules" style="overflow:auto"></div></div>
   </div>
+  <div class="card"><h2>할 일 카드 — 알림 종류별</h2>
+    <div class="sub">기사 휴대폰에 뜨는 카드 한 장의 모습입니다(휴대폰 크기). 운행과 상관없이 알림 종류마다 할 일이 정해져 있습니다. 한 일을 누르면 표시됩니다(시연용, 저장하지 않음).</div>
+    <div class="pcards" id="drCards"></div></div>
 </div></section>
 
 <!-- 화주 리포트 -->
@@ -238,6 +272,17 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
       <label>거래처 유형<select id="shScen"><option value="gen">일반 거래처</option><option value="sch">검수형 급식</option></select></label></div>
     <div id="shBody"></div>
   </div>
+  <div class="card report"><h2>손실 번역: 공기 ℃·분 → 화물 ℃·분 → 원, 누가 내나</h2>
+    <div class="sub">실데이터 운행번호 0~80%(운행 4,515개) 전체에서 묶음별로 번역한 값입니다. 원은 운행당 화물 445만 원 기준, 괄호는 가정 8개를 함께 흔든 90% 구간입니다. 거래처 유형은 위 선택을 따릅니다.</div>
+    <div class="calc" style="margin-bottom:10px"><span class="seg" id="lcUse"><button class="btn on" data-u="냉장">냉장</button><button class="btn" data-u="냉동">냉동</button></span></div>
+    <div class="kpis" id="lcFlow"></div>
+    <div class="sec">묶음별 번역</div>
+    <div id="lcTable" style="overflow:auto"></div>
+    <div class="sec">누가 내나(원/100운행, 손실로 세는 묶음만)</div>
+    <div class="chartbox" style="height:260px"><canvas id="lcChart"></canvas></div>
+    <div class="note" id="lcNote"></div>
+    <div class="sec">손실 표 밖에서 따로 보고: 설정 문제 칸</div>
+    <div id="lcAlways" style="overflow:auto"></div></div>
   <div class="card report"><h2>100운행당 손실(이 데이터 전체)</h2><div class="sub">공기 ℃·분 → 화물 ℃·분 → 원 번역(운행당 화물 445만 원 기준, 괄호 = 가정 8개를 함께 흔든 90% 구간)</div>
     <div id="shTotal" style="overflow:auto"></div></div>
 </div></section>
@@ -346,7 +391,7 @@ const hasSeries = trip => !STATIC || !!STATIC.series?.[DS?.id]?.[trip];
 
 // ---------- 화면 전환 ----------
 const PAGES = {
-  plan: {title: "계획·출발 전", flow: [0, 1]}, ops: {title: "관제", flow: [2]}, driver: {title: "기사", flow: [1, 2]},
+  plan: {title: "배차·계획", flow: [0, 1]}, ops: {title: "관제", flow: [2]}, driver: {title: "기사", flow: [1, 2]},
   shipper: {title: "화주 리포트", flow: [3, 4]}, impact: {title: "제안 효과", flow: [0, 1, 2, 3, 4]},
   data: {title: "데이터", flow: null}, runs: {title: "모델 학습", flow: null}};
 const FLOW = ["계획", "출발 전", "운행 중", "도착", "사후"];
@@ -358,7 +403,7 @@ function setPage(pg) {
   $("#flow").innerHTML = f ? FLOW.map((s, i) => `<span class="${f.includes(i) ? "on" : ""}">${s}</span>`).join("<i>›</i>") : `<span class="muted">분석(팀 내부)</span>`;
   if (history.replaceState) history.replaceState(null, "", location.pathname + location.search + "#" + pg);
   if (pg === "runs") loadRuns();
-  if (DS) { if (pg === "driver") renderDriver(); if (pg === "shipper") renderShipper(); if (pg === "plan") drawFleet(); }
+  if (DS) { if (pg === "driver") renderDriver(); if (pg === "shipper") renderShipper(); if (pg === "plan") { drawFleet(); renderDispatch(); } }
 }
 $$("nav button").forEach(b => b.onclick = () => setPage(b.dataset.page));
 
@@ -436,9 +481,9 @@ async function loadDataset(id) {
   $("#triplist").innerHTML = `<div class="empty">불러오는 중… (실운행은 처음 한 번 1~2분)</div>`;
   try { DS = await api("dataset", {id}); } catch (e) { $("#triplist").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   filt = null; selTrip = null; CUR = null;
-  CARDS = (DS.ops?.company?.cards) || [];
+  CARDS = DS.ops?.company?.cards || DS.ops?.roles?.cards || [];
   $("#dsinfo").textContent = `운행 ${DS.n_trips.toLocaleString()}개 · ${Math.round(DS.hours).toLocaleString()}시간`;
-  renderOpsTop(); renderCounters(); renderTrips(); renderData(); renderPlan(); renderImpact(); renderDriverRules();
+  renderOpsTop(); renderCounters(); renderTrips(); renderData(); renderPlan(); renderImpact(); renderDriverRules(); renderDriverCards(); renderLossChain();
   try { fillOverlay(await api("runs")); } catch (e) { fillOverlay([]); }
   const wantTrip = +new URLSearchParams(location.search).get("trip");
   const ranked = rankTrips(DS.trips);
@@ -745,6 +790,7 @@ $("#drNext").onclick = () => stepAction(1); $("#drPrev").onclick = () => stepAct
 const GRP = {"①긴": "운행 중 · 긴 이탈", "①짧은": "운행 중 · 짧은 이탈", "①기타": "운행 중 · 예냉/길이 모름", "②긴": "종료 직전 · 긴 이탈", "②짧은": "종료 직전 · 짧은 이탈"};
 async function renderShipper() {
   if (!DS) return;
+  renderLossChain();
   const trip = +$("#shTrip").value || selTrip; if (!trip) return;
   const sc = $("#shScen").value, meta = DS.trips.find(t => t.trip === trip) || {};
   let S; try { S = await getTrip(trip); } catch (e) { $("#shBody").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
@@ -776,7 +822,7 @@ async function renderShipper() {
 $("#shTrip").onchange = () => { selTrip = +$("#shTrip").value; renderShipper(); };
 $("#shScen").onchange = renderShipper;
 
-// ---------- 계획·출발 전 ----------
+// ---------- 배차·계획(출발 전) ----------
 let fleetChart = null, RT_TYPE = null;
 function renderPlan() {
   const o = DS.ops || {};
@@ -790,7 +836,7 @@ function renderPlan() {
       <td class="num t-out">${f1(s.med)}℃</td><td class="num">${s.med > s.hi ? `상한보다 ${f1(s.med - s.hi)}℃ 높음` : `하한보다 ${f1(s.lo - s.med)}℃ 낮음`}</td></tr>`).join("") + `</tbody></table>` +
     (su.length > 300 ? `<div class="small muted" style="padding:6px">앞 300개만 보임</div>` : "") : `<div class="empty">없음</div>`;
   $$("#planSetup tr.pick").forEach(tr => tr.onclick = () => { setPage("ops"); showTrip(+tr.dataset.trip); });
-  renderRecovery(); drawFleet(); renderRoute();
+  renderRecovery(); drawFleet(); renderRoute(); renderDispatch();
 }
 function renderRecovery() {
   const R = DS.ops?.route?.recovery || [];
@@ -804,7 +850,7 @@ function renderRecovery() {
     $("#rcOut").textContent = r ? `${Math.ceil(r.need_p90)}분` : "—";
     $("#rcMore").innerHTML = r ? `중앙 차량 ${f1(r.need_min)}분<br>문을 열지 않아도 상한을 넘는 차량 ${fpct(r.cannot_hold_share)} <span class="muted">(냉각 여유 부족 — 회복 시간으로 해결 안 됨)</span>` : "";
     const sub = R.filter(x => x.kind === k && !!x.unit_off === u);
-    $("#rcGrid").innerHTML = `<table><thead><tr><th>문 연 분</th>${ambs.map(v => `<th class="num">외기 ${v}℃</th>`).join("")}</tr></thead><tbody>` +
+    $("#rcGrid").innerHTML = `<table><thead><tr><th>문 연 분</th>${ambs.map(v => `<th class="num">외기 ${v}℃${v >= 30 ? " (추정)" : ""}</th>`).join("")}</tr></thead><tbody>` +
       opens.map(op => `<tr><td>${op}분</td>${ambs.map(am => { const c = sub.find(x => x.amb === am && x.open_min === op); const v = c ? c.need_p90 : null;
         const sel = am === a && op === o; return `<td class="num" style="${sel ? "outline:2px solid var(--accent);" : ""}background:rgba(220,60,61,${v ? Math.min(.05 + v / 60, .5).toFixed(2) : 0})">${v == null ? "—" : Math.ceil(v)}</td>`; }).join("")}</tr>`).join("") + `</tbody></table>`;
   };
@@ -856,6 +902,128 @@ function renderRoute() {
   $("#rtVerdict").innerHTML = V ? Object.entries(V).map(([h, v]) => `<span class="chip ${v["잠정_통과"] ? "info" : ""}">${esc(h === "H3" ? "온도 위험 인지 대 루티식(손실)" : h === "H5" ? "지침 준수 대 현장 관행(℃·분)" : h)} · ${v["통과_유형수"]}개 유형 통과<b>${v["잠정_통과"] ? "잠정 통과" : "미통과"}</b></span>`).join(" ") +
     `<div class="note">${esc(Object.values(V)[0]?.["비고"] || "")}</div>` : "";
 }
+
+// ---------- 배차·계획: 시뮬레이터 탐색(사후) 세 가지 메시지·추천기·오른 폭 회복 ----------
+let dpChart = null, dpRecChart = null, DP_W = "실제 길이 가중", DP_CMP = "GRU선택 대 P1(새 시나리오)";
+const CMP_NAME = {"P3 대 P1": "온도 위험 배차 대 루티식", "P4b 대 P4a": "고정 10분 대기(지침) 대 현장 관행", "P1R 대 P1": "루티식+운영 규칙 대 루티식",
+  "P3 대 P1R": "온도 위험 배차 대 루티식+운영 규칙", "GRU선택 대 P1(새 시나리오)": "상황별 추천기 대 루티식(새 시나리오)", "GRU선택 대 P3(새 시나리오)": "상황별 추천기 대 늘 온도 위험 배차(새 시나리오)"};
+const SCOPES = ["전체", "T1", "T2", "T3", "T5", "T6"];
+const scopeName = s => s === "전체" ? "전체" : (DS?.ops?.route?.types?.[s] || s);
+const sg = v => v == null ? "—" : (v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
+const ciTxt = c => c ? `95% ${sg(c[1])} ~ ${sg(c[2])}` : "";
+function renderDispatch() {
+  const RT = DS?.ops?.route || {};
+  const W = RT.reweight || [];
+  const get = (w, s, c) => W.find(r => r.w === w && r.scope === s && r.cmp === c)?.ci;
+  if (!W.length) { $("#dpHero").innerHTML = `<div class="muted small">배차 비교 결과 파일이 없습니다${RT.dispatch_error ? ` (${esc(RT.dispatch_error)})` : ""}.</div>`; }
+  else {
+    const fx = "실제 길이 가중", a = get(fx, "전체", "P4b 대 P4a"), b = get(fx, "전체", "P3 대 P1"), b3 = get(fx, "T3", "P3 대 P1"), c = get(fx, "전체", "GRU선택 대 P1(새 시나리오)");
+    const k = (n, v, col, d) => `<div class="kpi"><div class="k">${n}</div><div class="v" style="color:${col}">${v}</div><div class="d muted">${d}</div></div>`;
+    $("#dpHero").innerHTML =
+      k("① 고정 10분 대기(지침식) 대 현장 관행", a ? `${sg(a[0])}%` : "—", "var(--bad)", `℃·분 감소율, ${ciTxt(a)}. 기다리는 동안 운행 시간만 늘어 손해입니다.`) +
+      k("② 온도 위험 배차(P3) 대 루티식", b ? `${sg(b[0])}%` : "—", "var(--text2)", `위밋 운행 길이 전체 ${ciTxt(b)} → 효과 없음. 장거리 유형인 ${esc(scopeName("T3"))}에서만 ${b3 ? sg(b3[0]) + "%" : "—"}(${ciTxt(b3)}).`) +
+      k("③ 상황마다 고르는 추천기(GRU) 대 루티식", c ? `${sg(c[0])}%` : "—", "var(--good)", `℃·분 약 ${c ? Math.round(c[0]) : "—"}% 감소(실제 길이 가중, ${ciTxt(c)}, 새 시나리오).`);
+    const cmps = [...new Set(W.map(r => r.cmp))];
+    if (!cmps.includes(DP_CMP)) DP_CMP = cmps[0];
+    $("#dpCmp").innerHTML = cmps.map(x => `<option value="${esc(x)}" ${x === DP_CMP ? "selected" : ""}>${esc(CMP_NAME[x] || x)}</option>`).join("");
+    $$("#dpW button").forEach(x => x.classList.toggle("on", x.dataset.w === DP_W));
+    const rows = SCOPES.map(s => ({s, ci: get(DP_W, s, DP_CMP), n: W.find(r => r.w === DP_W && r.scope === s && r.cmp === DP_CMP)?.n})).filter(r => r.ci);
+    const colr = c => c[1] > 0 ? css("--good") : c[2] < 0 ? css("--bad") : css("--tM");
+    if (dpChart) dpChart.destroy();
+    dpChart = new Chart($("#dpChart"), {type: "bar",
+      data: {labels: rows.map(r => scopeName(r.s)), datasets: [
+        {type: "bar", label: "95% 구간", data: rows.map(r => [r.ci[1], r.ci[2]]), backgroundColor: rows.map(r => colr(r.ci) + "55"), borderColor: rows.map(r => colr(r.ci)), borderWidth: 1, barPercentage: .5},
+        {type: "line", label: "추정", data: rows.map(r => r.ci[0]), showLine: false, pointRadius: 5, pointBackgroundColor: css("--text"), borderColor: css("--text")}]},
+      options: {animation: false, maintainAspectRatio: false,
+        scales: {y: {title: {display: true, text: "℃·분 감소율(%)"}, grid: {color: ctx => ctx.tick && ctx.tick.value === 0 ? css("--text2") : css("--line")}}},
+        plugins: {legend: {display: false}, tooltip: {callbacks: {label: ctx => { const r = rows[ctx.dataIndex]; return `${sg(r.ci[0])}% (${ciTxt(r.ci)}), 시나리오 ${r.n}개`; }}}}}});
+  }
+  renderRecommender(); renderRiseGrid();
+}
+$("#dpCmp").onchange = e => { DP_CMP = e.target.value; renderDispatch(); };
+$$("#dpW button").forEach(b => b.onclick = () => { DP_W = b.dataset.w; renderDispatch(); });
+function renderRecommender() {
+  const J = DS?.ops?.route?.recommender;
+  if (dpRecChart) { dpRecChart.destroy(); dpRecChart = null; }
+  if (!J) { $("#dpRecTable").innerHTML = `<div class="muted small">추천기 결과 파일이 없습니다.</div>`; return; }
+  const sc = SCOPES.filter(s => J[s]);
+  const POL = ["P1", "P1R", "P2", "P3", "P4a", "P4b"], pal = {P1: css("--tR"), P1R: "#b8bdc8", P2: css("--tC"), P3: css("--accent"), P4a: css("--t3"), P4b: css("--tB")};
+  const pn = p => DS.ops.route.policy?.[p] || p;
+  dpRecChart = new Chart($("#dpRec"), {type: "bar",
+    data: {labels: sc.map(scopeName), datasets: POL.map(p => ({label: pn(p), data: sc.map(s => 100 * (J[s]["GRU고른정책_비율"]?.[p] || 0)), backgroundColor: pal[p]}))},
+    options: {animation: false, maintainAspectRatio: false, indexAxis: "y", scales: {x: {stacked: true, max: 100, title: {display: true, text: "추천기가 고른 비율(%)"}}, y: {stacked: true}},
+      plugins: {legend: {position: "bottom", labels: {boxWidth: 12, font: {size: 11}}}, tooltip: {callbacks: {label: ctx => `${ctx.dataset.label}: ${Math.round(ctx.raw)}%`}}}}});
+  const top = s => { const o = J[s]["GRU고른정책_비율"] || {}; const p = Object.keys(o).sort((a, b) => o[b] - o[a])[0]; return p ? `${pn(p)} ${Math.round(100 * o[p])}%` : "—"; };
+  const c3 = v => v ? `${sg(v[0])}% <span class="muted small">(${sg(v[1])} ~ ${sg(v[2])})</span>` : "—";
+  $("#dpRecTable").innerHTML = `<table><thead><tr><th>유형</th><th>가장 많이 고른 방식</th><th class="num">추천기 대 루티식</th><th class="num">늘 온도 위험 배차 대 루티식</th><th class="num">시나리오</th></tr></thead><tbody>` +
+    sc.map(s => `<tr${s === "전체" ? ` style="font-weight:600"` : ""}><td>${esc(scopeName(s))}</td><td class="small">${esc(top(s))}</td><td class="num">${c3(J[s]["GRU선택_P1대비감소"])}</td><td class="num">${c3(J[s]["항상P3_P1대비감소"])}</td><td class="num">${fint(J[s]["시나리오"])}</td></tr>`).join("") +
+    `</tbody></table><div class="note">값 = ℃·분 감소율 %(괄호 95% 구간, 음수 = 늘어남), 새 시나리오에서 가중 전. 실제 운행 길이로 가중하면 추천기 대 루티식은 위 ③의 값입니다.</div>`;
+}
+function renderRiseGrid() {
+  const R = DS?.ops?.route?.recovery_rise || [];
+  if (!R.length) { $("#rrGrid").innerHTML = `<div class="muted small">오른 폭 기준 회복 표가 없습니다.</div>`; return; }
+  const k = $("#rrKind").value, st = $("#rrStat").value, sub = R.filter(r => r.kind === k);
+  const ORD = ["~1", "1~2", "2~3", "3~5", "5~8", "8~"];
+  const rises = [...new Set(sub.map(r => r.rise))].sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b)), ambs = [...new Set(sub.map(r => r.amb))].sort((a, b) => a - b);
+  const rl = s => s.endsWith("~") ? `${s.slice(0, -1)}℃ 넘게` : s.startsWith("~") ? `${s.slice(1)}℃ 이하` : `${s}℃`;
+  $("#rrGrid").innerHTML = `<table><thead><tr><th>오른 폭</th>${ambs.map(a => `<th class="num">외기 ${a}℃${a >= 30 ? " (추정)" : ""}</th>`).join("")}</tr></thead><tbody>` +
+    rises.map(w => `<tr><td>${rl(w)}</td>${ambs.map(a => { const c = sub.find(r => r.rise === w && r.amb === a); if (!c) return `<td class="num muted">—</td>`;
+      const v = c[st]; return `<td class="num" title="표본 ${c.n}개 · 중앙 ${+c.med.toFixed(1)}분 · 90% ${+c.p90.toFixed(1)}분" style="background:rgba(220,60,61,${Math.min(.04 + v / 60, .5).toFixed(2)});${c.n < 10 ? "color:var(--text2);" : ""}${a >= 30 ? "font-style:italic;" : ""}">${+v.toFixed(1)}분</td>`; }).join("")}</tr>`).join("") + `</tbody></table>`;
+}
+["#rrKind", "#rrStat"].forEach(s => $(s).onchange = renderRiseGrid);
+
+// ---------- 기사: 알림 종류별 할 일 카드(휴대폰 크기) ----------
+const cardType = c => Object.keys(TYPE).find(t => String(c["경보 유형"]).startsWith(t)) || (String(c["경보 유형"]).startsWith("하한") ? "과냉" : null);
+function renderDriverCards() {
+  const rows = CARDS.filter(c => /기사/.test(String(c["받는 사람"] || "")));
+  $("#drCards").innerHTML = rows.length ? rows.map(c => { const k = cardType(c), T = TYPE[k] || {};
+    const [main, ...tip] = plain(c["할 일(카드 문구)"]).split(/\s+—\s+/);      // '— ' 뒤는 할 일이 아니라 설명
+    const steps = main.split(/,\s+|\.\s+/).map(s => s.trim()).filter(Boolean);
+    return `<div class="pcard"><div class="top" style="background:${k ? tcol(k) : css("--tM")}"><div class="w">${esc(k ? tname(k) : c["경보 유형"])} · ${esc(plain(c["언제"]).replace(/^①/, "설정 점검"))}</div><b>${esc(T.title || c["경보 유형"])}</b></div>
+      <div class="body"><div class="to">받는 사람: ${esc(plain(c["받는 사람"]))}</div>${steps.map(s => `<button class="step" type="button"><i></i><span>${esc(s)}</span></button>`).join("")}${tip.length ? `<div class="to">${esc(tip.join(" "))}</div>` : ""}</div></div>`; }).join("")
+    : `<div class="muted small">할 일 카드 표가 없습니다.</div>`;
+  $$("#drCards .step").forEach(b => b.onclick = () => b.classList.toggle("done"));
+}
+
+// ---------- 화주 리포트: 손실 번역 3단계·누가 내나 ----------
+let lcChart = null, LC_USE = "냉장";
+const fman = v => v == null ? "—" : Math.abs(v) >= 1e4 ? (Math.abs(v) >= 1e7 ? Math.round(v / 1e4).toLocaleString("ko-KR") : (v / 1e4).toFixed(1)) + "만 원" : fint(v) + "원";
+const PAYER = [["부담_공급사(화주)_100운행", "공급사(화주)", "--accent"], ["부담_운송인(클레임)_100운행", "운송인(클레임)", "--t3"], ["부담_수령처_100운행", "수령처", "--tC"], ["부담_수령처(숨은 손실)_100운행", "수령처(숨은 손실)", "--tM"]];
+const bshort = g => String(g).replace(/\s*\(.*\)\s*$/, "");
+function renderLossChain() {
+  const C = DS?.ops?.roles?.chain || [];
+  if (!C.length) { $("#lcTable").innerHTML = `<div class="muted small">손실 번역 표가 없습니다.</div>`; $("#lcFlow").innerHTML = $("#lcAlways").innerHTML = ""; return; }
+  const scen = $("#shScen").value === "sch" ? "검수형 급식" : "일반 거래처";
+  $$("#lcUse button").forEach(b => b.classList.toggle("on", b.dataset.u === LC_USE));
+  const rows = C.filter(r => r["용도"] === LC_USE && r["시나리오"] === scen);
+  const tot = rows.find(r => String(r["묶음"]).startsWith("합계")), body = rows.filter(r => r !== tot && !/손실 아님/.test(r["묶음"]));   // 그래프: 시작 전(손실 아님)은 뺀다
+  const payTop = r => { const p = PAYER.filter(([c]) => (r[c] || 0) > 0).sort((a, b) => r[b[0]] - r[a[0]])[0]; return p ? {n: p[1], v: fman(r[p[0]])} : {n: "—", v: ""}; };
+  const kp = (n, v, d) => `<div class="kpi"><div class="k">${n}</div><div class="v">${v}</div><div class="d muted">${d}</div></div>`;
+  $("#lcFlow").innerHTML = tot ? kp("① 공기 ℃·분", fint(tot["공기_℃·분"]), `${LC_USE} 칸, 운행 4,515개 합`) +
+    kp("② 화물 ℃·분(겉면 / 속)", `${fint(tot["겉면_℃·분"])} / ${fint(tot["속_℃·분"])}`, "평균 상자가 허용 범위를 넘은 양") +
+    kp("③ 원 / 100운행", fman(tot["원_100운행"]), `90% ${fman(tot["원_100운행_5"])} ~ ${fman(tot["원_100운행_95"])}`) +
+    kp("누가 내나(가장 큰 몫)", esc(payTop(tot).n), esc(payTop(tot).v)) : "";
+  $("#lcTable").innerHTML = `<table><thead><tr><th>묶음</th><th class="num">사건</th><th class="num">공기 ℃·분</th><th class="num">겉면 / 속 ℃·분</th><th class="num">원/100운행 (90%)</th><th class="num">원/건</th><th>가장 많이 내는 쪽</th></tr></thead><tbody>` +
+    rows.map(r => { const t = r === tot, out = /범위 안/.test(r["묶음"]);
+      return `<tr style="${t ? "font-weight:600;background:var(--bg)" : out && scen === "검수형 급식" ? "background:var(--accent-soft)" : ""}"><td>${esc(r["묶음"])}</td><td class="num">${r["사건수"] == null ? "—" : fint(r["사건수"])}</td>
+        <td class="num">${r["공기_℃·분"] == null ? "—" : fint(r["공기_℃·분"])}</td><td class="num">${fint(r["겉면_℃·분"])} / ${fint(r["속_℃·분"])}</td>
+        <td class="num">${fman(r["원_100운행"])}${r["원_100운행_5"] != null ? ` <span class="muted small">(${fman(r["원_100운행_5"])} ~ ${fman(r["원_100운행_95"])})</span>` : ""}</td>
+        <td class="num">${r["원_사건당"] == null ? "—" : fint(r["원_사건당"])}</td><td class="small">${esc(payTop(r).n)}</td></tr>`; }).join("") + `</tbody></table>`;
+  if (lcChart) lcChart.destroy();
+  const neg = body.some(r => PAYER.some(([c]) => (r[c] || 0) < 0));
+  lcChart = new Chart($("#lcChart"), {type: "bar",
+    data: {labels: body.map(r => bshort(r["묶음"])), datasets: PAYER.map(([c, n, v]) => ({label: n, data: body.map(r => Math.max(0, r[c] || 0)), raw: body.map(r => r[c]), backgroundColor: css(v)}))},
+    options: {animation: false, maintainAspectRatio: false, indexAxis: "y", scales: {x: {stacked: true, title: {display: true, text: "원 / 100운행"}, ticks: {callback: v => fman(v)}}, y: {stacked: true}},
+      plugins: {legend: {position: "bottom", labels: {boxWidth: 12, font: {size: 11}}}, tooltip: {callbacks: {label: ctx => `${ctx.dataset.label}: ${fman(ctx.dataset.raw[ctx.dataIndex])}`}}}}});
+  $("#lcNote").innerHTML = (scen === "일반 거래처"
+    ? "일반 거래처: 이탈 손실은 작다(냉장·냉동 합계 100운행당 약 48만 원 = 운행당 약 4,800원). 그중 ① 긴 이탈이 냉장 11.3만 원으로 가장 크다. 손실은 거의 다 운송인 클레임(엽채 동결·해동)이다."
+    : "검수형 급식: 냉장 손실 2,914만 원/100운행 가운데 87%(2,530만 원)는 범위 '안'의 공기에서 나온다. 칸 상한은 10℃인데 육류·수산 검수 한계는 5℃이기 때문이다. 이 몫은 이탈 경보로 줄일 수 없다. 설정 온도·적재 위치로 줄여야 한다. 검수형 숫자는 '지금 실데이터 칸 온도로 급식 기준에 납품하면'이라는 조건부 값이다.") +
+    (neg ? " 작은 음수 값은 그래프에서 0으로 그렸고, 실제 값은 마우스를 올리면 보입니다." : "");
+  const A = DS.ops.roles.always || [], ac = `원_100운행_${scen}`;
+  $("#lcAlways").innerHTML = A.length ? table(["칸", "구분", "칸 운행", "공기 ℃·분", `원/100운행(${scen})`], A.map(r => [r["용도"], r["구분"], r["칸운행"], Math.round(r["공기_℃·분"]), fman(r[ac])]), 2) +
+    `<div class="note">내내 범위 밖·온도대가 바뀐 칸은 팀 정의상 손실 표에 넣지 않고 따로 봅니다. 출발 전 설정 점검(배차·계획 탭)의 대상입니다.</div>` : "";
+}
+$$("#lcUse button").forEach(b => b.onclick = () => { LC_USE = b.dataset.u; renderLossChain(); });
 
 // ---------- 제안 효과 ----------
 function renderImpact() {
