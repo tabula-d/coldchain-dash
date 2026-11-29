@@ -27,16 +27,16 @@ header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:
 header h1{font-size:18px;margin:0}
 select,input{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .muted{color:var(--text2)} .small{font-size:12px}
-.page{display:none;flex:1;min-height:0} .page.on{display:flex}
+.page{display:none;flex:1;min-height:0} .page.on{display:flex} .page>*{min-width:0}
 .split{display:grid;grid-template-columns:minmax(360px,520px) 1fr;gap:16px;padding:16px;width:100%;min-height:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
 .col{display:flex;flex-direction:column;gap:12px;min-height:0}
 .tabs{display:flex;gap:16px;border-bottom:1px solid var(--line);margin:-4px 0 10px;font-size:13px;flex-wrap:wrap}
 .tabs span{padding:6px 0;cursor:pointer;color:var(--text2)} .tabs span.on{color:var(--accent);border-bottom:2px solid var(--accent);font-weight:600}
-.counters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.counters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .cnt{border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;position:relative}
 .cnt.on{outline:2px solid var(--accent)}
-.cnt .lab{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.cnt .lab{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px;min-width:0}
 .cnt .num{font-size:26px;font-weight:700;margin-top:2px}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
 .d-normal{background:var(--ok)} .d-action{background:var(--bad)} .d-error{background:var(--warn)}
@@ -66,7 +66,14 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
 .err{color:var(--bad);padding:12px}
 .cm td{text-align:center;font-variant-numeric:tabular-nums;border:2px solid var(--surface)}
 .split>*{min-width:0}
-@media (max-width:900px){.split{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}.counters{gap:6px}.cnt{padding:8px}.cnt .num{font-size:20px}.app{flex-direction:column}nav{width:100%;flex-direction:row;justify-content:center;padding:6px}nav .logo{display:none}.scroll{max-height:55vh}.chartbox{height:280px}}
+.split2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12px;color:var(--text2);white-space:nowrap}
+.chip b{font-size:15px;color:var(--text);margin-left:4px;font-variant-numeric:tabular-nums}
+.chip.hot{border-color:var(--bad)} .chip.hot b{color:var(--bad)} .chip.info{border-color:var(--accent)} .chip.info b{color:var(--accent)}
+.sec{font-size:12px;font-weight:600;color:var(--text2);margin:12px 0 6px;grid-column:1/-1}
+.sec:first-child{margin-top:0}
+@media (max-width:900px){#triplist th{white-space:normal}.cnt .lab{font-size:11px}.split{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}.counters{gap:6px}.cnt{padding:8px}.cnt .num{font-size:20px}.app{flex-direction:column}nav{width:100%;flex-direction:row;justify-content:center;padding:6px}nav .logo{display:none}.scroll{max-height:55vh}.chartbox{height:280px}.split2{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -106,22 +113,22 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
   </div>
   <div class="col">
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
-        <b id="tripTitle">운행을 고르세요</b><span id="tripMeta" class="small muted"></span>
-      </div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div><b id="tripTitle" style="font-size:16px">운행을 고르세요</b> <span id="tripMeta" class="small muted"></span></div>
         <label class="small muted">모델 겹쳐 보기 <select id="overlay"><option value="">없음</option></select></label>
-        <span id="alertSummary" class="small"></span>
       </div>
+      <div class="chips" id="tripKpis"></div>
       <div class="legend" id="tripLegend"></div>
       <div class="chartbox"><canvas id="tripChart"></canvas></div>
+      <div id="laneBox" style="margin-top:2px"><div class="chartbox" id="laneWrap" style="height:120px"><canvas id="laneChart"></canvas></div>
+        <div class="legend" id="laneLegend"></div></div>
       <div id="cumBox" style="display:none;margin-top:8px"><div class="small muted">누적 운행 손실 (① 운행 중 + ② 종료 직전, 공기 ℃·분, 팀 손실 정의)</div>
         <div class="chartbox" style="height:120px"><canvas id="cumChart"></canvas></div></div>
       <div id="scoreBox" style="display:none;margin-top:8px"><div class="small muted">모델 위험 점수 (0~1, 점선 = 알림 문턱)</div>
         <div class="chartbox" style="height:130px"><canvas id="scoreChart"></canvas></div></div>
     </div>
     <div class="card">
-      <b>이 운행의 사건(정답 라벨)</b>
+      <b id="evTitle">이 운행의 사건(정답 라벨)</b>
       <div class="scroll" style="max-height:260px;margin-top:8px" id="tripEvents"></div>
     </div>
   </div>
@@ -152,7 +159,7 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">실험 요약</b>
     <select id="expSel"></select><span id="expState" class="small"></span></div>
   <div class="small muted" style="margin-top:4px">결정 M (2): 실데이터 운행번호 0~60% 학습 · 60~80% 검증(고르기) · 80~100% 봉인(마지막 한 번). 여기 점수는 모두 <b>검증 구간</b> PR-AUC입니다(통과 판정은 봉인 구간에서).</div>
-  <div class="split" style="padding:0;margin-top:10px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
+  <div class="split2" style="margin-top:10px">
     <div><div class="small muted">실데이터 양 곡선 — 점 = 시드 평균, 세로 막대 = 시드 최소~최대, 마무리 학습 속도는 고른 값</div>
       <div class="chartbox" style="height:300px"><canvas id="expChart"></canvas></div></div>
     <div style="min-width:0"><div class="small muted">칸별 진행(시드 수 / 계획)</div><div id="expCells" class="scroll" style="max-height:310px;margin-top:4px"></div></div>
@@ -380,40 +387,29 @@ function ruleAlerts(S) {
   pts.forEach(p => { if (p.t - last >= RULE_REALERT_MIN) { out.push(p); last = p.t; } });
   return out;
 }
-// 알림 표시: 그래프 위쪽 줄 = 현행 규칙(회색 ▼), 그 아래 줄 = 모델(초록 ▼), 설정 점검(파랑 ◆)
-const markPlugin = {
-  id: "marks",
+// 타임라인(운행 그래프 아래, 같은 시간 축): 줄마다 알림 ▼·설정 점검 ◆·이탈 띠
+const LONG_COL = {long: "#b3261e", short: "rgba(241,138,89,.85)", grey: "rgba(128,128,128,.45)"};
+const lanePlugin = {
+  id: "lanes",
   afterDatasetsDraw(c, _a, o) {
-    const {ctx, chartArea: A, scales: {x}} = c;
-    const px_ = t => { const px = x.getPixelForValue(t); return px < A.left || px > A.right ? null : px; };
-    const tri = (t, y, col) => { const px = px_(t); if (px == null) return;
-      ctx.beginPath(); ctx.moveTo(px - 5, y - 5); ctx.lineTo(px + 5, y - 5); ctx.lineTo(px, y + 4); ctx.closePath();
-      ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = css("--surface"); ctx.lineWidth = 1.5; ctx.stroke(); };
-    const dia = (t, y, col) => { const px = px_(t); if (px == null) return;
-      ctx.beginPath(); ctx.moveTo(px, y - 6); ctx.lineTo(px + 6, y); ctx.lineTo(px, y + 6); ctx.lineTo(px - 6, y); ctx.closePath();
-      ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = css("--surface"); ctx.lineWidth = 1.5; ctx.stroke(); };
+    const {ctx, chartArea: A, scales: {x, y}} = c;
+    const X = t => x.getPixelForValue(t), inside = px => px >= A.left - 1 && px <= A.right + 1;
     ctx.save();
-    (o.rule || []).forEach(a => tri(a.t, A.top + 7, "#6b7385"));
-    (o.model || []).forEach(t => tri(t, A.top + 20, "#008a17"));
-    (o.setup || []).forEach(s => dia(s.t, A.top + 34, css("--accent")));
+    (o.lanes || []).forEach((L, li) => {
+      const cy = y.getPixelForValue(li);
+      ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(A.left, cy); ctx.lineTo(A.right, cy); ctx.stroke();
+      (L.bars || []).forEach(b => { const x0 = Math.max(X(b.a), A.left), x1 = Math.min(X(b.b), A.right); if (x1 <= x0) return;
+        ctx.fillStyle = b.col; ctx.fillRect(x0, cy - 5, Math.max(x1 - x0, 2), 10); });
+      (L.marks || []).forEach(t => { const px = X(t); if (!inside(px)) return; ctx.beginPath();
+        if (L.shape === "dia") { ctx.moveTo(px, cy - 6); ctx.lineTo(px + 6, cy); ctx.lineTo(px, cy + 6); ctx.lineTo(px - 6, cy); }
+        else { ctx.moveTo(px - 5, cy - 5); ctx.lineTo(px + 5, cy - 5); ctx.lineTo(px, cy + 5); }
+        ctx.closePath(); ctx.fillStyle = L.col; ctx.fill(); ctx.strokeStyle = css("--surface"); ctx.lineWidth = 1.5; ctx.stroke(); });
+    });
     ctx.restore();
   }
 };
-// 1안 긴 이탈 띠: 그래프 아래쪽에 채널마다 한 줄. 긴 이탈 = 진한 빨강, 짧은 이탈 = 주황, 예냉 구간·길이 모름 = 회색
-const longPlugin = {
-  id: "longs",
-  afterDatasetsDraw(c, _a, o) {
-    const {ctx, chartArea: A, scales: {x}} = c;
-    const chs = o.chs || [];
-    (o.items || []).forEach(e => {
-      const lane = Math.max(chs.indexOf(String(e.ch)), 0);
-      const x0 = Math.max(x.getPixelForValue(e.start_m), A.left), x1 = Math.min(x.getPixelForValue(e.end_m + 1), A.right);
-      if (x1 <= x0) return;
-      ctx.fillStyle = e.precool || e.censored ? "rgba(128,128,128,.45)" : e.long ? "#b3261e" : "rgba(241,138,89,.85)";
-      ctx.fillRect(x0, A.bottom - 7 * (chs.length - lane), Math.max(x1 - x0, 2), 5);
-    });
-  }
-};
+let laneChart = null;
+const Y_AXIS_W = 72;      // 운행 그래프·타임라인·누적 손실·위험 점수의 왼쪽 축 폭을 맞춰 시간 축을 줄 세운다
 let PREDS = {}, scoreChart = null, cumChart = null;
 function fillOverlay(runs) {
   const sel = $("#overlay"), cur = sel.value;
@@ -434,8 +430,7 @@ async function showTrip(trip) {
   document.querySelectorAll("tr.pick").forEach(tr => tr.classList.toggle("sel", +tr.dataset.trip === trip));
   const meta = DS.trips.find(t => t.trip === trip) || {};
   $("#tripTitle").textContent = `운행 ${trip}`;
-  $("#tripMeta").textContent = `${meta.layout ?? ""} · ${f1(meta.dur_h)}시간 · 기록 ${meta.n_rec ?? "?"}줄 · 이탈 기록 ${((meta.out_frac || 0) * 100).toFixed(0)}%` +
-    (meta.loss != null ? ` · 손실 ① ${fint(meta.loss1)} ② ${fint(meta.loss2)}℃·분 · 1안 긴 이탈 ${meta.n_long}` : "");
+  $("#tripMeta").textContent = `${meta.layout ?? ""} · ${f1(meta.dur_h)}시간 · 기록 ${meta.n_rec ?? "?"}줄`;
   let S;
   try { S = await api("trip", {id: DS.id, trip}); } catch (e) { $("#tripEvents").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   const cols = {1: css("--s1"), 2: css("--s2")};
@@ -449,36 +444,59 @@ async function showTrip(trip) {
     ds.push({label: `${ch}채널 허용 하한`, data: S.t.map((t, i) => ({x: t, y: lo[i]})), borderColor: col, borderDash: [2, 3], borderWidth: 1, pointRadius: 0, _band: true});
   });
   const spans = S.events.filter(e => e.type !== "bg_episode" || true).map(e => ({a: e.onset_min, b: e.end_min, need: !!e.needs_action, lane: chs.length > 1 && e.ch == chs[1], lanes: chs.length > 1}));
-  $("#tripLegend").innerHTML = chs.map(ch => `<span><i style="background:${cols[ch]}"></i>${ch}채널 ${esc(S.ch[ch].usage)} (점선 = 허용 범위)</span>`).join("") +
-    `<span>▼ 위 줄 = 현행 규칙 알림(같은 차량 20분 재알림 제한), 아래 줄 = 모델 알림</span>` +
-    (S.setup?.length ? `<span style="color:var(--accent)">◆ 출발 30분 설정 점검</span>` : "") +
-    (S.long?.length ? `<span><i class="box" style="background:#b3261e"></i>1안 긴 이탈(냉장 30·냉동 60분 이상)</span><span><i class="box" style="background:rgba(241,138,89,.85)"></i>짧은 이탈</span><span><i class="box" style="background:rgba(128,128,128,.45)"></i>예냉 구간·길이 모름</span>${chs.length > 1 ? `<span>아래 띠: 위 = ${chs[0]}채널, 아래 = ${chs[1]}채널</span>` : ""}` : "") +
-    (S.events.length ? `<span><i class="box" style="background:rgba(220,60,61,.3)"></i>대응 필요 사건</span><span><i class="box" style="background:rgba(128,128,128,.25)"></i>그 밖 사건</span>${chs.length > 1 ? `<span>위 = ${chs[0]}채널, 아래 = ${chs[1]}채널 사건</span>` : ""}` : "");
   const rule = ruleAlerts(S);
   let P = null, pt = null;
   try { P = await loadPreds($("#overlay").value); pt = P?.trips?.[String(trip)] || null; } catch (e) { P = null; }
   const model = pt?.alerts || [];
   const nNeed = S.events.filter(e => e.needs_action).length;
-  $("#alertSummary").innerHTML = `<span style="color:#6b7385">▼ 현행 규칙 알림 <b>${rule.length}</b>개</span>` +
-    (P ? ` · <span style="color:#008a17">▼ ${esc(P.label || "모델")} 알림 <b>${model.length}</b>개</span>${pt ? "" : ` <span class="muted">(이 운행 예측 없음${P.sealed_dropped ? ` · 봉인 운행 예측 ${P.sealed_dropped}개는 뺌` : ""})</span>`}` : "") +
-    (DS.real ? "" : ` · 대응 필요 사건 <b>${nNeed}</b>개`);
+  const nLong = (S.long || []).filter(e => e.long && !e.precool).length;
+  const chip = (k, v, cls = "", tip = "") => `<span class="chip ${cls}" title="${esc(tip)}">${k}<b>${v}</b></span>`;
+  $("#tripKpis").innerHTML =
+    (meta.loss != null ? chip("운행 손실 ①+②", `${fint(meta.loss)}℃·분`, meta.loss > 0 ? "hot" : "", `① 운행 중 ${fint(meta.loss1)} · ② 종료 직전 ${fint(meta.loss2)} (공기 ℃·분, 팀 손실 정의)`) : "") +
+    (S.long ? chip("1안 긴 이탈", nLong, nLong ? "hot" : "", "냉장 30분·냉동 60분 이상, 예냉 구간 제외") : "") +
+    chip("현행 규칙 알림", rule.length, "", "이탈 기록이 있으면 알림, 같은 차량 20분 재알림 제한") +
+    (P ? chip(`${esc(P.label || "모델")} 알림`, pt ? model.length : "예측 없음", "", P.sealed_dropped ? `봉인 운행 예측 ${P.sealed_dropped}개는 뺌` : "") : "") +
+    (S.setup?.length ? chip("출발 30분 설정 점검", S.setup.map(x => `${x.ch}채널`).join("·"), "info", "출발 후 30분 측정이 모두 범위 밖이고 범위에서 2℃ 넘게 떨어짐") : "") +
+    (meta.always ? chip("내내 범위 밖 칸", "있음", "", "범위 안 측정이 한 번도 없는 칸 — 손실 아님, 따로 보고") : "") +
+    (DS.real ? "" : chip("대응 필요 사건(정답)", nNeed, nNeed ? "hot" : ""));
+  $("#tripLegend").innerHTML = chs.map(ch => `<span><i style="background:${cols[ch]}"></i>${ch}채널 ${esc(S.ch[ch].usage)}</span>`).join("") +
+    `<span><i style="background:repeating-linear-gradient(90deg,var(--text2) 0 4px,transparent 4px 7px)"></i>허용 범위</span>` +
+    (S.events.length ? `<span><i class="box" style="background:rgba(220,60,61,.3)"></i>대응 필요 사건(정답)</span><span><i class="box" style="background:rgba(128,128,128,.25)"></i>그 밖 사건</span>${chs.length > 1 ? `<span class="muted">사건 칸: 위 절반 = ${chs[0]}채널, 아래 = ${chs[1]}채널</span>` : ""}` : "");
   const grid = css("--line"), tc = css("--text2");
   if (tripChart) tripChart.destroy();
   tripChart = new Chart($("#tripChart"), {
-    type: "line", data: {datasets: ds}, plugins: [spanPlugin, markPlugin, longPlugin],
+    type: "line", data: {datasets: ds}, plugins: [spanPlugin],
     options: {
       animation: false, maintainAspectRatio: false, parsing: true, normalized: true,
       interaction: {mode: "index", intersect: false},
       scales: {x: {type: "linear", title: {display: true, text: "경과(분)", color: tc}, grid: {color: grid}, ticks: {color: tc}},
-               y: {title: {display: true, text: "℃", color: tc}, grid: {color: grid}, ticks: {color: tc}, afterFit: a => { a.width = 56; }}},
+               y: {title: {display: true, text: "℃", color: tc}, grid: {color: grid}, ticks: {color: tc}, afterFit: a => { a.width = Y_AXIS_W; }}},
       layout: {padding: {top: 4}},
-      plugins: {legend: {display: false}, spans: {spans}, marks: {rule, model, setup: S.setup || []}, longs: {items: S.long || [], chs},
+      plugins: {legend: {display: false}, spans: {spans},
         tooltip: {filter: i => !i.dataset._band, callbacks: {
           title: it => `${(+it[0].parsed.x).toFixed(0)}분 · ${S.status[it[0].dataIndex] ?? ""}`,
           label: i => `${i.dataset.label}: ${f1(i.parsed.y)}℃`,
           afterBody: it => { const t = it[0].parsed.x; return S.events.filter(e => e.onset_min <= t && t <= e.end_min).map(e => `▸ ${e.name} (${e.ch}채널${e.needs_action ? ", 대응 필요" : ""})`); }}}}
     }
   });
+  // 타임라인
+  const lanes = [{label: "현행 알림", col: "#6b7385", marks: rule.map(a => a.t)}];
+  if (P) lanes.push({label: `${P.label || "모델"} 알림`, col: "#008a17", marks: model});
+  if (S.setup?.length) lanes.push({label: "설정 점검", col: css("--accent"), shape: "dia", marks: S.setup.map(x => x.t)});
+  if (S.long) chs.forEach(ch => lanes.push({label: `${ch}채널 이탈`, bars: S.long.filter(e => String(e.ch) === ch).map(e => ({a: e.start_m, b: e.end_m + 1,
+    col: e.precool || e.censored ? LONG_COL.grey : e.long ? LONG_COL.long : LONG_COL.short}))}));
+  if (laneChart) laneChart.destroy();
+  $("#laneWrap").style.height = `${26 * lanes.length + 30}px`;
+  {
+    const xs = tripChart.scales.x;
+    laneChart = new Chart($("#laneChart"), {type: "line", data: {labels: lanes.map(l => l.label), datasets: []}, plugins: [lanePlugin],
+      options: {animation: false, maintainAspectRatio: false, events: [],
+        scales: {x: {type: "linear", min: xs.min, max: xs.max, grid: {display: false}, ticks: {color: tc}},
+                 y: {type: "category", labels: lanes.map(l => l.label), offset: true, grid: {display: false}, ticks: {color: tc, font: {size: 11}}, afterFit: a => { a.width = Y_AXIS_W; }}},
+        plugins: {legend: {display: false}, tooltip: {enabled: false}, lanes: {lanes}}}});
+  }
+  $("#laneLegend").innerHTML = `<span>▼ 알림</span>` + (S.setup?.length ? `<span style="color:var(--accent)">◆ 출발 30분 설정 점검</span>` : "") +
+    (S.long ? `<span><i class="box" style="background:${LONG_COL.long}"></i>1안 긴 이탈(냉장 30·냉동 60분 이상)</span><span><i class="box" style="background:${LONG_COL.short}"></i>짧은 이탈</span><span><i class="box" style="background:${LONG_COL.grey}"></i>예냉 구간·길이 모름(평가 제외)</span>` : "");
   if (cumChart) { cumChart.destroy(); cumChart = null; }
   const hasCum = chs.some(ch => S.ch[ch].cum);
   $("#cumBox").style.display = hasCum ? "" : "none";
@@ -488,7 +506,7 @@ async function showTrip(trip) {
       data: {datasets: chs.filter(ch => S.ch[ch].cum).map(ch => ({label: `${ch}채널 ${S.ch[ch].usage}`, data: S.t.map((t, i) => ({x: t, y: S.ch[ch].cum[i]})),
         borderColor: cols[ch], backgroundColor: cols[ch], borderWidth: 2, pointRadius: 0, stepped: true}))},
       options: {animation: false, maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
-        scales: {x: {type: "linear", min: xs.min, max: xs.max, grid: {color: grid}, ticks: {color: tc}}, y: {min: 0, grid: {color: grid}, ticks: {color: tc}, afterFit: a => { a.width = 56; }}},
+        scales: {x: {type: "linear", min: xs.min, max: xs.max, grid: {color: grid}, ticks: {color: tc}}, y: {min: 0, grid: {color: grid}, ticks: {color: tc}, afterFit: a => { a.width = Y_AXIS_W; }}},
         plugins: {legend: {display: false}, tooltip: {callbacks: {title: it => `${(+it[0].parsed.x).toFixed(0)}분`, label: i => `${i.dataset.label}: ${fint(i.parsed.y)}℃·분`}}}}});
   }
   if (scoreChart) { scoreChart.destroy(); scoreChart = null; }
@@ -499,15 +517,16 @@ async function showTrip(trip) {
       data: {datasets: [{label: "위험 점수", data: pt.t.map((t, i) => ({x: t, y: pt.score[i]})), borderColor: "#008a17", backgroundColor: "#008a17", borderWidth: 2, pointRadius: 0}]
         .concat(P.threshold != null ? [{label: "문턱", data: [{x: xs.min, y: P.threshold}, {x: xs.max, y: P.threshold}], borderColor: "#6b7385", borderDash: [5, 4], borderWidth: 1, pointRadius: 0}] : [])},
       options: {animation: false, maintainAspectRatio: false, interaction: {mode: "nearest", axis: "x", intersect: false},
-        scales: {x: {type: "linear", min: xs.min, max: xs.max, grid: {color: grid}, ticks: {color: tc}}, y: {min: 0, max: 1, grid: {color: grid}, ticks: {color: tc, stepSize: .5}, afterFit: a => { a.width = 56; }}},
+        scales: {x: {type: "linear", min: xs.min, max: xs.max, grid: {color: grid}, ticks: {color: tc}}, y: {min: 0, max: 1, grid: {color: grid}, ticks: {color: tc, stepSize: .5}, afterFit: a => { a.width = Y_AXIS_W; }}},
         plugins: {legend: {display: false}, tooltip: {callbacks: {title: it => `${(+it[0].parsed.x).toFixed(0)}분`, label: i => `${i.dataset.label}: ${(+i.parsed.y).toFixed(2)}`}}}}});
   }
+  $("#evTitle").textContent = S.events.length || !DS.real ? "이 운행의 사건(정답 라벨)" : "이 운행의 이탈 사건(1안 정의)";
   const bad = chs.flatMap(ch => S.ch[ch].bad.map(b => `${ch}채널 ${b.t.toFixed(0)}분 ${b.v}`));
   $("#tripEvents").innerHTML = (S.events.length ? `<table><thead><tr><th>사건</th><th>칸</th><th class="num">시작~끝(분)</th><th>대응 필요</th><th>이탈 유발</th><th class="num">최대 초과</th></tr></thead><tbody>` +
     S.events.map(e => `<tr><td>${esc(e.name)}${e.group ? `<div class="small muted">${esc(e.group)}</div>` : ""}</td><td>${e.ch}</td>
       <td class="num">${f1(e.onset_min)}~${f1(e.end_min)}</td><td>${e.needs_action ? `<span class="badge b-action">예</span>` : `<span class="muted">아니오</span>`}</td>
       <td>${e.caused_out ? "예" : "아니오"}</td><td class="num">${e.max_excess_c != null ? f1(e.max_excess_c) + "℃" : "—"}</td></tr>`).join("") + `</tbody></table>`
-    : S.long?.length ? `<div class="small muted" style="margin-bottom:6px">실데이터는 원인 정답이 없어 1안 정의의 이탈 사건을 보입니다</div>` +
+    : S.long?.length ? `<div class="small muted" style="margin-bottom:6px">실데이터는 원인 정답이 없어 1안 정의(5분 안 재이탈은 한 사건으로 병합)의 이탈 사건을 보입니다</div>` +
       table(["칸", "구분", "시작~끝(분)", "길이(분)"], S.long.map(e => [`${e.ch}채널`,
         e.precool ? "예냉 구간(평가 제외)" : e.long ? `긴 이탈(${e.D}분 이상)` : e.censored ? "길이 모름(운행 끝)" : "짧은 이탈", `${e.start_m}~${e.end_m}`, e.length]), 2)
     : `<div class="empty">${DS.real ? "실데이터는 원인 정답이 없습니다" : "사건 없음"}</div>`) +
@@ -538,17 +557,20 @@ function renderOps() {
   const o = DS.ops;
   if (!o) { $("#opsKpis").innerHTML = `<span class="muted">이 데이터 파일에는 관제 요약이 없습니다(build.py로 다시 만드세요)</span>`; $("#opsSetup").innerHTML = $("#opsRank").innerHTML = ""; return; }
   $("#opsNote").textContent = (o.seal_cut != null ? `봉인: 운행번호 ${o.seal_cut} 이상(80~100%)은 뺌 · ` : "") + `현행 규칙은 측정 시각 기준, 운행 = 차량으로 셈`;
-  const K = [["현행 규칙 알림 (10시간당)", f1(o.rule_per10h)], ["현행 규칙 알림 (합계)", fint(o.rule_n)],
-    ["1안 긴 이탈 · 냉장", fint(o.long.chilled)], ["1안 긴 이탈 · 냉동", fint(o.long.frozen)],
-    ["짧은 이탈 (냉장+냉동)", fint(o.short.chilled + o.short.frozen)],
-    ["① 운행 중 손실 ℃·분", fint(o.loss.loss1)], ["② 종료 직전 손실 ℃·분", fint(o.loss.loss2)],
-    ["내내 범위 밖 ℃·분 (손실 아님)", fint(o.loss.loss_always)], ["내내 범위 밖 칸이 있는 운행", fint(o.n_always_trips)],
-    ["설정 점검 알림이 켜진 운행", fint(o.n_setup_trips)]];
-  $("#opsKpis").innerHTML = K.map(([n, v]) => `<div class="kpi"><div class="k">${esc(n)}</div><div class="v">${v}</div></div>`).join("");
+  const kp = (n, v, tip = "") => `<div class="kpi" title="${esc(tip)}"><div class="k">${esc(n)}</div><div class="v">${v}</div></div>`;
+  $("#opsKpis").innerHTML =
+    `<div class="sec">알림 — 현행 규칙(같은 차량 20분 재알림 제한)</div>` +
+    kp("10시간당 알림", f1(o.rule_per10h), "운행 시간 합 기준. 회사 실데이터 재현값과 비교용") + kp("알림 합계", fint(o.rule_n)) +
+    `<div class="sec">이탈 — 1안 정의(예냉 구간 제외)</div>` +
+    kp("긴 이탈 · 냉장(30분 이상)", fint(o.long.chilled)) + kp("긴 이탈 · 냉동(60분 이상)", fint(o.long.frozen)) + kp("짧은 이탈", fint(o.short.chilled + o.short.frozen)) +
+    `<div class="sec">손실 — 공기 ℃·분(팀 손실 정의)</div>` +
+    kp("① 운행 중", fint(o.loss.loss1)) + kp("② 운행 종료 직전", fint(o.loss.loss2)) + kp("내내 범위 밖(손실 아님)", fint(o.loss.loss_always), "따로 보고 — 출발 전 설정 점검으로 막을 대상") +
+    `<div class="sec">사전 예방 — 출발 직후 설정 점검</div>` +
+    kp("설정 점검 알림이 켜진 운행", fint(o.n_setup_trips)) + kp("내내 범위 밖 칸이 있는 운행", fint(o.n_always_trips));
   const su = o.setup || [];
-  $("#opsSetup").innerHTML = su.length ? `<table><thead><tr><th>운행</th><th>칸</th><th class="num">허용 범위</th><th class="num">첫 30분 중앙값</th><th class="num">알림 시각(분)</th></tr></thead><tbody>` +
+  $("#opsSetup").innerHTML = su.length ? `<table><thead><tr><th>운행</th><th>칸</th><th class="num">허용 범위</th><th class="num">첫 30분 중앙값</th><th class="num">범위와 차이</th></tr></thead><tbody>` +
     su.slice(0, 300).map(s => `<tr class="pick" data-trip="${s.trip}"><td><b>${s.trip}</b></td><td>${s.ch}채널 ${esc(s.usage)}</td><td class="num">${f1(s.lo)}~${f1(s.hi)}℃</td>
-      <td class="num t-out">${f1(s.med)}℃</td><td class="num">${f1(s.t)}</td></tr>`).join("") + `</tbody></table>` +
+      <td class="num t-out">${f1(s.med)}℃</td><td class="num">${s.med > s.hi ? `상한보다 ${f1(s.med - s.hi)}℃ 높음` : `하한보다 ${f1(s.lo - s.med)}℃ 낮음`}</td></tr>`).join("") + `</tbody></table>` +
     (su.length > 300 ? `<div class="small muted" style="padding:6px">앞 300개만 보임</div>` : "") : `<div class="empty">없음</div>`;
   renderRank();
   document.querySelectorAll("#opsSetup tr.pick").forEach(tr => tr.onclick = () => goTrip(+tr.dataset.trip));
@@ -645,7 +667,7 @@ function showExp() {
 function diffTable(T, title, note) {
   if (!T) return `<div class="small muted">${esc(title)}: 표 파일이 아직 없습니다(실행이 다 끝나면 생깁니다).</div>`;
   const c = T.columns, iF = c.indexOf("실데이터비율"), iCrit = c.indexOf("기준대상");
-  const diffs = c.filter(k => k.endsWith("_95하한")).map(k => k.slice(0, -6));
+  const diffs = c.filter(k => k.endsWith("_95하한")).map(k => k.slice(0, -"_95하한".length));
   const name = d => d === "차이" ? "사전학습 − 실만" : d;
   const rows = T.rows.filter(r => diffs.some(d => r[c.indexOf(d === "차이" ? "차이_평균" : d)] != null));
   return `<b>${esc(title)}</b> <span class="small muted">${esc(note)}</span><table style="margin-top:6px"><thead><tr><th class="num">비율</th>` +
@@ -696,7 +718,7 @@ async function showRun(id, quiet) {
       <span class="badge b-${R.state}">${RUNSTATE[R.state] || R.state}</span><span class="small muted">${esc(R.started || "")} → ${esc(R.updated || "")}</span></div>
       ${R.message ? `<div class="small" style="margin-top:6px">${esc(R.message)}</div>` : ""}
       ${R.sealed_eval ? `<div class="small" style="margin-top:6px;color:var(--bad)">이 실행은 봉인 구간(실데이터 운행번호 80~100%)에서 평가했다고 적혀 있습니다. 결정 기록 M에 따라 모델 고르기에는 쓰지 마세요.</div>` : ""}
-      <div class="kpis" style="margin-top:10px">${Object.entries(fin).filter(([k, v]) => typeof v === "number" && k !== "epoch").map(([k, v]) => `<div class="kpi"><div class="k">${esc(k)}</div><div class="v">${fnum(v)}</div></div>`).join("") || `<span class="muted">최종 지표 없음</span>`}</div></div>
+      <div class="kpis" style="margin-top:10px">${Object.entries(fin).filter(([k, v]) => typeof v === "number" && !NOPLOT.test(k)).map(([k, v]) => `<div class="kpi"><div class="k">${esc(k)}</div><div class="v">${fnum(v)}</div></div>`).join("") || `<span class="muted">최종 지표 없음</span>`}</div></div>
     ${lossK.length ? `<div class="card"><b>손실</b> <span class="small muted">에포크별</span><div class="chartbox" style="height:260px"><canvas id="cLoss"></canvas></div></div>` : ""}
     ${otherK.length ? `<div class="card"><b>검증 지표</b> <span class="small muted">에포크별</span><div class="chartbox" style="height:260px"><canvas id="cMet"></canvas></div></div>` : ""}
     ${R.compare ? `<div class="card"><b>비교</b><div style="overflow:auto;margin-top:8px" id="cmp"></div></div>` : ""}
