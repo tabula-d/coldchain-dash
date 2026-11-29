@@ -74,6 +74,7 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
 <nav>
   <div class="logo">CC</div>
   <button data-page="data" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 7 4-14 3 7h4"/></svg>운행 관제</button>
+  <button data-page="ops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h6"/></svg>관제 요약</button>
   <button data-page="real"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>사실감</button>
   <button data-page="runs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3"/></svg>학습 결과</button>
 </nav>
@@ -114,6 +115,8 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
       </div>
       <div class="legend" id="tripLegend"></div>
       <div class="chartbox"><canvas id="tripChart"></canvas></div>
+      <div id="cumBox" style="display:none;margin-top:8px"><div class="small muted">누적 운행 손실 (① 운행 중 + ② 종료 직전, 공기 ℃·분, 팀 손실 정의)</div>
+        <div class="chartbox" style="height:120px"><canvas id="cumChart"></canvas></div></div>
       <div id="scoreBox" style="display:none;margin-top:8px"><div class="small muted">모델 위험 점수 (0~1, 점선 = 알림 문턱)</div>
         <div class="chartbox" style="height:130px"><canvas id="scoreChart"></canvas></div></div>
     </div>
@@ -122,6 +125,17 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
       <div class="scroll" style="max-height:260px;margin-top:8px" id="tripEvents"></div>
     </div>
   </div>
+</div></section>
+
+<!-- 관제 요약 -->
+<section class="page" id="p-ops"><div style="padding:16px;width:100%;display:flex;flex-direction:column;gap:16px">
+  <div class="card"><b>이 데이터셋 한눈에</b> <span class="small muted" id="opsNote"></span><div id="opsKpis" class="kpis" style="margin-top:10px"></div></div>
+  <div class="card"><b>출발 직후 설정 점검 알림</b> <span class="small muted">출발 후 30분 측정이 모두 범위 밖이고 중앙값이 범위에서 2℃ 넘게 떨어진 칸 — 운행 내내 범위 밖을 미리 막는 대상</span>
+    <div class="scroll" id="opsSetup" style="margin-top:8px;max-height:300px"></div></div>
+  <div class="card"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><b>운행 순위</b>
+    <label class="small muted">기준 <select id="opsSort"><option value="loss">운행 손실(①+②) ℃·분</option><option value="n_long">1안 긴 이탈 수</option><option value="n_rule">현행 규칙 알림 수</option></select></label>
+    <span class="small muted">지난 운행 기록 기준(사후). 눌러서 운행 그래프 보기</span></div>
+    <div class="scroll" id="opsRank" style="margin-top:8px"></div></div>
 </div></section>
 
 <!-- 사실감 -->
@@ -133,13 +147,27 @@ pre{white-space:pre-wrap;font-size:12px;margin:0;max-height:360px;overflow:auto;
 </div></section>
 
 <!-- 학습 결과 -->
-<section class="page" id="p-runs"><div class="split">
+<section class="page" id="p-runs"><div style="width:100%;display:flex;flex-direction:column;min-width:0">
+<div style="padding:16px 16px 0"><div class="card" id="expCard" style="display:none">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">실험 요약</b>
+    <select id="expSel"></select><span id="expState" class="small"></span></div>
+  <div class="small muted" style="margin-top:4px">결정 M (2): 실데이터 운행번호 0~60% 학습 · 60~80% 검증(고르기) · 80~100% 봉인(마지막 한 번). 여기 점수는 모두 <b>검증 구간</b> PR-AUC입니다(통과 판정은 봉인 구간에서).</div>
+  <div class="split" style="padding:0;margin-top:10px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
+    <div><div class="small muted">실데이터 양 곡선 — 점 = 시드 평균, 세로 막대 = 시드 최소~최대, 마무리 학습 속도는 고른 값</div>
+      <div class="chartbox" style="height:300px"><canvas id="expChart"></canvas></div></div>
+    <div style="min-width:0"><div class="small muted">칸별 진행(시드 수 / 계획)</div><div id="expCells" class="scroll" style="max-height:310px;margin-top:4px"></div></div>
+  </div>
+  <div id="expDiff" style="margin-top:12px;overflow:auto"></div>
+  <div id="expSealed" style="margin-top:12px;overflow:auto"></div>
+</div></div>
+<div class="split">
   <div class="col">
     <div class="card" style="flex:1"><b>학습 실행</b> <span class="small muted">out/runs/</span>
+      <label class="small muted" style="margin-left:8px"><input type="checkbox" id="expOnly" checked> 위에서 고른 실험만</label>
       <div class="scroll" id="runlist" style="margin-top:8px"></div></div>
   </div>
   <div class="col" id="runDetail"><div class="card empty">학습 실행을 고르세요.<br><span class="small">학습 코드에서 <code>runlog.RunLogger</code>로 기록하면 여기에 나옵니다.</span></div></div>
-</div></section>
+</div></div></section>
 </main>
 </div>
 
@@ -162,6 +190,7 @@ async function api(path, params = {}) {
     if (path === "trip") { const s = STATIC.series[params.id]?.[params.trip]; if (!s) throw new Error("이 판에는 운행 그래프가 없습니다"); return s; }
     if (path === "runs") return STATIC.runs;
     if (path === "run") return STATIC.run[params.id];
+    if (path === "experiments") return STATIC.exp || [];
     if (path === "preds") {
       if (STATIC.gh) return ghGet(`preds__${params.id}.json`);
       if (STATIC.preds?.[params.id]) return STATIC.preds[params.id];
@@ -175,7 +204,12 @@ async function api(path, params = {}) {
 }
 
 // ---------- 화면 전환 ----------
-const TITLES = {data: "운행 관제", real: "사실감 점검", runs: "학습 결과"};
+const TITLES = {data: "운행 관제", ops: "관제 요약", real: "사실감 점검", runs: "학습 결과"};
+const fint = v => v == null ? "—" : Math.round(+v).toLocaleString("ko-KR");
+function goTrip(trip) {
+  document.querySelector(`nav button[data-page="data"]`).click();
+  showTrip(trip).then(() => $("#tripTitle").scrollIntoView({behavior: "smooth", block: "start"}));
+}
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.page));
@@ -204,7 +238,7 @@ async function ghGet(name) {
 async function ghLoad(runsOnly) {
   const R = await ghGet("runs.json");
   if (!runsOnly || !STATIC) STATIC = Object.assign(await ghGet("datasets.json"), {gh: true});
-  Object.assign(STATIC, {runs: R.runs, run: R.run, runsBuilt: R.built});
+  Object.assign(STATIC, {runs: R.runs, run: R.run, exp: R.exp, runsBuilt: R.built});
 }
 function ghForm(msg) {
   return `<div class="empty" style="text-align:left;max-width:440px;margin:0 auto"><b>팀 데이터 연결</b>
@@ -246,7 +280,8 @@ async function loadDatasets() {
   }
   const list = await api("datasets");
   $("#ds").innerHTML = list.map(d => `<option value="${esc(d.id)}" ${d.has_trips ? "" : "disabled"}>${esc(d.name)}${d.has_trips ? "" : " (csv 없음)"}</option>`).join("");
-  const first = list.find(d => d.has_trips);
+  const want = new URLSearchParams(location.search).get("ds");      // ?ds=<데이터셋 id> (발표 시연용 바로가기)
+  const first = list.find(d => d.has_trips && d.id === want) || list.find(d => d.has_trips);
   if (first) { $("#ds").value = first.id; loadDataset(first.id); }
   $("#mode").textContent = STATIC?.gh ? `GitHub · 데이터 ${STATIC.built} · 학습 ${STATIC.runsBuilt}` : STATIC ? `묶음 파일 · ${STATIC.built}` : "로컬 서버 · 새로 고침하면 최신";
   $("#ghLogout").hidden = !STATIC?.gh;
@@ -258,9 +293,10 @@ async function loadDataset(id) {
   try { DS = await api("dataset", {id}); } catch (e) { $("#triplist").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   filt = null; selTrip = null;
   $("#dsinfo").textContent = `운행 ${DS.n_trips.toLocaleString()}개 · ${Math.round(DS.hours).toLocaleString()}시간 · 기록 ${DS.n_rec.toLocaleString()}줄`;
-  renderCounters(); renderTrips(); renderReal();
+  renderCounters(); renderTrips(); renderReal(); renderOps();
   try { fillOverlay(await api("runs")); } catch (e) { fillOverlay([]); }
-  const pick = DS.trips.find(t => t.status === "action") || DS.trips[0];
+  const wantTrip = +new URLSearchParams(location.search).get("trip");   // ?trip=<운행번호>
+  const pick = DS.trips.find(t => t.trip === wantTrip) || DS.trips.find(t => t.status === "action") || DS.trips[0];
   if (pick) showTrip(pick.trip);
 }
 
@@ -286,11 +322,15 @@ function tripRow(t) {
     <td><span class="badge b-${t.status}">${esc(DS.labels[t.status])}</span></td>
     <td><b>${t.trip}</b><div class="small muted">${esc(t.layout)} · ${f1(t.dur_h)}시간</div></td>
     <td class="num">${tempCell(t.last1, t.lo1, t.hi1)}<span class="muted"> | </span>${tempCell(t.last2, t.lo2, t.hi2)}</td>
-    <td class="small">${DS.real ? `이탈 기록 ${(t.out_frac * 100).toFixed(0)}%` : esc(t.main)}${t.n_action ? ` <span class="muted">(대응 ${t.n_action})</span>` : ""}</td></tr>`;
+    <td class="small">${DS.real ? (t.n_long != null ? `긴 이탈 ${t.n_long} · 손실 ${fint(t.loss)}℃·분` : `이탈 기록 ${(t.out_frac * 100).toFixed(0)}%`) : esc(t.main)}${t.n_action ? ` <span class="muted">(대응 ${t.n_action})</span>` : ""}${flags(t)}</td></tr>`;
+}
+function flags(t) {
+  return (t.setup ? ` <span class="badge" style="color:var(--accent)" title="출발 후 30분 측정이 모두 범위 밖(범위에서 2℃ 넘게)">설정 점검</span>` : "") +
+    (t.always ? ` <span class="badge b-error" title="범위 안 측정이 한 번도 없는 칸이 있음 — 손실 아님, 따로 보고(결정 3)">내내 범위 밖</span>` : "");
 }
 function renderTrips() {
   const q = $("#q").value.trim();
-  let rows = DS.trips.filter(t => (!filt || t.status === filt) && (!q || `${t.trip} ${t.layout} ${t.causes} ${t.main}`.includes(q)));
+  let rows = DS.trips.filter(t => (!filt || t.status === filt) && (!q || `${t.trip} ${t.layout} ${t.causes} ${t.main} ${t.setup ? "설정 점검" : ""} ${t.always ? "내내 범위 밖" : ""}`.includes(q)));
   const head = `<table><thead><tr><th>상태</th><th>운행</th><th class="num">1|2채널 마지막 온도</th><th>${DS.real ? "이탈" : "주요 사건"}</th></tr></thead><tbody>`;
   const LIMIT = 300;
   const tbl = rs => head + rs.slice(0, LIMIT).map(tripRow).join("") + `</tbody></table>` + (rs.length > LIMIT ? `<div class="small muted" style="padding:6px">앞 ${LIMIT}개만 보임 — 검색으로 좁히세요</div>` : "");
@@ -324,37 +364,57 @@ const spanPlugin = {
     });
   }
 };
-// 위밋 현행 규칙(책자 p.34): 범위 밖이 되면 즉시 알림, 같은 채널에서 이어지면 10분마다 다시 알림. 지속시간 조건 없음.
-const RULE_REPEAT_MIN = 10;
+// 현행 규칙(기준선): 이탈 기록이 1건이라도 있으면 알림, 같은 차량 20분 재알림 제한.
+// 서버가 센 값(S.rule)을 쓰고, 예전 묶음 파일이면 여기서 같은 규칙으로 센다(측정 시각 기준, 운행 = 차량).
+const RULE_REALERT_MIN = 20;
 function ruleAlerts(S) {
-  const out = [];
-  Object.entries(S.ch).forEach(([ch, c]) => {
-    let last = -1e9, prevOut = false;
-    S.t.forEach((t, i) => {
-      const v = c.temp[i]; if (v == null) return;
-      const lo = Array.isArray(c.lo) ? c.lo[i] : c.lo, hi = Array.isArray(c.hi) ? c.hi[i] : c.hi;
-      const o = (hi != null && v > hi) || (lo != null && v < lo);
-      if (o && (!prevOut || t - last >= RULE_REPEAT_MIN)) { out.push({t, ch}); last = t; }
-      prevOut = o;
-    });
-  });
-  return out.sort((a, b) => a.t - b.t);
+  if (S.rule) return S.rule;
+  const pts = [];
+  Object.entries(S.ch).forEach(([ch, c]) => S.t.forEach((t, i) => {
+    const v = c.temp[i]; if (v == null) return;
+    const lo = Array.isArray(c.lo) ? c.lo[i] : c.lo, hi = Array.isArray(c.hi) ? c.hi[i] : c.hi;
+    if ((hi != null && v > hi) || (lo != null && v < lo)) pts.push({t, ch});
+  }));
+  pts.sort((a, b) => a.t - b.t);
+  const out = []; let last = -1e9;
+  pts.forEach(p => { if (p.t - last >= RULE_REALERT_MIN) { out.push(p); last = p.t; } });
+  return out;
 }
-// 알림 표시: 그래프 위쪽 줄 = 현행 규칙(회색 ▼), 그 아래 줄 = 모델(초록 ▼)
+// 알림 표시: 그래프 위쪽 줄 = 현행 규칙(회색 ▼), 그 아래 줄 = 모델(초록 ▼), 설정 점검(파랑 ◆)
 const markPlugin = {
   id: "marks",
   afterDatasetsDraw(c, _a, o) {
     const {ctx, chartArea: A, scales: {x}} = c;
-    const tri = (t, y, col) => { const px = x.getPixelForValue(t); if (px < A.left || px > A.right) return;
+    const px_ = t => { const px = x.getPixelForValue(t); return px < A.left || px > A.right ? null : px; };
+    const tri = (t, y, col) => { const px = px_(t); if (px == null) return;
       ctx.beginPath(); ctx.moveTo(px - 5, y - 5); ctx.lineTo(px + 5, y - 5); ctx.lineTo(px, y + 4); ctx.closePath();
+      ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = css("--surface"); ctx.lineWidth = 1.5; ctx.stroke(); };
+    const dia = (t, y, col) => { const px = px_(t); if (px == null) return;
+      ctx.beginPath(); ctx.moveTo(px, y - 6); ctx.lineTo(px + 6, y); ctx.lineTo(px, y + 6); ctx.lineTo(px - 6, y); ctx.closePath();
       ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = css("--surface"); ctx.lineWidth = 1.5; ctx.stroke(); };
     ctx.save();
     (o.rule || []).forEach(a => tri(a.t, A.top + 7, "#6b7385"));
     (o.model || []).forEach(t => tri(t, A.top + 20, "#008a17"));
+    (o.setup || []).forEach(s => dia(s.t, A.top + 34, css("--accent")));
     ctx.restore();
   }
 };
-let PREDS = {}, scoreChart = null;
+// 1안 긴 이탈 띠: 그래프 아래쪽에 채널마다 한 줄. 긴 이탈 = 진한 빨강, 짧은 이탈 = 주황, 예냉 구간·길이 모름 = 회색
+const longPlugin = {
+  id: "longs",
+  afterDatasetsDraw(c, _a, o) {
+    const {ctx, chartArea: A, scales: {x}} = c;
+    const chs = o.chs || [];
+    (o.items || []).forEach(e => {
+      const lane = Math.max(chs.indexOf(String(e.ch)), 0);
+      const x0 = Math.max(x.getPixelForValue(e.start_m), A.left), x1 = Math.min(x.getPixelForValue(e.end_m + 1), A.right);
+      if (x1 <= x0) return;
+      ctx.fillStyle = e.precool || e.censored ? "rgba(128,128,128,.45)" : e.long ? "#b3261e" : "rgba(241,138,89,.85)";
+      ctx.fillRect(x0, A.bottom - 7 * (chs.length - lane), Math.max(x1 - x0, 2), 5);
+    });
+  }
+};
+let PREDS = {}, scoreChart = null, cumChart = null;
 function fillOverlay(runs) {
   const sel = $("#overlay"), cur = sel.value;
   const ok = (runs || []).filter(r => r.preds && (!DS || r.preds.dataset === DS.id));
@@ -374,7 +434,8 @@ async function showTrip(trip) {
   document.querySelectorAll("tr.pick").forEach(tr => tr.classList.toggle("sel", +tr.dataset.trip === trip));
   const meta = DS.trips.find(t => t.trip === trip) || {};
   $("#tripTitle").textContent = `운행 ${trip}`;
-  $("#tripMeta").textContent = `${meta.layout ?? ""} · ${f1(meta.dur_h)}시간 · 기록 ${meta.n_rec ?? "?"}줄 · 이탈 기록 ${((meta.out_frac || 0) * 100).toFixed(0)}%`;
+  $("#tripMeta").textContent = `${meta.layout ?? ""} · ${f1(meta.dur_h)}시간 · 기록 ${meta.n_rec ?? "?"}줄 · 이탈 기록 ${((meta.out_frac || 0) * 100).toFixed(0)}%` +
+    (meta.loss != null ? ` · 손실 ① ${fint(meta.loss1)} ② ${fint(meta.loss2)}℃·분 · 1안 긴 이탈 ${meta.n_long}` : "");
   let S;
   try { S = await api("trip", {id: DS.id, trip}); } catch (e) { $("#tripEvents").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   const cols = {1: css("--s1"), 2: css("--s2")};
@@ -389,7 +450,9 @@ async function showTrip(trip) {
   });
   const spans = S.events.filter(e => e.type !== "bg_episode" || true).map(e => ({a: e.onset_min, b: e.end_min, need: !!e.needs_action, lane: chs.length > 1 && e.ch == chs[1], lanes: chs.length > 1}));
   $("#tripLegend").innerHTML = chs.map(ch => `<span><i style="background:${cols[ch]}"></i>${ch}채널 ${esc(S.ch[ch].usage)} (점선 = 허용 범위)</span>`).join("") +
-    `<span>▼ 위 줄 = 현행 규칙 알림, 아래 줄 = 모델 알림</span>` +
+    `<span>▼ 위 줄 = 현행 규칙 알림(같은 차량 20분 재알림 제한), 아래 줄 = 모델 알림</span>` +
+    (S.setup?.length ? `<span style="color:var(--accent)">◆ 출발 30분 설정 점검</span>` : "") +
+    (S.long?.length ? `<span><i class="box" style="background:#b3261e"></i>1안 긴 이탈(냉장 30·냉동 60분 이상)</span><span><i class="box" style="background:rgba(241,138,89,.85)"></i>짧은 이탈</span><span><i class="box" style="background:rgba(128,128,128,.45)"></i>예냉 구간·길이 모름</span>${chs.length > 1 ? `<span>아래 띠: 위 = ${chs[0]}채널, 아래 = ${chs[1]}채널</span>` : ""}` : "") +
     (S.events.length ? `<span><i class="box" style="background:rgba(220,60,61,.3)"></i>대응 필요 사건</span><span><i class="box" style="background:rgba(128,128,128,.25)"></i>그 밖 사건</span>${chs.length > 1 ? `<span>위 = ${chs[0]}채널, 아래 = ${chs[1]}채널 사건</span>` : ""}` : "");
   const rule = ruleAlerts(S);
   let P = null, pt = null;
@@ -397,25 +460,37 @@ async function showTrip(trip) {
   const model = pt?.alerts || [];
   const nNeed = S.events.filter(e => e.needs_action).length;
   $("#alertSummary").innerHTML = `<span style="color:#6b7385">▼ 현행 규칙 알림 <b>${rule.length}</b>개</span>` +
-    (P ? ` · <span style="color:#008a17">▼ ${esc(P.label || "모델")} 알림 <b>${model.length}</b>개</span>${pt ? "" : ` <span class="muted">(이 운행 예측 없음)</span>`}` : "") +
+    (P ? ` · <span style="color:#008a17">▼ ${esc(P.label || "모델")} 알림 <b>${model.length}</b>개</span>${pt ? "" : ` <span class="muted">(이 운행 예측 없음${P.sealed_dropped ? ` · 봉인 운행 예측 ${P.sealed_dropped}개는 뺌` : ""})</span>`}` : "") +
     (DS.real ? "" : ` · 대응 필요 사건 <b>${nNeed}</b>개`);
   const grid = css("--line"), tc = css("--text2");
   if (tripChart) tripChart.destroy();
   tripChart = new Chart($("#tripChart"), {
-    type: "line", data: {datasets: ds}, plugins: [spanPlugin, markPlugin],
+    type: "line", data: {datasets: ds}, plugins: [spanPlugin, markPlugin, longPlugin],
     options: {
       animation: false, maintainAspectRatio: false, parsing: true, normalized: true,
       interaction: {mode: "index", intersect: false},
       scales: {x: {type: "linear", title: {display: true, text: "경과(분)", color: tc}, grid: {color: grid}, ticks: {color: tc}},
                y: {title: {display: true, text: "℃", color: tc}, grid: {color: grid}, ticks: {color: tc}, afterFit: a => { a.width = 56; }}},
       layout: {padding: {top: 4}},
-      plugins: {legend: {display: false}, spans: {spans}, marks: {rule, model},
+      plugins: {legend: {display: false}, spans: {spans}, marks: {rule, model, setup: S.setup || []}, longs: {items: S.long || [], chs},
         tooltip: {filter: i => !i.dataset._band, callbacks: {
           title: it => `${(+it[0].parsed.x).toFixed(0)}분 · ${S.status[it[0].dataIndex] ?? ""}`,
           label: i => `${i.dataset.label}: ${f1(i.parsed.y)}℃`,
           afterBody: it => { const t = it[0].parsed.x; return S.events.filter(e => e.onset_min <= t && t <= e.end_min).map(e => `▸ ${e.name} (${e.ch}채널${e.needs_action ? ", 대응 필요" : ""})`); }}}}
     }
   });
+  if (cumChart) { cumChart.destroy(); cumChart = null; }
+  const hasCum = chs.some(ch => S.ch[ch].cum);
+  $("#cumBox").style.display = hasCum ? "" : "none";
+  if (hasCum) {
+    const xs = tripChart.scales.x;
+    cumChart = new Chart($("#cumChart"), {type: "line",
+      data: {datasets: chs.filter(ch => S.ch[ch].cum).map(ch => ({label: `${ch}채널 ${S.ch[ch].usage}`, data: S.t.map((t, i) => ({x: t, y: S.ch[ch].cum[i]})),
+        borderColor: cols[ch], backgroundColor: cols[ch], borderWidth: 2, pointRadius: 0, stepped: true}))},
+      options: {animation: false, maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+        scales: {x: {type: "linear", min: xs.min, max: xs.max, grid: {color: grid}, ticks: {color: tc}}, y: {min: 0, grid: {color: grid}, ticks: {color: tc}, afterFit: a => { a.width = 56; }}},
+        plugins: {legend: {display: false}, tooltip: {callbacks: {title: it => `${(+it[0].parsed.x).toFixed(0)}분`, label: i => `${i.dataset.label}: ${fint(i.parsed.y)}℃·분`}}}}});
+  }
   if (scoreChart) { scoreChart.destroy(); scoreChart = null; }
   $("#scoreBox").style.display = pt?.score ? "" : "none";
   if (pt?.score) {
@@ -432,7 +507,11 @@ async function showTrip(trip) {
     S.events.map(e => `<tr><td>${esc(e.name)}${e.group ? `<div class="small muted">${esc(e.group)}</div>` : ""}</td><td>${e.ch}</td>
       <td class="num">${f1(e.onset_min)}~${f1(e.end_min)}</td><td>${e.needs_action ? `<span class="badge b-action">예</span>` : `<span class="muted">아니오</span>`}</td>
       <td>${e.caused_out ? "예" : "아니오"}</td><td class="num">${e.max_excess_c != null ? f1(e.max_excess_c) + "℃" : "—"}</td></tr>`).join("") + `</tbody></table>`
+    : S.long?.length ? `<div class="small muted" style="margin-bottom:6px">실데이터는 원인 정답이 없어 1안 정의의 이탈 사건을 보입니다</div>` +
+      table(["칸", "구분", "시작~끝(분)", "길이(분)"], S.long.map(e => [`${e.ch}채널`,
+        e.precool ? "예냉 구간(평가 제외)" : e.long ? `긴 이탈(${e.D}분 이상)` : e.censored ? "길이 모름(운행 끝)" : "짧은 이탈", `${e.start_m}~${e.end_m}`, e.length]), 2)
     : `<div class="empty">${DS.real ? "실데이터는 원인 정답이 없습니다" : "사건 없음"}</div>`) +
+    (S.loss ? `<div class="small muted" style="margin-top:8px">칸별 공기 ℃·분: ${Object.entries(S.loss).map(([ch, l]) => `${ch}채널 ` + (Object.entries(l).map(([k, v]) => `${esc(k)} ${fint(v)}`).join(", ") || "벗어남 없음")).join(" · ")}</div>` : "") +
     (bad.length ? `<div class="small" style="margin-top:8px;color:var(--warn)">센서 이상값(그래프에서 뺌): ${esc(bad.slice(0, 10).join(", "))}${bad.length > 10 ? " …" : ""}</div>` : "");
 }
 
@@ -454,20 +533,148 @@ function renderReal() {
   $("#calib").textContent = s.calib_log ? `${s.calib_log.name}\n\n${s.calib_log.text}` : "보정 기록 없음";
 }
 
+// ---------- 관제 요약 ----------
+function renderOps() {
+  const o = DS.ops;
+  if (!o) { $("#opsKpis").innerHTML = `<span class="muted">이 데이터 파일에는 관제 요약이 없습니다(build.py로 다시 만드세요)</span>`; $("#opsSetup").innerHTML = $("#opsRank").innerHTML = ""; return; }
+  $("#opsNote").textContent = (o.seal_cut != null ? `봉인: 운행번호 ${o.seal_cut} 이상(80~100%)은 뺌 · ` : "") + `현행 규칙은 측정 시각 기준, 운행 = 차량으로 셈`;
+  const K = [["현행 규칙 알림 (10시간당)", f1(o.rule_per10h)], ["현행 규칙 알림 (합계)", fint(o.rule_n)],
+    ["1안 긴 이탈 · 냉장", fint(o.long.chilled)], ["1안 긴 이탈 · 냉동", fint(o.long.frozen)],
+    ["짧은 이탈 (냉장+냉동)", fint(o.short.chilled + o.short.frozen)],
+    ["① 운행 중 손실 ℃·분", fint(o.loss.loss1)], ["② 종료 직전 손실 ℃·분", fint(o.loss.loss2)],
+    ["내내 범위 밖 ℃·분 (손실 아님)", fint(o.loss.loss_always)], ["내내 범위 밖 칸이 있는 운행", fint(o.n_always_trips)],
+    ["설정 점검 알림이 켜진 운행", fint(o.n_setup_trips)]];
+  $("#opsKpis").innerHTML = K.map(([n, v]) => `<div class="kpi"><div class="k">${esc(n)}</div><div class="v">${v}</div></div>`).join("");
+  const su = o.setup || [];
+  $("#opsSetup").innerHTML = su.length ? `<table><thead><tr><th>운행</th><th>칸</th><th class="num">허용 범위</th><th class="num">첫 30분 중앙값</th><th class="num">알림 시각(분)</th></tr></thead><tbody>` +
+    su.slice(0, 300).map(s => `<tr class="pick" data-trip="${s.trip}"><td><b>${s.trip}</b></td><td>${s.ch}채널 ${esc(s.usage)}</td><td class="num">${f1(s.lo)}~${f1(s.hi)}℃</td>
+      <td class="num t-out">${f1(s.med)}℃</td><td class="num">${f1(s.t)}</td></tr>`).join("") + `</tbody></table>` +
+    (su.length > 300 ? `<div class="small muted" style="padding:6px">앞 300개만 보임</div>` : "") : `<div class="empty">없음</div>`;
+  renderRank();
+  document.querySelectorAll("#opsSetup tr.pick").forEach(tr => tr.onclick = () => goTrip(+tr.dataset.trip));
+}
+function renderRank() {
+  if (!DS?.ops) return;
+  const k = $("#opsSort").value;
+  const rs = [...DS.trips].sort((a, b) => (b[k] ?? 0) - (a[k] ?? 0)).slice(0, 100);
+  $("#opsRank").innerHTML = `<table><thead><tr><th class="num">순위</th><th>운행</th><th class="num">운행 손실 ℃·분</th><th class="num">1안 긴 이탈</th><th class="num">현행 알림</th><th>표시</th></tr></thead><tbody>` +
+    rs.map((t, i) => `<tr class="pick" data-trip="${t.trip}"><td class="num">${i + 1}</td><td><b>${t.trip}</b><div class="small muted">${esc(t.layout)} · ${f1(t.dur_h)}시간</div></td>
+      <td class="num">${fint(t.loss)}</td><td class="num">${t.n_long}</td><td class="num">${t.n_rule}</td><td class="small">${flags(t)}</td></tr>`).join("") + `</tbody></table>`;
+  document.querySelectorAll("#opsRank tr.pick").forEach(tr => tr.onclick = () => goTrip(+tr.dataset.trip));
+}
+$("#opsSort").onchange = renderRank;
+
+// ---------- 실험 요약(가설별: 실데이터 양 곡선) ----------
+let EXPS = [], expChart = null;
+const pct = f => f === 0 ? "0% (사전 학습만)" : `${Math.round(f * 100)}%`;
+const fsign = v => v == null ? "—" : (v > 0 ? "+" : "") + (+v).toFixed(4);
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+// 마무리 학습 속도 고르기: 표 파일(…_검증_학습속도선택.csv)이 있으면 그 값, 없으면 같은 규칙(시드 평균이 높은 쪽, 같으면 작은 값)으로 임시 계산
+function chooseCells(E) {
+  const sel = {};
+  if (E.lr_select) {
+    const c = E.lr_select.columns, ia = c.indexOf("갈래"), iff = c.indexOf("실데이터비율"), il = c.indexOf("고른_lr");
+    if (ia >= 0 && iff >= 0 && il >= 0) E.lr_select.rows.forEach(r => { sel[`${r[ia]}|${(+r[iff]).toFixed(2)}`] = +r[il]; });
+  }
+  const groups = new Map();
+  E.cells.forEach(c => { const k = `${c.arm}|${c.frac.toFixed(2)}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); });
+  const out = [];
+  groups.forEach((cs, k) => {
+    let pick, official = false;
+    if (sel[k] != null) { pick = cs.find(c => c.lr != null && Math.abs(c.lr - sel[k]) < 1e-12); official = !!pick; }
+    if (!pick) pick = [...cs].sort((a, b) => {
+      const ma = Object.values(a.seeds).length ? mean(Object.values(a.seeds)) : -1, mb = Object.values(b.seeds).length ? mean(Object.values(b.seeds)) : -1;
+      return Math.round(mb * 1e6) - Math.round(ma * 1e6) || (a.lr ?? 0) - (b.lr ?? 0); })[0];
+    out.push({...pick, official, alts: cs.filter(c => c !== pick)});
+  });
+  return out.sort((a, b) => a.arm.localeCompare(b.arm) || a.frac - b.frac);
+}
+function renderExp(list) {
+  EXPS = list || [];
+  $("#expCard").style.display = EXPS.length ? "" : "none";
+  if (!EXPS.length) return;
+  const sel = $("#expSel"), cur = sel.value;
+  sel.innerHTML = EXPS.map(e => `<option value="${esc(e.hyp)}">${esc(e.hyp)} (${e.n}개)</option>`).join("");
+  sel.value = EXPS.some(e => e.hyp === cur) ? cur : EXPS[0].hyp;
+  showExp();
+}
+$("#expSel").onchange = () => { showExp(); selRun = null; loadRuns(); };
+$("#expOnly").onchange = () => { selRun = null; loadRuns(); };
+function showExp() {
+  const E = EXPS.find(e => e.hyp === $("#expSel").value); if (!E) return;
+  const so = E.sealed_open;
+  $("#expState").innerHTML = `<span class="badge b-done">끝남 ${E.done}</span> ` + (E.running ? `<span class="badge b-running">학습 중 ${E.running}</span> ` : "") +
+    (E.failed ? `<span class="badge b-failed">실패 ${E.failed}</span> ` : "") +
+    (so ? `<span class="badge ${so.post_hoc ? "b-failed" : "b-done"}" title="코드 해시 ${esc((so.code_sha256 || "").slice(0, 10))}">봉인 열림 ${esc(so.opened || "")}${so.post_hoc ? " · 사후(코드 바뀜)" : ""}</span>`
+        : `<span class="badge b-unknown">봉인 안 엶</span>`) + ` <span class="muted">마지막 갱신 ${esc((E.last || "").replace("T", " "))}</span>`;
+  const C = chooseCells(E);
+  const fr = [...new Set(C.map(c => c.frac))].sort((a, b) => a - b), arms = [...new Set(C.map(c => c.arm))];
+  const pal = ["--s1", "--s2"].map(css).concat(["#00b894", "#7c5cff", "#f2a600", "#ee7fac"]);
+  // 사전 학습만(비율 0) 칸은 '(b) 가상 사전' 같은 갈래 선의 시작점으로 잇는다: 이름 앞부분(b·c 기호)이 같으면 같은 선
+  const tag = a => (a.match(/^\(?([a-z])\)?/i) || [, a])[1];
+  const lines = [...new Set(arms.map(tag))].map((t, i) => {
+    const pts = C.filter(c => tag(c.arm) === t), name = (pts.find(c => c.frac > 0) || pts[0]).arm;
+    return {label: name, color: pal[i % pal.length], pts: fr.map(f => { const c = pts.find(x => x.frac === f); const v = c ? Object.values(c.seeds) : [];
+      return v.length ? {y: mean(v), lo: Math.min(...v), hi: Math.max(...v), n: v.length} : null; })};
+  });
+  if (expChart) expChart.destroy();
+  const errPlugin = {id: "err", afterDatasetsDraw(ch) { const {ctx} = ch;
+    ch.data.datasets.forEach((d, di) => { const m = ch.getDatasetMeta(di); if (m.hidden) return;
+      d._r.forEach((r, i) => { if (!r || r.lo === r.hi) return; const px = m.data[i].x, y0 = ch.scales.y.getPixelForValue(r.lo), y1 = ch.scales.y.getPixelForValue(r.hi);
+        ctx.save(); ctx.strokeStyle = d.borderColor; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px, y0); ctx.lineTo(px, y1);
+        ctx.moveTo(px - 4, y0); ctx.lineTo(px + 4, y0); ctx.moveTo(px - 4, y1); ctx.lineTo(px + 4, y1); ctx.stroke(); ctx.restore(); }); }); }};
+  expChart = new Chart($("#expChart"), {type: "line", plugins: [errPlugin],
+    data: {labels: fr.map(pct), datasets: lines.map(L => ({label: L.label, data: L.pts.map(p => p?.y ?? null), _r: L.pts, borderColor: L.color, backgroundColor: L.color,
+      borderWidth: 2, pointRadius: 4, spanGaps: true}))},
+    options: {animation: false, maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+      scales: {x: {title: {display: true, text: "마무리 학습에 쓴 실데이터 비율(학습 구간 운행 중)", color: css("--text2")}, grid: {color: css("--line")}, ticks: {color: css("--text2")}},
+               y: {title: {display: true, text: "검증 PR-AUC", color: css("--text2")}, grid: {color: css("--line")}, ticks: {color: css("--text2")}}},
+      plugins: {legend: {labels: {color: css("--text"), boxWidth: 14, boxHeight: 3}},
+        tooltip: {callbacks: {label: i => { const r = i.dataset._r[i.dataIndex]; return r ? `${i.dataset.label}: ${r.y.toFixed(4)} (시드 ${r.n}개, ${r.lo.toFixed(4)}~${r.hi.toFixed(4)})` : ""; }}}}}});
+  $("#expCells").innerHTML = `<table><thead><tr><th>갈래</th><th class="num">비율</th><th class="num">마무리 속도</th><th class="num">시드</th><th class="num">평균</th><th class="num">최소~최대</th></tr></thead><tbody>` +
+    C.map(c => { const v = Object.values(c.seeds), alt = c.alts.map(a => { const w = Object.values(a.seeds); return `${a.lr}: ${w.length ? mean(w).toFixed(4) : "—"} (${w.length})`; }).join(", ");
+      return `<tr><td>${esc(c.arm)}</td><td class="num">${pct(c.frac)}</td>
+        <td class="num" title="${esc(alt ? "다른 속도 " + alt : "")}">${c.lr ?? "—"}${c.lr != null ? (c.official ? "" : ` <span class="muted small">임시</span>`) : ""}</td>
+        <td class="num ${v.length < E.seeds_planned ? "t-out" : ""}">${v.length}/${E.seeds_planned}${c.running ? ` <span class="badge b-running">+${c.running}</span>` : ""}</td>
+        <td class="num">${v.length ? mean(v).toFixed(4) : "—"}</td><td class="num">${v.length ? `${Math.min(...v).toFixed(4)}~${Math.max(...v).toFixed(4)}` : "—"}</td></tr>`; }).join("") + `</tbody></table>` +
+    `<div class="small muted" style="margin-top:4px">'임시' = 학습속도선택 표가 아직 없어 지금까지 끝난 시드로 같은 규칙을 적용한 값. 속도 칸에 마우스를 올리면 다른 속도 점수.</div>`;
+  $("#expDiff").innerHTML = diffTable(E.val_summary, "차이와 95% 구간 — 검증 구간(참고)", "검증 운행 단위 부트스트랩. 사전 등록 통과 기준은 봉인 구간에서 10%·25%의 95% 하한 > 0");
+  $("#expSealed").innerHTML = E.sealed_summary ? diffTable(E.sealed_summary, "봉인 구간 결과 (한 번 연 값)", so?.post_hoc ? "주의: 모델을 만든 뒤 코드가 바뀌어 '사후'로 표시해야 합니다" : "사전 등록 판정에 쓰는 값")
+    : `<div class="small muted">봉인 구간 결과 없음 — 검증 실행이 다 끝나고 코드를 고정(해시 기록)한 뒤 한 번만 엽니다.</div>`;
+}
+function diffTable(T, title, note) {
+  if (!T) return `<div class="small muted">${esc(title)}: 표 파일이 아직 없습니다(실행이 다 끝나면 생깁니다).</div>`;
+  const c = T.columns, iF = c.indexOf("실데이터비율"), iCrit = c.indexOf("기준대상");
+  const diffs = c.filter(k => k.endsWith("_95하한")).map(k => k.slice(0, -6));
+  const name = d => d === "차이" ? "사전학습 − 실만" : d;
+  const rows = T.rows.filter(r => diffs.some(d => r[c.indexOf(d === "차이" ? "차이_평균" : d)] != null));
+  return `<b>${esc(title)}</b> <span class="small muted">${esc(note)}</span><table style="margin-top:6px"><thead><tr><th class="num">비율</th>` +
+    diffs.map(d => `<th class="num">${esc(name(d))}</th><th class="num">95% 구간</th>`).join("") + `<th></th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td class="num">${pct(+r[iF])}</td>` + diffs.map(d => { const m = r[c.indexOf(d === "차이" ? "차이_평균" : d)], lo = r[c.indexOf(d + "_95하한")], hi = r[c.indexOf(d + "_95상한")];
+      return `<td class="num"><b>${fsign(m)}</b></td><td class="num" style="color:${lo > 0 ? "var(--good)" : hi < 0 ? "var(--bad)" : "inherit"}">[${fsign(lo)}, ${fsign(hi)}]${lo > 0 ? " ✓" : ""}</td>`; }).join("") +
+      `<td>${iCrit >= 0 && r[iCrit] ? `<span class="badge" style="color:var(--accent)">기준 비율</span>` : ""}</td></tr>`).join("") + `</tbody></table>` +
+    `<div class="small muted" style="margin-top:4px">초록 ✓ = 95% 하한 > 0(사전 학습이 낫다), 빨강 = 상한 < 0(더 나쁘다)</div>`;
+}
+
 // ---------- 학습 결과 ----------
 let selRun = null, runCharts = [], pollTimer = null;
+const NOPLOT = /^(epoch|step|steps|steps_used|초|sec|seconds|n_trips|n_minutes)$/;     // 지표가 아닌 기록(곡선에 섞지 않음)
 async function loadRuns() {
   let runs;
   if (!STATIC && !SERVER) { $("#runlist").innerHTML = `<div class="empty">먼저 운행 관제 화면에서 데이터를 연결하세요</div>`; return; }
   if (STATIC?.gh) { try { await ghLoad(true); } catch (e) { /* 다음 차례에 다시 */ } $("#mode").textContent = `GitHub · 데이터 ${STATIC.built} · 학습 ${STATIC.runsBuilt}`; }
   try { runs = await api("runs"); } catch (e) { $("#runlist").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   fillOverlay(runs);
+  try { renderExp(await api("experiments")); } catch (e) { renderExp([]); }
+  const fx = $("#expSel").value;
+  if (fx && $("#expOnly")?.checked) runs = runs.filter(r => r.hyp === fx);
   if (!runs.length) { $("#runlist").innerHTML = `<div class="empty">아직 학습 기록이 없습니다</div>`; return; }
-  const keys = [...new Set(runs.flatMap(r => Object.keys(r.metrics || {}).filter(k => k !== "epoch" && typeof r.metrics[k] === "number")))].slice(0, 4);
-  $("#runlist").innerHTML = `<table><thead><tr><th>상태</th><th>실행</th><th class="num">에포크</th>${keys.map(k => `<th class="num">${esc(k)}</th>`).join("")}</tr></thead><tbody>` +
+  const expView = runs.length && runs.every(r => r.hyp);       // 실험 실행: 검증 PR-AUC 하나만(학습 중이면 지금까지 최고)
+  const keys = expView ? [] : [...new Set(runs.flatMap(r => Object.keys(r.metrics || {}).filter(k => !NOPLOT.test(k) && typeof r.metrics[k] === "number")))].slice(0, 4);
+  $("#runlist").innerHTML = `<table><thead><tr><th>상태</th><th>실행</th><th class="num">${expView ? "검사" : "에포크"}</th>${expView ? `<th class="num">검증 PR-AUC</th>` : ""}${keys.map(k => `<th class="num">${esc(k)}</th>`).join("")}</tr></thead><tbody>` +
     runs.map(r => `<tr class="pick ${r.id === selRun ? "sel" : ""}" data-id="${esc(r.id)}"><td><span class="badge b-${r.state}">${RUNSTATE[r.state] || r.state}</span></td>
-      <td><b>${esc(r.name)}</b><div class="small muted">${esc(r.model || "")} ${esc(r.started || "")}</div></td><td class="num">${r.epochs}</td>
-      ${keys.map(k => `<td class="num">${fnum(r.metrics?.[k])}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
+      <td><b>${esc(r.name)}</b>${r.sealed_eval ? ` <span class="badge b-failed" title="설정에 봉인 구간(실데이터 80~100%) 평가라고 적혀 있음 — 결정 기록 M: 마지막 한 번만 연다">봉인 구간 평가</span>` : ""}<div class="small muted">${r.hyp ? `${esc(r.arm || "")}${r.frac != null ? ` · ${pct(+r.frac)}` : ""} · 시드 ${r.seed ?? "—"}${r.lr != null ? ` · 속도 ${r.lr}` : ""}` : `${esc(r.model || "")} ${esc(r.started || "")}`}</div></td><td class="num">${r.epochs}</td>
+      ${expView ? `<td class="num">${fnum(r.score)}</td>` : ""}${keys.map(k => `<td class="num">${fnum(r.metrics?.[k])}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
   document.querySelectorAll("#runlist tr.pick").forEach(tr => tr.onclick = () => showRun(tr.dataset.id));
   if (!selRun) showRun(runs[0].id);
   clearTimeout(pollTimer);
@@ -481,13 +688,14 @@ async function showRun(id, quiet) {
   let R;
   try { R = await api("run", {id}); } catch (e) { $("#runDetail").innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
   const H = R.history || [];
-  const mkeys = [...new Set(H.flatMap(h => Object.keys(h)))].filter(k => k !== "epoch" && H.some(h => typeof h[k] === "number"));
+  const mkeys = [...new Set(H.flatMap(h => Object.keys(h)))].filter(k => !NOPLOT.test(k) && H.some(h => typeof h[k] === "number"));
   const lossK = mkeys.filter(k => /loss/i.test(k)), otherK = mkeys.filter(k => !/loss/i.test(k));
   const fin = R.final || (H.length ? H[H.length - 1] : {});
   $("#runDetail").innerHTML = `
     <div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">${esc(R.name)}</b>
       <span class="badge b-${R.state}">${RUNSTATE[R.state] || R.state}</span><span class="small muted">${esc(R.started || "")} → ${esc(R.updated || "")}</span></div>
       ${R.message ? `<div class="small" style="margin-top:6px">${esc(R.message)}</div>` : ""}
+      ${R.sealed_eval ? `<div class="small" style="margin-top:6px;color:var(--bad)">이 실행은 봉인 구간(실데이터 운행번호 80~100%)에서 평가했다고 적혀 있습니다. 결정 기록 M에 따라 모델 고르기에는 쓰지 마세요.</div>` : ""}
       <div class="kpis" style="margin-top:10px">${Object.entries(fin).filter(([k, v]) => typeof v === "number" && k !== "epoch").map(([k, v]) => `<div class="kpi"><div class="k">${esc(k)}</div><div class="v">${fnum(v)}</div></div>`).join("") || `<span class="muted">최종 지표 없음</span>`}</div></div>
     ${lossK.length ? `<div class="card"><b>손실</b> <span class="small muted">에포크별</span><div class="chartbox" style="height:260px"><canvas id="cLoss"></canvas></div></div>` : ""}
     ${otherK.length ? `<div class="card"><b>검증 지표</b> <span class="small muted">에포크별</span><div class="chartbox" style="height:260px"><canvas id="cMet"></canvas></div></div>` : ""}
