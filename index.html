@@ -560,7 +560,7 @@ function renderOps() {
   const kp = (n, v, tip = "") => `<div class="kpi" title="${esc(tip)}"><div class="k">${esc(n)}</div><div class="v">${v}</div></div>`;
   $("#opsKpis").innerHTML =
     `<div class="sec">알림 — 현행 규칙(같은 차량 20분 재알림 제한)</div>` +
-    kp("10시간당 알림", f1(o.rule_per10h), "운행 시간 합 기준. 회사 실데이터 재현값과 비교용") + kp("알림 합계", fint(o.rule_n)) +
+    kp("10시간당 알림", f1(o.rule_per10h), "운행 시간 합 기준. 같은 실데이터에서 제안 경보 체계와 비교하는 기준선") + kp("알림 합계", fint(o.rule_n)) +
     `<div class="sec">이탈 — 1안 정의(예냉 구간 제외)</div>` +
     kp("긴 이탈 · 냉장(30분 이상)", fint(o.long.chilled)) + kp("긴 이탈 · 냉동(60분 이상)", fint(o.long.frozen)) + kp("짧은 이탈", fint(o.short.chilled + o.short.frozen)) +
     `<div class="sec">손실 — 공기 ℃·분(팀 손실 정의)</div>` +
