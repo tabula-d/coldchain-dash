@@ -57,7 +57,7 @@ svg.sp{display:block}
 <body>
 <main>
   <h1>관제 보조 순위</h1>
-  <p class="sub">경보는 지금 기준 그대로 울려요. 여러 건이 한꺼번에 와 있을 때 <b>어느 것부터 볼지</b> 순서를 매기고, 원인별 할 일을 붙여요. 검증 구간 실데이터 재생이에요.</p>
+  <p class="sub">경보는 지금 기준 그대로 울립니다. 여러 건이 한꺼번에 와 있을 때 <b>어느 것부터 볼지</b> 순서를 매기고, 원인별 할 일을 붙입니다. 검증 구간 실데이터 재생입니다.</p>
 
   <section class="card">
     <div class="tiles" id="tiles"></div>
@@ -90,11 +90,12 @@ svg.sp{display:block}
       <summary>어떻게 계산했나</summary>
       <ul>
         <li>경보 시점: 검증 구간(실데이터, 봉인 구간 아님)에서 범위를 벗어나고 이탈이 시작된 지 5분 안인 시점 <span id="dn"></span>.</li>
-        <li>30분 예측: GRU-B(최근 30분 1분 기록 + 운행 값, 팀원 변수인 두 칸 변화·냉각 반응 포함). 다음 30분 범위 밖 정도 합(℃·분)을 예측해요. 검증 구간 평균 오차는 단순 예측(지금 이탈 × 30분)보다 2.1 작아요(95% 1.4~2.7).</li>
+        <li>30분 예측: GRU-B(최근 30분 1분 기록 + 운행 값, 팀원 변수인 두 칸 변화·냉각 반응 포함). 다음 30분 범위 밖 정도 합(℃·분)을 예측합니다. 검증 구간 평균 오차는 단순 예측(지금 이탈 × 30분)보다 <span id="c30">—</span>.</li>
         <li>큰 이탈 예상: 예측이 학습 구간 90% 분위(<span id="bigv"></span> ℃·분) 이상.</li>
-        <li>두 칸 함께 상승: 다른 칸이 최근 5분에 2℃ 이상 오름(학습 구간에서 고른 값). 냉동 칸이 상한 위로 오를 때만 긴 이탈과 관련 있었어요. 냉장 칸은 관련 없음. 원인(냉동기·시동 정지인지)은 실데이터에 냉동기 상태가 없어 확인하지 못했어요. 그래서 '확인 권장'만 써요.</li>
-        <li>위 비교: 경보 <span id="bs"></span>건이 한꺼번에 와 있는 묶음(같은 운행은 한 번만)을 <span id="nb"></span>번 뽑아, 실제로 가장 심해진 3건을 각 방식의 상위 3건이 몇 건 잡는지 평균 낸 값이에요.</li>
-        <li>운행 번호는 화면용으로 다시 매긴 번호예요(차량 번호 아님).</li>
+        <li>두 칸 함께 상승: 다른 칸이 최근 5분에 2℃ 이상 오름(학습 구간에서 고른 값). 냉동 칸이 범위 밖(대부분 상한 위)으로 나갈 때만 긴 이탈과 관련 있었습니다. 냉장 칸은 차이를 확인하지 못했습니다<span id="e1c"></span>. 원인(냉동기·시동 정지인지)은 실데이터에 냉동기 상태가 없어 확인하지 못했습니다. 그래서 '확인 권장'만 씁니다.</li>
+        <li>위 비교: 경보 <span id="bs"></span>건이 한꺼번에 와 있는 묶음(같은 운행은 한 번만)을 <span id="nb"></span>번 뽑아, 실제로 가장 심해진 3건을 각 방식의 상위 3건이 몇 건 잡는지 평균 낸 값입니다.</li>
+        <li>위 포착 비율과 차이 구간은 모델·문턱을 고른 검증 구간 안의 값이라 낙관적일 수 있습니다(평가 구간 판정에는 순위 카드가 없음).</li>
+        <li>운행 번호는 화면용으로 다시 매긴 번호입니다(차량 번호 아님).</li>
       </ul>
     </details>
   </section>
@@ -104,10 +105,10 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pct = x => Math.round(x * 100) + "%";
 const CAUSE = {
-  frozen_both:   {tag: "두 칸 함께 상승", cls: "b-both", act: "<b>냉동기 작동·시동 상태 먼저 확인</b> 권장. 냉동 칸에서 긴 이탈이 약 2배(4.8% → 10.3%)였어요."},
+  frozen_both:   {tag: "두 칸 함께 상승", cls: "b-both", act: "<b>냉동기 작동·시동 상태 먼저 확인</b> 권장."},
   frozen_single: {tag: "이 칸만 상승", cls: "b-plain", act: "이 칸 문 닫힘·설정 온도 확인."},
   frozen_nopeer: {tag: "다른 칸 기록 없음", cls: "b-plain", act: "기본 할 일(문 닫힘·설정 온도 확인)."},
-  chilled:       {tag: "냉장 칸", cls: "b-plain", act: "기본 할 일(문 닫힘·설정 온도 확인). 냉장 칸은 두 칸 패턴과 관련 없음."},
+  chilled:       {tag: "냉장 칸", cls: "b-plain", act: "기본 할 일(문 닫힘·설정 온도 확인). 냉장 칸은 두 칸 패턴과의 관련을 확인하지 못함."},
   too_cold:      {tag: "하한 아래", cls: "b-plain", act: "설정 온도 확인. 냉장 칸이면 엽채 동결 주의."},
 };
 let D, size = 12, cur = [], seed = 1;
@@ -130,9 +131,9 @@ function draw() {
     return `<tr class="${i < 3 ? "top" : ""}">
       <td><span class="rk">${i + 1}</span></td>
       <td>#${r.trip}</td><td>${r.kind}</td>
-      <td class="num">${r.T.toFixed(1)}℃<br><span class="note" style="margin:0">${over > 0 ? "+" : ""}${over.toFixed(1)}℃</span></td>
+      <td class="num">${r.T < 0 ? "−" : ""}${Math.abs(r.T).toFixed(1)}℃<br><span class="note" style="margin:0">${over > 0 ? "+" : over < 0 ? "−" : ""}${Math.abs(over).toFixed(1)}℃</span></td>
       <td class="num">${r.dur}분</td>
-      <td class="hide-m">${spark(r.seq, true)}</td>
+      <td class="hide-m">${spark(r.seq, r.seq.some(x => x != null && x > 0))}</td>
       <td class="num"><b>${r.pred.toFixed(0)}</b> ℃·분${r.pred >= D.big ? `<br><span class="badge b-big">큰 이탈 예상</span>` : ""}</td>
       <td class="act"><span class="badge ${c.cls}">${c.tag}</span> ${c.act}</td>
       <td class="num ans">${r.y.toFixed(0)} ℃·분</td>
@@ -146,7 +147,7 @@ function draw() {
 function bundle() {
   const by = {}; D.rows.forEach(r => (by[r.trip] ||= []).push(r));
   const trips = Object.keys(by); const pick = [];
-  while (pick.length < size) { const t = trips[Math.floor(rnd() * trips.length)]; if (!pick.some(p => p.trip == t)) pick.push(by[t][Math.floor(rnd() * by[t].length)]); }
+  while (pick.length < Math.min(size, trips.length)) { /* 감사 6-D37: 운행이 묶음 크기보다 적어도 끝나게 */ const t = trips[Math.floor(rnd() * trips.length)]; if (!pick.some(p => p.trip == t)) pick.push(by[t][Math.floor(rnd() * by[t].length)]); }
   cur = pick; draw();
 }
 
@@ -158,21 +159,26 @@ async function loadRank() {
   if (local) { const r = await fetch("/api/rank"); if (r.ok) return r.json(); }
   try { if (parent !== window && parent.DASH_DATA?.rank) return parent.DASH_DATA.rank; } catch (e) {}
   const repo = new URLSearchParams(location.search).get("repo") || ls("dash.repo"), token = ls("dash.token");
-  if (!repo || !token) throw new Error("대시보드에서 저장소와 토큰을 먼저 넣어 주세요(실데이터라 비공개 저장소에만 있어요)");
+  if (!repo || !token) throw new Error("대시보드에서 저장소와 토큰을 먼저 넣어 주세요(실데이터라 비공개 저장소에만 있습니다)");
   const r = await fetch(`https://api.github.com/repos/${repo}/contents/rank.json?ref=dash-data`, {headers: {Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json"}, cache: "no-store"});
-  if (!r.ok) throw new Error(r.status === 404 ? "저장소에 rank.json이 아직 없어요(build.py로 다시 올리면 생겨요)" : `GitHub 응답 ${r.status}`);
+  if (!r.ok) throw new Error(r.status === 404 ? "저장소에 rank.json이 아직 없어요(build.py로 다시 올리면 생깁니다)" : `GitHub 응답 ${r.status}`);
   return r.json();
 }
 loadRank().then(d => {
   D = d; const S = d.summary, ci = S["차이_GRU-B−지금이탈_95"];
   const T = [["GRU-B 예측 순", "main"], ["지금 이탈 크기 순", ""], ["들어온 순(무작위)", ""]];
-  $("#tiles").innerHTML = T.map(([k, c]) => `<div class="tile ${c}"><div class="lab">${esc(k)} · 실제 상위 3건 포착</div><div class="val">${pct(S[k]["상위3_포착"])}<small>큰 이탈 ${pct(S[k]["큰이탈_포착"])}</small></div></div>`).join("");
-  $("#tnote").textContent = `경보 ${d.bundle}건이 동시에 와 있을 때, 실제로 가장 심해진 3건을 위 3줄에서 몇 건 잡는지예요. GRU-B가 지금 이탈 크기 순보다 ${Math.round((S["GRU-B 예측 순"]["상위3_포착"] - S["지금 이탈 크기 순"]["상위3_포착"]) * 100)}%p 높아요(운행 단위 95% ${Math.round(ci[0] * 100)}~${Math.round(ci[1] * 100)}%p).`;
+  $("#tiles").innerHTML = T.map(([k, c]) => `<div class="tile ${c}"><div class="lab">${esc(k)} · 실제 상위 3건 포착(경보 ${d.bundle}건 묶음 기준)</div><div class="val">${pct(S[k]["상위3_포착"])}<small title="예측이 학습 구간 90% 분위 이상인 '큰 이탈 예상'이 실제 큰 이탈을 잡은 비율">큰 이탈 ${pct(S[k]["큰이탈_포착"])}</small></div></div>`).join("");
+  $("#tnote").textContent = (() => { const df = Math.round(S["GRU-B 예측 순"]["상위3_포착"] * 100) - Math.round(S["지금 이탈 크기 순"]["상위3_포착"] * 100);
+    return `경보 ${d.bundle}건이 동시에 와 있을 때(위 '지금 와 있는 경보'에서 건수를 바꿔도 이 칸은 ${d.bundle}건 기준), 실제로 가장 심해진 3건을 위 3줄에서 몇 건 잡는지입니다. GRU-B가 지금 이탈 크기 순보다 ${Math.abs(df)}%p ${df >= 0 ? "높습니다" : "낮습니다"}(운행 단위 95% ${Math.round(ci[0] * 100)}~${Math.round(ci[1] * 100)}%p).`; })();
+  const sgp = v => (v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(1);              // 검증 7: '−' 표기
+  if (d.e1?.chilled_ci) { const t = `(두 칸 동시 − 이 칸만 ${sgp(d.e1.chilled_diff)}%p, 95% ${sgp(d.e1.chilled_ci[0])}~${sgp(d.e1.chilled_ci[1])}%p)`; $("#e1c").textContent = t; CAUSE.chilled.act += ` ${t}`; }
+  if (d.e1) CAUSE.frozen_both.act += ` 냉동 칸에서 긴 이탈이 이 칸만 ${sgp(d.e1.frozen_single)}% → 두 칸 동시 ${sgp(d.e1.frozen_both)}%(차이 95% ${sgp(d.e1.ci[0])}~${sgp(d.e1.ci[1])}%p)였습니다.`;
   const nm = {frozen_both: "냉동 · 두 칸 함께 상승", frozen_single: "냉동 · 이 칸만", frozen_nopeer: "냉동 · 다른 칸 없음", chilled: "냉장", too_cold: "하한 아래"};
   $("#legend").innerHTML = ["frozen_both", "frozen_single", "chilled", "too_cold", "frozen_nopeer"].map(k => {
     const c = d.by_cause.find(x => x.cause === k); if (!c) return "";
     return `<div><span class="badge ${CAUSE[k].cls}">${nm[k]}</span><div class="n">경보 ${c.n}건 · 실제 30분 평균 ${c["실제_평균"].toFixed(0)} ℃·분 · 큰 이탈 ${pct(c["큰이탈_비율"])}</div><div>${CAUSE[k].act}</div></div>`;
   }).join("");
+  if (d.cum30) $("#c30").textContent = `${Math.abs(d.cum30.MAE_감소).toFixed(1)} ℃·분 ${d.cum30.MAE_감소 >= 0 ? "작습니다" : "큽니다"}(95% ${d.cum30.ci[0].toFixed(1)}~${d.cum30.ci[1].toFixed(1)})`;
   $("#dn").textContent = `(${d.n.toLocaleString()}건)`; $("#bigv").textContent = d.big; $("#bs").textContent = d.bundle; $("#nb").textContent = d.n_bundles.toLocaleString();
   $("#sizes").innerHTML = [8, 12, 20].map(n => `<button data-n="${n}" class="${n === size ? "on" : ""}">${n}건</button>`).join("");
   $("#sizes").onclick = e => { const n = +e.target.dataset.n; if (!n) return; size = n; [...$("#sizes").children].forEach(b => b.classList.toggle("on", +b.dataset.n === n)); bundle(); };
