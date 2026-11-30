@@ -208,6 +208,21 @@ tr.pa{background:var(--accent-soft)} tr.pb{background:var(--new-soft)}
 <main>
 <header>
   <div class="brand"><img id="brandLogo" alt="" hidden><b id="appName">온도 관제</b><span class="tag" data-brand="tag">관제·배차 화면 시안</span></div>
+<script>
+/* 한 번 받은 로고·제품 이름은 이 브라우저에 저장해 두고 첫 화면부터 쓴다. 토큰이 없으면(로컬 서버 제외) 쓰지 않는다 */
+function applyBrand(c) {
+  if (!c || !c.B) return;
+  document.querySelectorAll("[data-brand]").forEach(el => { const v = c.B[el.dataset.brand]; if (v) el.textContent = v; });
+  const L = document.getElementById("brandLogo"), M = document.getElementById("brandMark"), N = document.getElementById("appName");
+  if (c.logo && L) { L.src = c.logo; L.alt = c.B.org || ""; L.hidden = false; if (N) N.hidden = true; }
+  if (c.mark && M) M.innerHTML = '<img src="' + c.mark + '" alt="">';
+  if (c.B.tag) document.title = c.B.tag;
+}
+try {
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if (local || localStorage.getItem("dash.token")) applyBrand(JSON.parse(localStorage.getItem("dash.brand") || "null"));
+} catch (e) {}
+</script>
   <span style="flex:1"></span>
   <label class="small muted">데이터 <select id="ds"></select></label>
   <span id="dsinfo" class="small muted"></span>
@@ -641,6 +656,8 @@ async function ghFetch(name) {
 }
 const ghGet = async name => (await ghFetch(name)).json();
 const ghBlob = async name => URL.createObjectURL(await (await ghFetch(name)).blob());
+const toDataURL = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(blob); });
+const urlData = async u => toDataURL(await (await fetch(u)).blob());
 async function ghLoad(runsOnly) {
   const R = await ghGet("runs.json");
   if (!runsOnly || !STATIC) STATIC = Object.assign(await ghGet("datasets.json"), {gh: true});
@@ -652,15 +669,14 @@ async function loadBrand() {
   if (BRAND_DONE) return;
   let B = null, logo = null, mark = null;
   try {
-    if (SERVER) { const r = await fetch("/brand/brand.json"); if (!r.ok) return; B = await r.json(); logo = "/brand/logo.png"; mark = "/brand/mark.png"; }
-    else if (STATIC?.gh) { B = await ghGet("brand.json"); logo = await ghBlob("brand_logo.png"); mark = await ghBlob("brand_mark.png"); }
+    if (SERVER) { const r = await fetch("/brand/brand.json"); if (!r.ok) return; B = await r.json(); logo = await urlData("/brand/logo.png"); mark = await urlData("/brand/mark.png"); }
+    else if (GH.repo && GH.token) { B = await ghGet("brand.json"); logo = await toDataURL(await (await ghFetch("brand_logo.png")).blob()); mark = await toDataURL(await (await ghFetch("brand_mark.png")).blob()); }
     else return;
   } catch (e) { return; }
   BRAND_DONE = true;
-  $$("[data-brand]").forEach(el => { const v = B[el.dataset.brand]; if (v) el.textContent = v; });
-  if (logo) { $("#brandLogo").src = logo; $("#brandLogo").alt = B.org || ""; $("#brandLogo").hidden = false; $("#appName").hidden = true; }
-  if (mark) $("#brandMark").innerHTML = `<img src="${mark}" alt="">`;
-  if (B.tag) document.title = B.tag;
+  const c = {B, logo, mark};
+  applyBrand(c);
+  store.set("dash.brand", JSON.stringify(c));
 }
 function ghForm(msg) {
   return `<div class="empty" style="text-align:left;max-width:440px;margin:0 auto"><b>팀 데이터 연결</b>
@@ -697,13 +713,13 @@ document.addEventListener("drop", e => { e.preventDefault(); const f = e.dataTra
 let DS = null, filt = null, groupBy = "risk", selTrip = null, CMP = "";
 let tripChart = null, laneChart = null, cumChart = null, scoreChart = null, repChart = null, PREDS = {}, CUR = null, CARDS = [];
 async function loadDatasets() {
+  loadBrand();
   if (!STATIC && !SERVER) {
     $("#mode").textContent = "";
     if (GH.repo && GH.token) {
-      try { await ghLoad(false); } catch (e) { showGhForm(e.message); return; }
+      try { await ghLoad(false); } catch (e) { if (/토큰/.test(e.message)) store.set("dash.brand", null); showGhForm(e.message); return; }
     } else { showGhForm(); return; }
   }
-  loadBrand();
   loadExtra();
   const list = await api("datasets");
   $("#ds").innerHTML = list.map(d => `<option value="${esc(d.id)}" ${d.has_trips ? "" : "disabled"}>${esc(d.name)}${d.has_trips ? "" : " (csv 없음)"}</option>`).join("");
