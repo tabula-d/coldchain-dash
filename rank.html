@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>관제 보조 순위</title>
+<style>
+:root{
+  --bg:#f3f5f8; --surface:#fff; --line:#e3e7ee; --text:#1d2330; --text2:#6b7385;
+  --accent:#2f6fe4; --accent-soft:#e8f0fd; --warn:#d97706; --warn-soft:#fef3e2; --bad:#dc2626; --bad-soft:#fdecec; --ok:#16a34a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:16px}
+h1{font-size:19px;margin:0 0 4px}
+.sub{color:var(--text2);margin:0 0 14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tile.main{border-color:var(--accent);background:var(--accent-soft)}
+.tile .lab{font-size:12px;color:var(--text2)}
+.tile .val{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .val small{font-size:13px;font-weight:500;color:var(--text2);margin-left:6px}
+.note{font-size:12.5px;color:var(--text2);margin-top:8px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+button.btn,select{font:inherit;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 12px;cursor:pointer}
+button.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:5px 12px;font-size:13px;color:var(--text2)}
+.seg button.on{background:var(--accent);color:#fff}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-weight:600;color:var(--text2);text-align:left;padding:6px 8px;white-space:nowrap;font-size:12px}
+td{padding:7px 8px;border-top:1px solid var(--line);vertical-align:middle}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rk{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;font-weight:700;background:var(--line)}
+tr.top .rk{background:var(--accent);color:#fff}
+.badge{display:inline-block;font-size:11.5px;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.b-big{background:var(--bad-soft);color:var(--bad);font-weight:600}
+.b-both{background:var(--warn-soft);color:var(--warn);font-weight:600}
+.b-plain{background:var(--accent-soft);color:var(--accent)}
+.act{font-size:12.5px;line-height:1.45}
+.act b{font-weight:600}
+.ans{display:none}
+.show .ans{display:table-cell}
+.hit{color:var(--ok);font-weight:700}
+.miss{color:var(--text2)}
+details summary{cursor:pointer;color:var(--accent);font-size:13px}
+details p,details li{font-size:12.5px;color:var(--text2)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:8px}
+.legend div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px}
+.legend .n{color:var(--text2);font-variant-numeric:tabular-nums}
+svg.sp{display:block}
+@media (max-width:720px){.tiles{grid-template-columns:1fr}.hide-m{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>관제 보조 순위</h1>
+  <p class="sub">경보는 지금 기준 그대로 울려요. 여러 건이 한꺼번에 와 있을 때 <b>어느 것부터 볼지</b> 순서를 매기고, 원인별 할 일을 붙여요. 검증 구간 실데이터 재생이에요.</p>
+
+  <section class="card">
+    <div class="tiles" id="tiles"></div>
+    <div class="note" id="tnote"></div>
+  </section>
+
+  <section class="card" id="qcard">
+    <div class="bar">
+      <b style="margin-right:4px">지금 와 있는 경보</b>
+      <span class="seg" id="sizes"></span>
+      <button class="btn" id="again">다른 묶음</button>
+      <button class="btn" id="reveal">답 보기</button>
+      <span class="note" id="qnote" style="margin:0"></span>
+    </div>
+    <div class="wrap">
+      <table>
+        <thead><tr>
+          <th>순위</th><th>운행</th><th>칸</th><th class="num">지금</th><th class="num">이탈</th><th class="hide-m">최근 30분(상한 대비)</th>
+          <th class="num">30분 예측</th><th>원인 · 할 일</th><th class="num ans">실제 30분</th><th class="ans">실제 순위</th>
+        </tr></thead>
+        <tbody id="q"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <b>원인 표시 기준</b>
+    <div class="legend" id="legend"></div>
+    <details style="margin-top:10px">
+      <summary>어떻게 계산했나</summary>
+      <ul>
+        <li>경보 시점: 검증 구간(실데이터, 봉인 구간 아님)에서 범위를 벗어나고 이탈이 시작된 지 5분 안인 시점 <span id="dn"></span>.</li>
+        <li>30분 예측: GRU-B(최근 30분 1분 기록 + 운행 값, 팀원 변수인 두 칸 변화·냉각 반응 포함). 다음 30분 범위 밖 정도 합(℃·분)을 예측해요. 검증 구간 평균 오차는 단순 예측(지금 이탈 × 30분)보다 2.1 작아요(95% 1.4~2.7).</li>
+        <li>큰 이탈 예상: 예측이 학습 구간 90% 분위(<span id="bigv"></span> ℃·분) 이상.</li>
+        <li>두 칸 함께 상승: 다른 칸이 최근 5분에 2℃ 이상 오름(학습 구간에서 고른 값). 냉동 칸이 상한 위로 오를 때만 긴 이탈과 관련 있었어요. 냉장 칸은 관련 없음. 원인(냉동기·시동 정지인지)은 실데이터에 냉동기 상태가 없어 확인하지 못했어요. 그래서 '확인 권장'만 써요.</li>
+        <li>위 비교: 경보 <span id="bs"></span>건이 한꺼번에 와 있는 묶음(같은 운행은 한 번만)을 <span id="nb"></span>번 뽑아, 실제로 가장 심해진 3건을 각 방식의 상위 3건이 몇 건 잡는지 평균 낸 값이에요.</li>
+        <li>운행 번호는 화면용으로 다시 매긴 번호예요(차량 번호 아님).</li>
+      </ul>
+    </details>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct = x => Math.round(x * 100) + "%";
+const CAUSE = {
+  frozen_both:   {tag: "두 칸 함께 상승", cls: "b-both", act: "<b>냉동기 작동·시동 상태 먼저 확인</b> 권장. 냉동 칸에서 긴 이탈이 약 2배(4.8% → 10.3%)였어요."},
+  frozen_single: {tag: "이 칸만 상승", cls: "b-plain", act: "이 칸 문 닫힘·설정 온도 확인."},
+  frozen_nopeer: {tag: "다른 칸 기록 없음", cls: "b-plain", act: "기본 할 일(문 닫힘·설정 온도 확인)."},
+  chilled:       {tag: "냉장 칸", cls: "b-plain", act: "기본 할 일(문 닫힘·설정 온도 확인). 냉장 칸은 두 칸 패턴과 관련 없음."},
+  too_cold:      {tag: "하한 아래", cls: "b-plain", act: "설정 온도 확인. 냉장 칸이면 엽채 동결 주의."},
+};
+let D, size = 12, cur = [], seed = 1;
+function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+
+function spark(seq, ex) {
+  const w = 120, h = 30, v = seq.map(x => x == null ? null : x);
+  const ok = v.filter(x => x != null); if (!ok.length) return "";
+  const lo = Math.min(-1, ...ok), hi = Math.max(1, ...ok), y = x => h - 2 - (x - lo) / (hi - lo) * (h - 4);
+  let d = "", pen = false;
+  v.forEach((x, i) => { if (x == null) { pen = false; return; } d += (pen ? "L" : "M") + (i * w / (v.length - 1)).toFixed(1) + " " + y(x).toFixed(1); pen = true; });
+  return `<svg class="sp" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-label="최근 30분 상한 대비 온도"><line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" stroke="#e3a1a1" stroke-dasharray="3 3"/><path d="${d}" fill="none" stroke="${ex ? "#dc2626" : "#2f6fe4"}" stroke-width="1.6"/></svg>`;
+}
+
+function draw() {
+  const B = cur.slice().sort((a, b) => b.pred - a.pred);
+  const ytop = B.slice().sort((a, b) => b.y - a.y).map(r => r.id);
+  $("#q").innerHTML = B.map((r, i) => {
+    const c = CAUSE[r.cause], rk = ytop.indexOf(r.id) + 1, over = r.cause === "too_cold" ? r.T - r.lo : r.T - r.hi;
+    return `<tr class="${i < 3 ? "top" : ""}">
+      <td><span class="rk">${i + 1}</span></td>
+      <td>#${r.trip}</td><td>${r.kind}</td>
+      <td class="num">${r.T.toFixed(1)}℃<br><span class="note" style="margin:0">${over > 0 ? "+" : ""}${over.toFixed(1)}℃</span></td>
+      <td class="num">${r.dur}분</td>
+      <td class="hide-m">${spark(r.seq, true)}</td>
+      <td class="num"><b>${r.pred.toFixed(0)}</b> ℃·분${r.pred >= D.big ? `<br><span class="badge b-big">큰 이탈 예상</span>` : ""}</td>
+      <td class="act"><span class="badge ${c.cls}">${c.tag}</span> ${c.act}</td>
+      <td class="num ans">${r.y.toFixed(0)} ℃·분</td>
+      <td class="ans ${rk <= 3 ? "hit" : "miss"}">${rk}위${rk <= 3 && i < 3 ? " ✓" : ""}</td>
+    </tr>`;
+  }).join("");
+  const top3 = new Set(ytop.slice(0, 3)), got = B.slice(0, 3).filter(r => top3.has(r.id)).length;
+  $("#qnote").textContent = $("#qcard").classList.contains("show") ? `이 묶음: 실제 상위 3건 중 ${got}건을 위 3줄에서 잡음` : "";
+}
+
+function bundle() {
+  const by = {}; D.rows.forEach(r => (by[r.trip] ||= []).push(r));
+  const trips = Object.keys(by); const pick = [];
+  while (pick.length < size) { const t = trips[Math.floor(rnd() * trips.length)]; if (!pick.some(p => p.trip == t)) pick.push(by[t][Math.floor(rnd() * by[t].length)]); }
+  cur = pick; draw();
+}
+
+/* 자료 위치: 로컬 서버(/api/rank) → 묶음 파일(부모 창 DASH_DATA.rank) → 비공개 저장소 dash-data 브랜치(rank.json, 대시보드와 같은 토큰).
+   토큰은 이 브라우저 localStorage(대시보드가 저장한 것)에만 있고 api.github.com 말고는 보내지 않는다. */
+const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+async function loadRank() {
+  const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.port !== "";
+  if (local) { const r = await fetch("/api/rank"); if (r.ok) return r.json(); }
+  try { if (parent !== window && parent.DASH_DATA?.rank) return parent.DASH_DATA.rank; } catch (e) {}
+  const repo = new URLSearchParams(location.search).get("repo") || ls("dash.repo"), token = ls("dash.token");
+  if (!repo || !token) throw new Error("대시보드에서 저장소와 토큰을 먼저 넣어 주세요(실데이터라 비공개 저장소에만 있어요)");
+  const r = await fetch(`https://api.github.com/repos/${repo}/contents/rank.json?ref=dash-data`, {headers: {Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json"}, cache: "no-store"});
+  if (!r.ok) throw new Error(r.status === 404 ? "저장소에 rank.json이 아직 없어요(build.py로 다시 올리면 생겨요)" : `GitHub 응답 ${r.status}`);
+  return r.json();
+}
+loadRank().then(d => {
+  D = d; const S = d.summary, ci = S["차이_GRU-B−지금이탈_95"];
+  const T = [["GRU-B 예측 순", "main"], ["지금 이탈 크기 순", ""], ["들어온 순(무작위)", ""]];
+  $("#tiles").innerHTML = T.map(([k, c]) => `<div class="tile ${c}"><div class="lab">${esc(k)} · 실제 상위 3건 포착</div><div class="val">${pct(S[k]["상위3_포착"])}<small>큰 이탈 ${pct(S[k]["큰이탈_포착"])}</small></div></div>`).join("");
+  $("#tnote").textContent = `경보 ${d.bundle}건이 동시에 와 있을 때, 실제로 가장 심해진 3건을 위 3줄에서 몇 건 잡는지예요. GRU-B가 지금 이탈 크기 순보다 ${Math.round((S["GRU-B 예측 순"]["상위3_포착"] - S["지금 이탈 크기 순"]["상위3_포착"]) * 100)}%p 높아요(운행 단위 95% ${Math.round(ci[0] * 100)}~${Math.round(ci[1] * 100)}%p).`;
+  const nm = {frozen_both: "냉동 · 두 칸 함께 상승", frozen_single: "냉동 · 이 칸만", frozen_nopeer: "냉동 · 다른 칸 없음", chilled: "냉장", too_cold: "하한 아래"};
+  $("#legend").innerHTML = ["frozen_both", "frozen_single", "chilled", "too_cold", "frozen_nopeer"].map(k => {
+    const c = d.by_cause.find(x => x.cause === k); if (!c) return "";
+    return `<div><span class="badge ${CAUSE[k].cls}">${nm[k]}</span><div class="n">경보 ${c.n}건 · 실제 30분 평균 ${c["실제_평균"].toFixed(0)} ℃·분 · 큰 이탈 ${pct(c["큰이탈_비율"])}</div><div>${CAUSE[k].act}</div></div>`;
+  }).join("");
+  $("#dn").textContent = `(${d.n.toLocaleString()}건)`; $("#bigv").textContent = d.big; $("#bs").textContent = d.bundle; $("#nb").textContent = d.n_bundles.toLocaleString();
+  $("#sizes").innerHTML = [8, 12, 20].map(n => `<button data-n="${n}" class="${n === size ? "on" : ""}">${n}건</button>`).join("");
+  $("#sizes").onclick = e => { const n = +e.target.dataset.n; if (!n) return; size = n; [...$("#sizes").children].forEach(b => b.classList.toggle("on", +b.dataset.n === n)); bundle(); };
+  $("#again").onclick = bundle;
+  $("#reveal").onclick = () => { const s = $("#qcard").classList.toggle("show"); $("#reveal").classList.toggle("on", s); $("#reveal").textContent = s ? "답 숨기기" : "답 보기"; draw(); };
+  bundle();
+}).catch(e => { $("#q").innerHTML = `<tr><td colspan="10">자료를 못 불러왔어요: ${esc(e.message || e)}</td></tr>`; });
+</script>
+</body>
+</html>
