@@ -92,7 +92,7 @@ svg.sp{display:block}
         <li>경보 시점: 검증 구간(실데이터, 봉인 구간 아님)에서 범위를 벗어나고 이탈이 시작된 지 5분 안인 시점 <span id="dn"></span>.</li>
         <li>30분 예측: GRU-B(최근 30분 1분 기록 + 운행 값, 팀원 변수인 두 칸 변화·냉각 반응 포함). 다음 30분 범위 밖 정도 합(℃·분)을 예측합니다. 검증 구간 평균 오차는 단순 예측(지금 이탈 × 30분)보다 <span id="c30">—</span>.</li>
         <li>큰 이탈 예상: 예측이 학습 구간 90% 분위(<span id="bigv"></span> ℃·분) 이상.</li>
-        <li>두 칸 함께 상승: 다른 칸이 최근 5분에 2℃ 이상 오름(학습 구간에서 고른 값). 냉동 칸이 범위 밖(대부분 상한 위)으로 나갈 때만 긴 이탈과 관련 있었습니다. 냉장 칸은 차이를 확인하지 못했습니다<span id="e1c"></span>. 원인(냉동기·시동 정지인지)은 실데이터에 냉동기 상태가 없어 확인하지 못했습니다. 그래서 '확인 권장'만 씁니다.</li>
+        <li>두 칸 함께 상승: 다른 칸이 최근 5분에 2℃ 이상 오름(학습 구간에서 고른 값). 냉동 칸이 범위 밖(대부분 상한 위)으로 나갈 때만 긴 이탈과 관련 있었습니다. 냉장 칸은 차이를 확인하지 못했습니다<span id="e1c"></span>. 이 칸 종류별 결과는 결과를 본 뒤 나눈 탐색 값이고(다중 비교 보정 없음), 그 분석은 이탈 시작 직전 5분 변화로 재서 이 카드의 '경보 시점 최근 5분'과 정의가 조금 다릅니다. 원인(냉동기·시동 정지인지)은 실데이터에 냉동기 상태가 없어 확인하지 못했습니다. 그래서 '확인 권장'만 씁니다.</li>
         <li>위 비교: 경보 <span id="bs"></span>건이 한꺼번에 와 있는 묶음(같은 운행은 한 번만)을 <span id="nb"></span>번 뽑아, 실제로 가장 심해진 3건을 각 방식의 상위 3건이 몇 건 잡는지 평균 낸 값입니다.</li>
         <li>위 포착 비율과 차이 구간은 모델·문턱을 고른 검증 구간 안의 값이라 낙관적일 수 있습니다(평가 구간 판정에는 순위 카드가 없음).</li>
         <li>운행 번호는 화면용으로 다시 매긴 번호입니다(차량 번호 아님).</li>
@@ -172,7 +172,7 @@ loadRank().then(d => {
     return `경보 ${d.bundle}건이 동시에 와 있을 때(위 '지금 와 있는 경보'에서 건수를 바꿔도 이 칸은 ${d.bundle}건 기준), 실제로 가장 심해진 3건을 위 3줄에서 몇 건 잡는지입니다. GRU-B가 지금 이탈 크기 순보다 ${Math.abs(df)}%p ${df >= 0 ? "높습니다" : "낮습니다"}(운행 단위 95% ${Math.round(ci[0] * 100)}~${Math.round(ci[1] * 100)}%p).`; })();
   const sgp = v => (v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(1);              // 검증 7: '−' 표기
   if (d.e1?.chilled_ci) { const t = `(두 칸 동시 − 이 칸만 ${sgp(d.e1.chilled_diff)}%p, 95% ${sgp(d.e1.chilled_ci[0])}~${sgp(d.e1.chilled_ci[1])}%p)`; $("#e1c").textContent = t; CAUSE.chilled.act += ` ${t}`; }
-  if (d.e1) CAUSE.frozen_both.act += ` 냉동 칸에서 긴 이탈이 이 칸만 ${sgp(d.e1.frozen_single)}% → 두 칸 동시 ${sgp(d.e1.frozen_both)}%(차이 95% ${sgp(d.e1.ci[0])}~${sgp(d.e1.ci[1])}%p)였습니다.`;
+  if (d.e1) CAUSE.frozen_both.act += ` 냉동 칸에서 긴 이탈이 이 칸만 ${sgp(d.e1.frozen_single)}% → 두 칸 동시 ${sgp(d.e1.frozen_both)}%(차이 95% ${sgp(d.e1.ci[0])}~${sgp(d.e1.ci[1])}%p, 결과를 본 뒤 칸 종류로 나눈 탐색 값)였습니다.`;   /* 실험 감사 9-2·9-3 */
   const nm = {frozen_both: "냉동 · 두 칸 함께 상승", frozen_single: "냉동 · 이 칸만", frozen_nopeer: "냉동 · 다른 칸 없음", chilled: "냉장", too_cold: "하한 아래"};
   $("#legend").innerHTML = ["frozen_both", "frozen_single", "chilled", "too_cold", "frozen_nopeer"].map(k => {
     const c = d.by_cause.find(x => x.cause === k); if (!c) return "";
