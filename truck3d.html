@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>탑차 3D</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f3f5f8; --surface:#fff; --line:#e3e7ee; --text:#1d2330; --text2:#6b7385;
+  --accent:#2f6fe4; --accent-soft:#e8f0fd; --bad:#dc3c3d; --warn:#e8790c; --good:#0aac23; --cold:#257de0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:13px/1.45 "Pretendard","Malgun Gothic",system-ui,sans-serif}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;padding:12px;height:100%}
+.view{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:420px;display:flex;flex-direction:column}
+#stage{flex:1;min-height:300px;position:relative}
+#stage canvas{display:block}
+.side{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h2{font-size:14px;margin:0 0 8px}
+.note{font-size:12px;color:var(--text2)}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.row label{flex:0 0 118px;color:var(--text2);font-size:12px}
+.row input[type=range]{flex:1;min-width:0}
+.row output{flex:0 0 46px;text-align:right;font-variant-numeric:tabular-nums}
+.tog{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:8px;padding:5px 9px;cursor:pointer}
+button.on,button:active{background:var(--accent);border-color:var(--accent);color:#fff}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.kpi .l{font-size:11px;color:var(--text2)}
+.kpi .v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.state{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{font-size:11px;border-radius:999px;padding:1px 8px;background:#eef0f4;color:var(--text2)}
+.chip.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.chip.bad{background:#fdecec;color:var(--bad);font-weight:600}
+#log{font-size:12px;max-height:150px;overflow:auto;margin:0;padding-left:16px}
+#log li{margin:2px 0}
+.overlay{position:absolute;left:10px;top:10px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;pointer-events:none}
+.legend{position:absolute;right:10px;top:10px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11px;pointer-events:none}
+.bar{width:160px;height:10px;border-radius:5px;background:linear-gradient(90deg,#1f4fd6,#21a7e8 30%,#36c46b 50%,#f2c230 70%,#e8501f 100%)}
+.ticks{display:flex;justify-content:space-between;width:160px;color:var(--text2)}
+#tip{position:absolute;display:none;background:#1d2330;color:#fff;border-radius:6px;padding:4px 7px;font-size:12px;pointer-events:none;white-space:nowrap}
+#chart{width:100%;height:150px;border-top:1px solid var(--line);display:block}
+.err{padding:20px;color:var(--bad)}
+@media (max-width:900px){.wrap{grid-template-columns:1fr;height:auto}.view{min-height:520px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="view">
+    <div id="stage">
+      <div class="overlay" id="clock">운행 0분 · 주행</div>
+      <div class="legend"><div>상자 겉면 온도(℃)</div><div class="bar"></div><div class="ticks"><span>−6</span><span>0</span><span>4</span><span>8</span><span>14</span></div>
+        <div style="margin-top:4px">● 빨간 점 = 센서(냉각기 쪽) · 초록 테두리 = 엽채 · 점 = 공기 흐름</div></div>
+      <div id="tip"></div>
+    </div>
+    <canvas id="chart"></canvas>
+  </div>
+  <div class="side">
+    <div class="card">
+      <h2>탑차 안 온도 — 설명용</h2>
+      <div class="note">문 열림·검수 대기·난방·엽채 위치가 칸 안의 <b>위치별</b> 화물 온도를 어떻게 바꾸는지 보여 주는 단순 모델입니다.
+        위치 차이는 문헌 크기(탑차 안 위·아래 3℃ 넘게, So 2021 · 배송 후반 냉각기 쪽 약 −1.6℃, 박명수 2017), 품목 반응 속도는 손실 모델과 같은 값(엽채 45분·육류 90분·조리식품 60분)입니다.
+        배차 비교·손실 금액은 다른 화면의 시뮬레이터 결과를 보세요.</div>
+      <div class="btns" style="margin-top:8px">
+        <button data-pre="summer">여름 배송</button>
+        <button data-pre="winter">겨울 · 엽채 냉각기 앞</button>
+        <button data-pre="winterfix">겨울 · 난방 + 엽채 가운데</button>
+        <button data-pre="queue">급식 검수 대기 · 냉동기 끔</button>
+        <button data-pre="queuefix">검수 대기 · 냉동기 켜 둠</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>조건</h2>
+      <div class="row"><label for="amb">외기</label><input id="amb" type="range" min="-12" max="36" step="1" value="28"><output id="ambO"></output></div>
+      <div class="row"><label for="sp">설정 온도</label><input id="sp" type="range" min="0" max="8" step="0.5" value="3"><output id="spO"></output></div>
+      <div class="row"><label for="drive">정차 사이 주행</label><input id="drive" type="range" min="5" max="40" step="1" value="18"><output id="driveO"></output></div>
+      <div class="row"><label for="open">정차마다 문 열림</label><input id="open" type="range" min="1" max="15" step="1" value="6"><output id="openO"></output></div>
+      <div class="row"><label for="queue">하역 전 대기(검수 줄)</label><input id="queue" type="range" min="0" max="30" step="1" value="0"><output id="queueO"></output></div>
+      <div class="tog"><input type="checkbox" id="offDoor" checked><label for="offDoor">문 열 때 냉동기 끄기(현장 관행)</label></div>
+      <div class="tog"><input type="checkbox" id="keepOn"><label for="keepOn">대기 중 냉동기 켜 두기(제안)</label></div>
+      <div class="tog"><input type="checkbox" id="heat"><label for="heat">난방 기능(장착 차량)</label></div>
+      <div class="tog"><input type="checkbox" id="leafyBack"><label for="leafyBack">엽채를 냉각기 앞·문 쪽을 피해 가운데에 싣기(제안)</label></div>
+      <div class="btns" style="margin-top:8px">
+        <button id="play" class="on">재생</button><button id="reset">처음부터</button>
+        <button id="speed">속도 ×1</button><button id="door">지금 문 열기</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>지금 상태</h2>
+      <div class="kpis">
+        <div class="kpi"><div class="l">칸 공기(평균)</div><div class="v" id="kAir">–</div></div>
+        <div class="kpi"><div class="l">센서 표시(냉각기 쪽)</div><div class="v" id="kSen">–</div></div>
+        <div class="kpi"><div class="l">엽채 겉면 최저 (동결 −0.3)</div><div class="v" id="kLeaf">–</div></div>
+        <div class="kpi"><div class="l">육류 겉면 최고 (급식 5)</div><div class="v" id="kMeat">–</div></div>
+      </div>
+      <div class="state" id="chips"></div>
+    </div>
+    <div class="card">
+      <h2>일어난 일</h2>
+      <ol id="log"></ol>
+    </div>
+  </div>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+
+// ---------- 단순 모델(설명용) ----------
+// 칸: 길이 2.8 m(앞 = 냉각기, 뒤 = 문) × 폭 1.6 m × 높이 1.6 m. 상자 5 × 3 × 3.
+const L = 2.8, W = 1.6, H = 1.6, NX = 5, NY = 3, NZ = 3;
+const EVAP = new THREE.Vector3(0.15, H - 0.2, W / 2);          // 냉각기 위치(앞쪽 위)
+const SENSOR = new THREE.Vector3(0.25, H - 0.45, W / 2 + 0.55);  // 센서(냉각기 쪽, 흔한 장착 위치)
+const TAU = {"엽채": 45, "육류": 90, "조리식품": 60};          // 겉면 반응 시간(분, 손실 모델 evidence_model 값)
+const P = {
+  leak: 1 / 150,      // 단열 새는 열(분당, 외기 쪽으로)
+  door: 0.22,         // 문 열림 공기 교환(분당)
+  cool: 0.55,         // 냉방 능력(℃/분, 칸 공기)
+  heat: 0.30,         // 난방 능력(℃/분)
+  evap: 2.0,          // 냉각기 앞 과냉(℃, 냉방 중) — 박명수 2017 약 −1.6℃, 설정 범위의 시뮬레이터 evap_offset 2℃
+  strat: 1.6,         // 위·아래 차이 절반(℃) — So 2021 3℃ 넘음
+  doorPen: 0.75,      // 문 공기가 들어오는 깊이(m)
+  cargo: 0.12,        // 칸 공기 ↔ 화물 열 교환(분당) — 화물 열용량이 공기를 붙잡아 준다
+};
+const $ = id => document.getElementById(id);
+const S = {t: 0, air: 3, sen: 3, cool: false, heating: false, phase: "drive", phaseT: 0, doorOpen: 0, doorMix: 0, manualDoor: 0, speed: 1, play: true, hist: [], log: [], flags: {}};
+let boxes = [];
+
+function layout() {
+  // 품목 배치: 엽채 4상자(앞쪽 위 = 냉각기 앞, 또는 가운데 — 냉각기 앞·문 쪽을 피함), 육류 앞쪽 아래, 나머지 조리식품
+  const back = $("leafyBack").checked;
+  boxes.forEach(b => {
+    const {ix, iy, iz} = b;
+    let kind = "조리식품";
+    if (!back && ix <= 1 && iy === NY - 1 && iz >= 1) kind = "엽채";
+    if (back && ix === 2 && iy <= 1 && iz >= 1) kind = "엽채";
+    if (kind !== "엽채" && iy === 0 && ix <= 2) kind = "육류";
+    b.kind = kind;
+    b.mesh.material.emissive.setHex(0x000000);
+    b.edge.material.linewidth = 1;
+    b.edge.material.color.setHex(kind === "엽채" ? 0x0a7a20 : 0x5b6476);
+    b.edge.material.opacity = kind === "엽채" ? 1 : 0.35;
+  });
+}
+
+function localDelta(pos) {
+  // 위치별 공기 차이: 냉각기 앞 과냉(냉방 중일 때 크게), 위·아래 층, 문 근처는 바깥 공기 섞임
+  const dEvap = pos.distanceTo(EVAP);
+  const evap = -P.evap * (S.cool ? 1 : 0.35) * Math.exp(-dEvap / 0.7);
+  const strat = P.strat * ((pos.y / H) - 0.5);
+  const door = S.doorMix * ($("amb").valueAsNumber - S.air) * Math.exp(-(L - pos.x) / P.doorPen) * 0.85;
+  return evap + strat + door;
+}
+
+function color(T) {
+  const stops = [[-6, [31, 79, 214]], [0, [33, 167, 232]], [4, [54, 196, 107]], [8, [242, 194, 48]], [14, [232, 80, 31]]];
+  if (T <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) {
+    if (T <= stops[i][0]) {
+      const [t0, c0] = stops[i - 1], [t1, c1] = stops[i], f = (T - t0) / (t1 - t0);
+      return c0.map((v, k) => Math.round(v + (c1[k] - v) * f));
+    }
+  }
+  return stops[stops.length - 1][1];
+}
+
+function addLog(key, msg) {
+  if (S.flags[key]) return;
+  S.flags[key] = true;
+  S.log.push(`${Math.round(S.t)}분 · ${msg}`);
+  $("log").innerHTML = S.log.slice(-12).map(x => `<li>${x}</li>`).join("");
+}
+
+function step(dt) {           // dt 분
+  const amb = $("amb").valueAsNumber, sp = $("sp").valueAsNumber, band = 2.0;
+  const drive = $("drive").valueAsNumber, openM = $("open").valueAsNumber, qM = $("queue").valueAsNumber;
+  // 배송 순서: 주행 → (검수 대기) → 문 열고 하역 → 주행 …
+  S.phaseT += dt;
+  if (S.phase === "drive" && S.phaseT >= drive) { S.phase = qM > 0 ? "queue" : "open"; S.phaseT = 0; }
+  else if (S.phase === "queue" && S.phaseT >= qM) { S.phase = "open"; S.phaseT = 0; }
+  else if (S.phase === "open" && S.phaseT >= openM) { S.phase = "drive"; S.phaseT = 0; }
+  if (S.manualDoor > 0) S.manualDoor = Math.max(0, S.manualDoor - dt);
+  const doorOpen = S.phase === "open" || S.manualDoor > 0;
+  S.doorOpen = doorOpen ? Math.min(1, S.doorOpen + dt / 0.5) : Math.max(0, S.doorOpen - dt / 0.5);
+  S.doorMix = doorOpen ? Math.min(1, S.doorMix + dt / 1.5) : S.doorMix * Math.exp(-dt / 4);
+  // 냉동기: 문 열 때 끄기, 대기 중 끄기(켜 두기 제안이 없으면)
+  const unitOff = (doorOpen && $("offDoor").checked) || (S.phase === "queue" && !$("keepOn").checked);
+  if (S.air > sp + band / 2) S.cool = true; else if (S.air < sp - band / 2) S.cool = false;
+  const heatOK = $("heat").checked && !unitOff;
+  if (heatOK && S.air < sp - band / 2 - 0.5) S.heating = true; else if (S.air >= sp) S.heating = false;
+  const coolNow = S.cool && !unitOff, heatNow = S.heating && heatOK && !S.cool;
+  const cargoT = boxes.reduce((a, b) => a + b.T, 0) / Math.max(boxes.length, 1);
+  let dA = P.leak * (amb - S.air) + (doorOpen ? P.door * (amb - S.air) : 0) + P.cargo * (cargoT - S.air);
+  if (coolNow) dA -= P.cool * Math.min(1, Math.max(0.3, (S.air - (sp - 3)) / 3));
+  if (heatNow) dA += P.heat;
+  S.air += dA * dt;
+  S.coolOn = coolNow; S.heatOn = heatNow; S.unitOff = unitOff;
+  // 센서: 냉각기 쪽 공기, 2분 지연
+  const sTrue = S.air + localDelta(SENSOR) - (coolNow ? 0.8 : 0);
+  S.sen += (sTrue - S.sen) * (1 - Math.exp(-dt / 2));
+  // 상자 겉면
+  let leafMin = 99, meatMax = -99;
+  boxes.forEach(b => {
+    const loc = S.air + localDelta(b.pos);
+    b.T += (loc - b.T) * (1 - Math.exp(-dt / TAU[b.kind]));
+    if (b.kind === "엽채") leafMin = Math.min(leafMin, b.T);
+    if (b.kind === "육류") meatMax = Math.max(meatMax, b.T);
+  });
+  S.t += dt;
+  S.leafMin = leafMin; S.meatMax = meatMax;
+  if (leafMin < -0.3) addLog("leaf", `엽채 겉면이 −0.3℃ 아래 — 동결 피해 위험(손실 경로 D)`);
+  if (meatMax > 5) addLog("meat", `육류 겉면이 5℃ 위 — 급식 검수였다면 반품 위험(경로 A)`);
+  if (S.sen > 10) addLog("sen10", `센서 표시가 냉장 상한 10℃ 위 — 경보`);
+  if (S.phase === "queue" && unitOff) addLog("qoff", `검수 대기 중 냉동기 꺼짐 — 하역 직전 온도가 오름`);
+  if (S.heatOn) addLog("heat", `난방이 켜짐 — 칸이 설정 아래로 떨어지는 것을 막음`);
+  if (Math.floor(S.t) % 1 === 0 && (!S.hist.length || S.t - S.hist[S.hist.length - 1].t >= 1)) {
+    S.hist.push({t: S.t, air: S.air, sen: S.sen, leaf: leafMin, meat: meatMax, door: doorOpen ? 1 : 0});
+    if (S.hist.length > 360) S.hist.shift();
+  }
+}
+
+// ---------- 3D ----------
+let renderer, scene, camera, controls, doorL, doorR, flow, warm, sensorMesh, evapMesh, raycaster, mouse;
+function init3d() {
+  const host = $("stage");
+  renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  host.appendChild(renderer.domElement);
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0xf7f9fc);
+  camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+  camera.position.set(2.2, 3.0, 5.2);
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(L / 2, H / 2 - 0.1, W / 2); controls.enableDamping = true; controls.update();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8c2d6, 1.0));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.8); dl.position.set(3, 6, 4); scene.add(dl);
+  // 바닥 격자
+  const grid = new THREE.GridHelper(8, 16, 0xd6dbe5, 0xe8ecf2); grid.position.set(L / 2, -0.01, W / 2); scene.add(grid);
+  // 칸 벽(반투명) + 모서리
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(L, H, W), new THREE.MeshPhongMaterial({color: 0xdfe6f2, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false}));
+  shell.position.set(L / 2, H / 2, W / 2); scene.add(shell);
+  const se = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(L, H, W)), new THREE.LineBasicMaterial({color: 0x7d8799}));
+  se.position.copy(shell.position); scene.add(se);
+  // 운전석(앞쪽 바깥)
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.3, W * 0.95), new THREE.MeshPhongMaterial({color: 0xc9d1de}));
+  cab.position.set(-0.5, 0.65, W / 2); scene.add(cab);
+  // 냉각기
+  evapMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, 0.9), new THREE.MeshPhongMaterial({color: 0x8aa0c4}));
+  evapMesh.position.copy(EVAP); scene.add(evapMesh);
+  // 센서
+  sensorMesh = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshPhongMaterial({color: 0xdc3c3d}));
+  sensorMesh.position.copy(SENSOR); scene.add(sensorMesh);
+  // 문(뒤쪽 두 짝, 경첩은 바깥 모서리)
+  const dm = new THREE.MeshPhongMaterial({color: 0xb7c1d1, transparent: true, opacity: 0.3, depthWrite: false});
+  const mkDoor = (z0, sign) => {
+    const g = new THREE.Group(); g.position.set(L, 0, z0);
+    const d = new THREE.Mesh(new THREE.BoxGeometry(0.03, H, W / 2), dm); d.position.set(0, H / 2, sign * W / 4);
+    g.add(d); scene.add(g); return g;
+  };
+  doorL = mkDoor(0, 1); doorR = mkDoor(W, -1);
+  // 상자
+  const gap = 0.04, bx = (L - 0.45) / NX, by = H / NY * 0.92, bz = W / NZ;
+  for (let ix = 0; ix < NX; ix++) for (let iy = 0; iy < NY; iy++) for (let iz = 0; iz < NZ; iz++) {
+    const geo = new THREE.BoxGeometry(bx - gap, by - gap, bz - gap);
+    const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({color: 0x36c46b}));
+    const pos = new THREE.Vector3(0.4 + bx * (ix + 0.5), by * (iy + 0.5), bz * (iz + 0.5));
+    m.position.copy(pos);
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({color: 0x5b6476, transparent: true, opacity: 0.35}));
+    e.position.copy(pos);
+    scene.add(m); scene.add(e);
+    const b = {ix, iy, iz, pos, mesh: m, edge: e, T: 3, kind: "조리식품"}; m.userData.b = b; boxes.push(b);
+  }
+  // 찬 공기 흐름(냉각기 → 천장 따라 뒤로) · 문 더운 공기
+  const fp = new Float32Array(120 * 3); for (let i = 0; i < 120; i++) { fp[i * 3] = Math.random() * L; fp[i * 3 + 1] = H - 0.08 - Math.random() * 0.12; fp[i * 3 + 2] = 0.2 + Math.random() * (W - 0.4); }
+  const fg = new THREE.BufferGeometry(); fg.setAttribute("position", new THREE.BufferAttribute(fp, 3));
+  flow = new THREE.Points(fg, new THREE.PointsMaterial({color: 0x257de0, size: 0.05, transparent: true, opacity: 0.8})); scene.add(flow);
+  const wp = new Float32Array(160 * 3); for (let i = 0; i < 160; i++) { wp[i * 3] = L - Math.random() * 0.9; wp[i * 3 + 1] = 0.05 + Math.random() * (H - 0.1); wp[i * 3 + 2] = 0.05 + Math.random() * (W - 0.1); }
+  const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.BufferAttribute(wp, 3));
+  warm = new THREE.Points(wg, new THREE.PointsMaterial({size: 0.05, transparent: true, opacity: 0, depthWrite: false})); scene.add(warm);      // 문으로 들어오는 바깥 공기(여름 주황·겨울 파랑)
+  raycaster = new THREE.Raycaster(); mouse = new THREE.Vector2();
+  renderer.domElement.addEventListener("pointermove", ev => {
+    const r = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((ev.clientX - r.left) / r.width) * 2 - 1; mouse.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const hit = raycaster.intersectObjects(boxes.map(b => b.mesh))[0];
+    const tip = $("tip");
+    if (hit) {
+      const b = hit.object.userData.b;
+      const where = `${b.ix <= 1 ? "앞쪽(냉각기 쪽)" : b.ix >= NX - 2 ? "뒤쪽(문 쪽)" : "가운데"} · ${["아래", "가운데", "위"][b.iy]}`;
+      tip.textContent = `${b.kind} · ${where} · 겉면 ${b.T.toFixed(1)}℃`;
+      tip.style.left = (ev.clientX - r.left + 12) + "px"; tip.style.top = (ev.clientY - r.top + 12) + "px"; tip.style.display = "block";
+    } else tip.style.display = "none";
+  });
+  new ResizeObserver(resize).observe(host); resize();
+}
+function resize() {
+  const host = $("stage"), w = host.clientWidth, h = host.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / Math.max(h, 1); camera.updateProjectionMatrix();
+  const c = $("chart"); c.width = c.clientWidth * (window.devicePixelRatio || 1); c.height = c.clientHeight * (window.devicePixelRatio || 1);
+}
+
+function render3d(dtReal) {
+  boxes.forEach(b => { const [r, g, bl] = color(b.T); b.mesh.material.color.setRGB(r / 255, g / 255, bl / 255); });
+  const ang = S.doorOpen * Math.PI * 0.55;
+  doorL.rotation.y = ang; doorR.rotation.y = -ang;
+  flow.visible = !!S.coolOn;
+  const p = flow.geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) { let x = p.getX(i) + dtReal * 0.9; if (x > L) x = 0.2; p.setX(i, x); }
+  p.needsUpdate = true;
+  warm.material.opacity = 0.9 * S.doorMix; warm.material.color.setHex($("amb").valueAsNumber > S.air ? 0xf28a3a : 0x4aa3ff);
+  evapMesh.material.color.setHex(S.coolOn ? 0x4f86e8 : S.heatOn ? 0xe8790c : 0x9aa1b0);
+  controls.update(); renderer.render(scene, camera);
+}
+
+function drawChart() {
+  const c = $("chart"), g = c.getContext("2d"), w = c.width, h = c.height, dpr = window.devicePixelRatio || 1;
+  g.clearRect(0, 0, w, h);
+  const H_ = S.hist; if (H_.length < 2) return;
+  const vals = H_.flatMap(r => [r.air, r.sen, r.leaf, r.meat]);
+  const t0 = H_[0].t, t1 = H_[H_.length - 1].t, pad = 30 * dpr;
+  const lo = Math.max(-14, Math.min(-2, Math.floor(Math.min(...vals)) - 1)), hi = Math.min(36, Math.max(12, Math.ceil(Math.max(...vals)) + 1));
+  const X = t => pad + (w - pad - 8 * dpr) * (t - t0) / Math.max(t1 - t0, 1), Y = v => 8 * dpr + (h - 26 * dpr) * (hi - v) / (hi - lo);
+  g.font = `${10 * dpr}px system-ui`; g.fillStyle = "#6b7385";
+  H_.forEach((r, i) => { if (r.door) { g.fillStyle = "rgba(242,138,58,.15)"; g.fillRect(X(r.t), 8 * dpr, Math.max(2, (w - pad) / H_.length), h - 26 * dpr); } });
+  [[-0.3, "엽채 동결 −0.3", "#257de0"], [5, "급식 육류 5", "#e8790c"], [10, "냉장 상한 10", "#dc3c3d"]].forEach(([v, lab, col]) => {
+    g.strokeStyle = col; g.setLineDash([4 * dpr, 4 * dpr]); g.beginPath(); g.moveTo(pad, Y(v)); g.lineTo(w, Y(v)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = col; g.fillText(lab, pad + 4 * dpr, Y(v) - 3 * dpr);
+  });
+  const line = (key, col, wd) => { g.strokeStyle = col; g.lineWidth = wd * dpr; g.beginPath(); H_.forEach((r, i) => { const x = X(r.t), y = Y(Math.max(lo, Math.min(hi, r[key]))); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); };
+  line("air", "#1d2330", 1.6); line("sen", "#dc3c3d", 1.2); line("leaf", "#0aac23", 1.6); line("meat", "#7c5cff", 1.6);
+  g.fillStyle = "#6b7385"; g.fillText(`${Math.round(t0)}분`, pad, h - 6 * dpr); g.fillText(`${Math.round(t1)}분`, w - 40 * dpr, h - 6 * dpr);
+  const leg = [["칸 공기", "#1d2330"], ["센서", "#dc3c3d"], ["엽채 겉면 최저", "#0aac23"], ["육류 겉면 최고", "#7c5cff"], ["문 열림", "#f28a3a"]];
+  let lx = pad + 120 * dpr; leg.forEach(([n, col]) => { g.fillStyle = col; g.fillRect(lx, h - 14 * dpr, 10 * dpr, 3 * dpr); g.fillStyle = "#6b7385"; g.fillText(n, lx + 13 * dpr, h - 10 * dpr); lx += g.measureText(n).width + 26 * dpr; });
+}
+
+function ui() {
+  [["amb", "℃"], ["sp", "℃"], ["drive", "분"], ["open", "분"], ["queue", "분"]].forEach(([id, u]) => $(id + "O").textContent = $(id).value + u);
+  const f = v => (v === 99 || v === -99 || v == null) ? "–" : v.toFixed(1) + "℃";
+  $("kAir").textContent = f(S.air); $("kSen").textContent = f(S.sen);
+  $("kLeaf").textContent = f(S.leafMin); $("kLeaf").style.color = S.leafMin < -0.3 ? "var(--cold)" : "";
+  $("kMeat").textContent = f(S.meatMax); $("kMeat").style.color = S.meatMax > 5 ? "var(--bad)" : "";
+  const ph = {drive: "주행", queue: "검수 대기(문 닫힘)", open: "문 열고 하역"}[S.phase];
+  $("clock").textContent = `운행 ${Math.round(S.t)}분 · ${S.manualDoor > 0 ? "문 열림" : ph}`;
+  const chip = (t, on, bad) => `<span class="chip ${bad ? "bad" : on ? "on" : ""}">${t}</span>`;
+  $("chips").innerHTML = chip("냉방", S.coolOn) + chip("난방", S.heatOn) + chip(S.unitOff ? "냉동기 꺼짐" : "냉동기 켜짐", !S.unitOff, S.unitOff) + chip(S.doorOpen > 0.5 ? "문 열림" : "문 닫힘", false, S.doorOpen > 0.5);
+}
+
+function reset(keepLog) {
+  const sp = $("sp").valueAsNumber;
+  Object.assign(S, {t: 0, air: sp, sen: sp, cool: false, heating: false, phase: "drive", phaseT: 0, doorOpen: 0, doorMix: 0, manualDoor: 0, hist: [], flags: {}, log: []});
+  layout(); boxes.forEach(b => { b.T = b.kind === "육류" || b.kind === "엽채" ? 3 : sp; });
+  $("log").innerHTML = "";
+}
+const PRESETS = {
+  summer: {amb: 32, sp: 3, drive: 15, open: 8, queue: 0, offDoor: true, keepOn: false, heat: false, leafyBack: false},
+  winter: {amb: -8, sp: 1.5, drive: 25, open: 6, queue: 0, offDoor: true, keepOn: false, heat: false, leafyBack: false},
+  winterfix: {amb: -8, sp: 1.5, drive: 25, open: 6, queue: 0, offDoor: true, keepOn: false, heat: true, leafyBack: true},
+  queue: {amb: 27, sp: 3, drive: 15, open: 6, queue: 20, offDoor: true, keepOn: false, heat: false, leafyBack: false},
+  queuefix: {amb: 27, sp: 3, drive: 15, open: 6, queue: 20, offDoor: true, keepOn: true, heat: false, leafyBack: false},
+};
+document.querySelectorAll("[data-pre]").forEach(b => b.onclick = () => {
+  const p = PRESETS[b.dataset.pre];
+  Object.entries(p).forEach(([k, v]) => { const el = $(k); if (el.type === "checkbox") el.checked = v; else el.value = v; });
+  document.querySelectorAll("[data-pre]").forEach(x => x.classList.toggle("on", x === b));
+  reset(); ui();
+});
+["amb", "sp", "drive", "open", "queue"].forEach(id => $(id).addEventListener("input", ui));
+$("leafyBack").addEventListener("change", () => { layout(); });
+$("play").onclick = () => { S.play = !S.play; $("play").textContent = S.play ? "재생" : "멈춤"; $("play").classList.toggle("on", S.play); };
+$("reset").onclick = () => { reset(); ui(); };
+$("speed").onclick = () => { S.speed = S.speed === 1 ? 3 : S.speed === 3 ? 8 : 1; $("speed").textContent = `속도 ×${S.speed}`; };
+$("door").onclick = () => { S.manualDoor = 5; };
+
+try {
+  init3d(); reset(); ui();
+  let last = performance.now();
+  const loop = now => {
+    const dtReal = Math.min((now - last) / 1000, 0.1); last = now;
+    if (S.play) { const simMin = dtReal * 2 * S.speed; const n = Math.ceil(simMin / 0.1); for (let i = 0; i < n; i++) step(simMin / n); }
+    render3d(S.play ? dtReal : 0); ui(); drawChart();
+    requestAnimationFrame(loop);
+  };
+  // 첫 화면: 여름 배송으로 시작
+  const qs = new URLSearchParams(location.search);
+  document.querySelector(`[data-pre="${qs.get("pre") || "summer"}"]`).click();
+  if (qs.has("snap")) {                      // 점검용: 시간을 빠르게 돌린 뒤 한 장면을 이미지로 고정(헤드리스 스크린샷)
+    const mins = Number(qs.get("snap")) || 60;
+    for (let i = 0; i < mins * 10; i++) step(0.1);
+    S.play = false; resize(); render3d(0); ui(); drawChart();
+    const img = new Image(); img.src = renderer.domElement.toDataURL("image/png"); img.style.width = "100%";
+    $("stage").replaceChild(img, renderer.domElement);
+    const ci = new Image(); ci.src = $("chart").toDataURL("image/png"); ci.style.cssText = "width:100%;height:150px;border-top:1px solid var(--line)";
+    $("chart").replaceWith(ci);
+  } else requestAnimationFrame(loop);
+} catch (e) {
+  $("stage").innerHTML = `<div class="err">3D를 그릴 수 없습니다(WebGL 미지원일 수 있음): ${String(e.message || e)}</div>`;
+}
+</script>
+</body>
+</html>
