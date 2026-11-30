@@ -74,6 +74,11 @@ button.on,button:active{background:var(--accent);border-color:var(--accent);colo
         <button data-pre="queuefix">검수 대기 · 냉동기 켜 둠</button>
       </div>
     </div>
+    <div class="card" id="repCard" hidden>
+      <h2>실제 운행 재생</h2>
+      <div class="note" id="repInfo"></div>
+      <div class="btns" style="margin-top:8px"><button id="repExit">설명용 모드로</button></div>
+    </div>
     <div class="card">
       <h2>조건</h2>
       <div class="row"><label for="amb">외기</label><input id="amb" type="range" min="-12" max="36" step="1" value="28"><output id="ambO"></output></div>
@@ -178,6 +183,73 @@ function addLog(key, msg) {
   $("log").innerHTML = S.log.slice(-12).map(x => `<li>${x}</li>`).join("");
 }
 
+// ---------- 실제 운행 재생(대시보드 실시간 관제에서 보낸 운행) ----------
+// 센서(냉각기 쪽) 기록을 그대로 따라가고, 칸 공기·상자 겉면은 위 단순 모델의 위치 차이·반응 속도로 추정한다.
+// 문 열림 = 직전 30분 보통 온도(중앙값)보다 DOOR_JUMP℃ 넘게 올라간 구간(추정, 실데이터에 문 기록 없음).
+// 냉동기 켜짐·꺼짐 톱니(보통 1~2℃)는 문 열림으로 보지 않는다. 외기는 실데이터에 없어 '외기' 막대 값(가정, 재생 시작 때 20℃)을 쓴다.
+const DOOR_JUMP = 2.0, REP_AMB = 20;
+function startReplay(m) {
+  const t = [], v = [];
+  m.t.forEach((x, i) => { if (m.temp[i] != null && x != null) { t.push(x); v.push(m.temp[i]); } });
+  if (t.length < 5) { $("repCard").hidden = false; $("repInfo").textContent = `운행 ${m.trip}: 냉장 칸 기록이 너무 적어 재생할 수 없습니다.`; return; }
+  const at = (arr, i) => Array.isArray(arr) ? arr[i] : arr;
+  const door = v.map((x, i) => { const w = []; for (let j = i - 1; j >= 0 && t[i] - t[j] <= 30; j--) w.push(v[j]);
+    if (w.length < 5) return false; w.sort((a, b) => a - b); return x - w[w.length >> 1] > DOOR_JUMP; });
+  S.rep = {trip: m.trip, ch: m.ch, t, v, door, lo: at(m.lo, 0), hi: at(m.hi, 0), i: 0};
+  $("amb").value = REP_AMB;
+  document.querySelectorAll("[data-pre]").forEach(x => x.classList.remove("on"));
+  $("repCard").hidden = false;
+  $("repInfo").innerHTML = `운행 <b>${m.trip}</b> · ${m.ch}채널 냉장(허용 ${S.rep.lo}~${S.rep.hi}℃) · ${Math.round(t[t.length - 1] - t[0])}분.<br>
+    빨간 점(센서)은 실제 기록 그대로입니다. 칸 공기·상자 겉면은 위치 차이·품목 반응 속도로 <b>추정</b>했고, 문 열림은 온도가 빠르게 오른 구간으로 <b>추정</b>했습니다. 외기는 실데이터에 없어 아래 '외기' 막대 값(기본 ${REP_AMB}℃, 수집 시기 늦여름~가을 추정)을 가정으로 씁니다. 화물 배치는 예시입니다.`;
+  restartReplay();
+}
+function restartReplay() {
+  const R = S.rep;
+  Object.assign(S, {t: R.t[0], air: R.v[0], sen: R.v[0], cool: false, heating: false, phase: "drive", phaseT: 0, doorOpen: 0, doorMix: 0, manualDoor: 0, hist: [], flags: {}, log: [], play: true});
+  R.i = 0; layout(); boxes.forEach(b => { b.T = R.v[0]; });
+  $("log").innerHTML = ""; $("play").textContent = "재생"; $("play").classList.add("on");
+  addLog("start", `실제 운행 ${R.trip} 재생 시작(센서 ${R.v[0].toFixed(1)}℃)`);
+}
+function stopReplay() { S.rep = null; $("repCard").hidden = true; }
+function stepReplay(dt) {
+  const R = S.rep, T = R.t, V = R.v, end = T[T.length - 1];
+  S.t = Math.min(S.t + dt, end);
+  while (R.i < T.length - 2 && T[R.i + 1] <= S.t) R.i++;
+  const i = R.i, f = Math.max(0, Math.min(1, (S.t - T[i]) / Math.max(T[i + 1] - T[i], 1e-9)));
+  const sen = V[i] + (V[i + 1] - V[i]) * f, slope = (V[i + 1] - V[i]) / Math.max(T[i + 1] - T[i], 1e-9);
+  const doorOpen = !!R.door[i];
+  S.doorOpen = doorOpen ? Math.min(1, S.doorOpen + dt / 0.5) : Math.max(0, S.doorOpen - dt / 0.5);
+  S.doorMix = doorOpen ? Math.min(1, S.doorMix + dt / 1.5) : S.doorMix * Math.exp(-dt / 4);
+  S.cool = slope < -0.05; S.coolOn = S.cool; S.heatOn = false; S.unitOff = doorOpen;
+  S.phase = doorOpen ? "open" : "drive";
+  S.sen = sen;
+  S.air = sen - localDelta(SENSOR) + (S.coolOn ? 0.8 : 0);
+  let leafMin = 99, meatMax = -99;
+  boxes.forEach(b => {
+    b.T += (S.air + localDelta(b.pos) - b.T) * (1 - Math.exp(-dt / TAU[b.kind]));
+    if (b.kind === "엽채") leafMin = Math.min(leafMin, b.T);
+    if (b.kind === "육류") meatMax = Math.max(meatMax, b.T);
+  });
+  S.leafMin = leafMin; S.meatMax = meatMax;
+  if (doorOpen) addLog("door" + Math.floor(S.t / 15), `온도 급상승 — 문 열림·하역 추정`);
+  if (leafMin < -0.3) addLog("leaf", `엽채 겉면(추정)이 −0.3℃ 아래 — 센서는 ${sen.toFixed(1)}℃`);
+  if (meatMax > 5) addLog("meat", `육류 겉면(추정)이 5℃ 위 — 급식 검수였다면 반품 위험`);
+  if (sen > R.hi) addLog("hi" + Math.floor(S.t / 30), `센서가 허용 상한 ${R.hi}℃ 위`);
+  if (sen < R.lo) addLog("lo" + Math.floor(S.t / 30), `센서가 허용 하한 ${R.lo}℃ 아래`);
+  if (!S.hist.length || S.t - S.hist[S.hist.length - 1].t >= 1) {
+    S.hist.push({t: S.t, air: S.air, sen, leaf: leafMin, meat: meatMax, door: doorOpen ? 1 : 0});
+    if (S.hist.length > 720) S.hist.shift();
+  }
+  if (S.t >= end) { S.play = false; $("play").textContent = "멈춤"; $("play").classList.remove("on"); addLog("end", "운행 끝"); }
+}
+window.addEventListener("message", e => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== "trip") return;
+  if (e.data.none) { $("repCard").hidden = false; $("repInfo").textContent = `운행 ${e.data.trip}에는 냉장 칸이 없습니다. 3D 화물 예시(엽채·육류·조리식품)는 냉장 칸 기준입니다.`; return; }
+  startReplay(e.data);
+  const snap = new URLSearchParams(location.search).get("rsnap");     /* 점검·캡처용(설명용 모드의 snap과 별개): 재생을 이 분까지 빠르게 돌려 한 장면 */
+  if (snap && S.rep) { const end = S.rep.t[0] + (Number(snap) || 60); while (S.t < end && S.play) stepReplay(0.1); S.play = false; render3d(0); ui(); drawChart(); }
+});
+
 function step(dt) {           // dt 분
   const amb = $("amb").valueAsNumber, sp = $("sp").valueAsNumber, band = 2.0;
   const drive = $("drive").valueAsNumber, openM = $("open").valueAsNumber, qM = $("queue").valueAsNumber;
@@ -214,7 +286,7 @@ function step(dt) {           // dt 분
     if (b.kind === "육류") meatMax = Math.max(meatMax, b.T);
   });
   S.t += dt;
-  S.leafMin = leafMin; S.meatMax = meatMax;
+  S.leafMin = leafMin; S.meatMax = meatMax;   /* 설명용 모드 */
   if (leafMin < -0.3) addLog("leaf", `엽채 겉면이 −0.3℃ 아래 — 동결 피해 위험(손실 경로 D)`);
   if (meatMax > 5) addLog("meat", `육류 겉면이 5℃ 위 — 급식 검수였다면 반품 위험(경로 A)`);
   if (S.sen > 10) addLog("sen10", `센서 표시가 냉장 상한 10℃ 위 — 경보`);
@@ -346,7 +418,7 @@ function ui() {
   $("kLeaf").textContent = f(S.leafMin); $("kLeaf").style.color = S.leafMin < -0.3 ? "var(--cold)" : "";
   $("kMeat").textContent = f(S.meatMax); $("kMeat").style.color = S.meatMax > 5 ? "var(--bad)" : "";
   const ph = {drive: "주행", queue: "검수 대기(문 닫힘)", open: "문 열고 하역"}[S.phase];
-  $("clock").textContent = `운행 ${Math.round(S.t)}분 · ${S.manualDoor > 0 ? "문 열림" : ph}`;
+  $("clock").textContent = S.rep ? `실제 운행 ${S.rep.trip} · 출발 후 ${Math.round(S.t)}분 · ${S.phase === "open" ? "문 열림(추정)" : "닫힘"}` : `운행 ${Math.round(S.t)}분 · ${S.manualDoor > 0 ? "문 열림" : ph}`;
   const chip = (t, on, bad) => `<span class="chip ${bad ? "bad" : on ? "on" : ""}">${t}</span>`;
   $("chips").innerHTML = chip("냉방", S.coolOn) + chip("난방", S.heatOn) + chip(S.unitOff ? "냉동기 꺼짐" : "냉동기 켜짐", !S.unitOff, S.unitOff) + chip(S.doorOpen > 0.5 ? "문 열림" : "문 닫힘", false, S.doorOpen > 0.5);
 }
@@ -366,6 +438,7 @@ const PRESETS = {
 };
 document.querySelectorAll("[data-pre]").forEach(b => b.onclick = () => {
   const p = PRESETS[b.dataset.pre];
+  stopReplay();
   Object.entries(p).forEach(([k, v]) => { const el = $(k); if (el.type === "checkbox") el.checked = v; else el.value = v; });
   document.querySelectorAll("[data-pre]").forEach(x => x.classList.toggle("on", x === b));
   reset(); ui();
@@ -373,7 +446,8 @@ document.querySelectorAll("[data-pre]").forEach(b => b.onclick = () => {
 ["amb", "sp", "drive", "open", "queue"].forEach(id => $(id).addEventListener("input", ui));
 $("leafyBack").addEventListener("change", () => { layout(); });
 $("play").onclick = () => { S.play = !S.play; $("play").textContent = S.play ? "재생" : "멈춤"; $("play").classList.toggle("on", S.play); };
-$("reset").onclick = () => { reset(); ui(); };
+$("reset").onclick = () => { if (S.rep) restartReplay(); else reset(); ui(); };
+$("repExit").onclick = () => { stopReplay(); document.querySelector('[data-pre="summer"]').click(); };
 $("speed").onclick = () => { S.speed = S.speed === 1 ? 3 : S.speed === 3 ? 8 : 1; $("speed").textContent = `속도 ×${S.speed}`; };
 $("door").onclick = () => { S.manualDoor = 5; };
 
@@ -382,7 +456,7 @@ try {
   let last = performance.now();
   const loop = now => {
     const dtReal = Math.min((now - last) / 1000, 0.1); last = now;
-    if (S.play) { const simMin = dtReal * 2 * S.speed; const n = Math.ceil(simMin / 0.1); for (let i = 0; i < n; i++) step(simMin / n); }
+    if (S.play) { const simMin = dtReal * 2 * S.speed; const n = Math.ceil(simMin / 0.1); for (let i = 0; i < n && S.play; i++) (S.rep ? stepReplay : step)(simMin / n); }
     render3d(S.play ? dtReal : 0); ui(); drawChart();
     requestAnimationFrame(loop);
   };
@@ -398,6 +472,7 @@ try {
     const ci = new Image(); ci.src = $("chart").toDataURL("image/png"); ci.style.cssText = "width:100%;height:150px;border-top:1px solid var(--line)";
     $("chart").replaceWith(ci);
   } else requestAnimationFrame(loop);
+  if (parent !== window) parent.postMessage({type: "t3d-ready"}, location.origin);      /* 대시보드에 준비됐다고 알림(기다리던 운행이 있으면 받음) */
 } catch (e) {
   $("stage").innerHTML = `<div class="err">3D를 그릴 수 없습니다(WebGL 미지원일 수 있음): ${String(e.message || e)}</div>`;
 }
