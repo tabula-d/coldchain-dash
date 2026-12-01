@@ -482,8 +482,8 @@ try {
     <div class="sub">시뮬레이터 v2 예시 하루(새 시나리오, 급식 차량 설정 상한 전)를 정책마다 배차한 결과입니다 — 화면 설명용이며 판정(시뮬레이터 v4)과 별개입니다. 선 = 차량별 경로(물류센터 → 정차 순서 → 복귀), 숫자 = 정차 순서. 출발 전 위험 = 출발 전에 아는 정보만으로 GRU 분류 모델이 낸 그 차량의 긴 이탈 확률입니다. ℃·분은 정책끼리 상대 비교로만 읽습니다.</div>
     <div id="dmBody"><div class="muted small">불러오는 중…</div></div></div>
   <div class="g2">
-    <div class="card"><h2>배차 방식 추천 — 배송 유형별 <span class="new">NEW</span></h2>
-      <div class="sub">한 배차 방식이 모든 상황에서 이기지 않아, 출발 전에 상황(배송 유형·외기·운행 길이)을 보고 고릅니다. 막대 = 추천기가 새 시나리오에서 고른 방식의 비율.</div>
+    <div class="card"><h2>배차·운영 권고 — 배송 유형별 <span class="new">NEW</span></h2>
+      <div class="sub">유형마다 효과가 확인된 것 중 가장 단순한 방법을 권합니다. 막대 = 지금 방식 대비 돈 손실 감소(시뮬레이터 v4 확정 실행, 유형마다 새 시나리오 1,000개, 시뮬레이터 안의 상대 차이). 운영 규칙만 = 배차는 그대로 두고 공통 운영 수단(문 한 번에 열기·도착 전 예냉·대기 중 냉동기 유지·출발 설정 바로잡기·차량·적재 배정 규칙)만 쓰는 것.</div>
       <div class="chartbox" style="height:240px"><canvas id="dpRec"></canvas></div>
       <div id="dpRecTable" style="overflow:auto;margin-top:8px"></div>
       <div style="margin-top:8px"><a class="ev" data-go="sim">근거 · 배차 시뮬레이션(상대 비교) →</a></div></div>
@@ -1564,21 +1564,29 @@ const colorCI = c => !c || c[1] == null ? "var(--text2)" : c[1] > 0 ? "var(--goo
 const polName = p => ({P1: "거리·시간 기준(지금 방식)", P1D: "지금 방식 + 문 한 번에", P1T: "지금 방식 + 출발 시각 조정", P1R: "지금 방식 + 운영 규칙", P2: "거리 + 정차당 고정 벌점", P3: "온도 위험 고려 배차", P4a: "현장 관행", P4b: "지침식 회복 대기", "P3+": "손실 인지 배차(보완안)", P4c: "개선 지침(보완안)"})[p] || DS?.ops?.route?.policy?.[p] || p;
 let dpRecChart = null;
 function renderRecommender() {
-  const J = DS?.ops?.route?.recommender;
+  /* 유형별 권고: v4 확정 실행 + P3+ 효과 나누기(ablation_v4, 사후 탐색). 규칙 — 고르기가 더한 몫의 하한 > 0이면 P3+, 아니면 운영 규칙만의 하한 > 0이면 운영 규칙만, 둘 다 아니면 배차는 지금 방식 */
+  const RT = DS?.ops?.route || {}, A = RT.ablation, S = RT.summary80 || [];
   if (dpRecChart) { dpRecChart.destroy(); dpRecChart = null; }
-  if (!J) { $("#dpRecTable").innerHTML = `<div class="muted small">추천기 결과 파일이 없습니다.</div>`; return; }
-  const sc = SCOPES.filter(s => J[s]);
-  const POL = [...new Set(sc.flatMap(s => Object.keys(J[s]["GRU고른정책_비율"] || {})))], pal0 = {P1: css("--tR"), P1R: "#b8bdc8", P2: css("--tC"), P3: css("--accent"), P4a: css("--t3"), P4b: css("--tB"), P1D: "#8fb3a3", P1T: "#c9a46b"};
-  const pal = new Proxy(pal0, {get: (o, k) => o[k] || "#9aa3b2"});
+  if (!A) { $("#dpRecTable").innerHTML = `<div class="muted small">유형별 권고 자료(ablation_v4.json)가 없습니다.</div>`; return; }
+  const TY = ["T1", "T2", "T3"].filter(t => A[t]);
+  const ci = v => v ? `${sg(100 * v[0])}% <span class="muted small">(${sg(100 * v[1])} ~ ${sg(100 * v[2])})</span>` : "—";
+  const col = v => !v ? "" : v[1] > 0 ? "color:var(--good)" : v[2] < 0 ? "color:var(--bad)" : "";
+  const p4c = t => { const r = S.find(x => x["유형"] === t && x["비교"] === "P4c 대 P4a"); return r ? {v: r["loss_won_감소율"], sig: r["loss_won_하"] > 0 ? 1 : r["loss_won_상"] < 0 ? -1 : 0} : null; };
+  const rec = t => { const a = A[t], fix = a["P1_대비"]["P3+fix"], sel = a["고르기_몫(P3+fix_대비)"]["P3+"], pp = a["P1_대비"]["P3+"];
+    if (sel[1] > 0 && pp[1] > 0) return `<b>손실 인지 배차(P3+)</b> — 운영 규칙 위에 배차안 고르기가 ${sg(100 * sel[0])}%를 더함`;
+    if (fix[1] > 0) return `<b>운영 규칙만</b>(배차는 지금 방식) — 배차안 고르기가 더하는 몫 확인 못 함(${sg(100 * sel[0])}%)`;
+    return `<b>배차는 지금 방식 유지</b>${fix[2] < 0 ? " — 운영 묶음을 그대로 쓰면 오히려 손해" : ""}${sel[1] > 0 ? `(배차안 고르기는 운영 묶음의 손해를 ${sg(100 * sel[0])}% 되돌릴 뿐)` : ""}`; };
   dpRecChart = new Chart($("#dpRec"), {type: "bar",
-    data: {labels: sc.map(scopeName), datasets: POL.map(p => ({label: polName(p), data: sc.map(s => 100 * (J[s]["GRU고른정책_비율"]?.[p] || 0)), backgroundColor: pal[p]}))},
-    options: {animation: false, maintainAspectRatio: false, indexAxis: "y", scales: {x: {stacked: true, max: 100, title: {display: true, text: "추천기가 고른 비율(%)"}}, y: {stacked: true}},
-      plugins: {legend: {position: "bottom", labels: {boxWidth: 12, font: {size: 11}}}, tooltip: {callbacks: {label: ctx => `${ctx.dataset.label}: ${Math.round(ctx.raw)}%`}}}}});
-  const top = s => { const o = J[s]["GRU고른정책_비율"] || {}; const p = Object.keys(o).sort((a, b) => o[b] - o[a])[0]; return p ? `${polName(p)} ${Math.round(100 * o[p])}%` : "—"; };
-  const c3 = v => v ? `${sg(v[0])}% <span class="muted small">(${sg(v[1])} ~ ${sg(v[2])})</span>` : "—";
-  $("#dpRecTable").innerHTML = `<table><thead><tr><th>유형</th><th>가장 많이 고른 방식</th><th class="num">추천대로 하면 ℃·분 감소</th><th class="num">시나리오</th></tr></thead><tbody>` +
-    sc.map(s => `<tr${s === "전체" ? ` style="font-weight:600"` : ""}><td>${esc(scopeName(s))}</td><td class="small">${esc(top(s))}</td><td class="num">${J[s]["시나리오"] < 30 ? `<span class="muted">표본 부족</span>` : c3(J[s]["GRU선택_P1대비감소"])}</td><td class="num${J[s]["시나리오"] < 30 ? " muted" : ""}">${fint(J[s]["시나리오"])}</td></tr>`).join("") +
-    `</tbody></table><div class="note">감소 = 지금 방식 대비 ℃·분 감소율 %(괄호 95% 구간, 새 시나리오, 시뮬레이터 안의 상대 차이). ℃·분 기준 탐색(시뮬레이터 v2)이며 운영 권고가 아닙니다. ${vword("H3", "돈 손실 기준 처음 가설(H3)")} ${vword("H3c", "돈 손실까지 보는 보완안 P3+(H3c, 확정 판정)")} <a class="ev" data-go="sim">판정 보기 →</a></div>`;
+    data: {labels: TY.map(scopeName), datasets: [
+      {label: "운영 규칙만", data: TY.map(t => 100 * A[t]["P1_대비"]["P3+fix"][0]), backgroundColor: css("--tC")},
+      {label: "손실 인지 배차(P3+, 운영 규칙 포함)", data: TY.map(t => 100 * A[t]["P1_대비"]["P3+"][0]), backgroundColor: css("--accent")}]},
+    options: {animation: false, maintainAspectRatio: false, indexAxis: "y", scales: {x: {title: {display: true, text: "지금 방식 대비 돈 손실 감소(%)"}}},
+      plugins: {legend: {position: "bottom", labels: {boxWidth: 12, font: {size: 11}}}, tooltip: {callbacks: {label: ctx => `${ctx.dataset.label}: ${sg(ctx.raw)}%`}}}}});
+  $("#dpRecTable").innerHTML = `<table><thead><tr><th>유형</th><th class="num">운영 규칙만</th><th class="num">P3+</th><th class="num">배차안 고르기가 더한 몫</th><th class="num">회복 대기 지침 P4c(따로 시험)</th><th>권고</th></tr></thead><tbody>` +
+    TY.map(t => { const a = A[t], q = p4c(t);
+      return `<tr><td>${esc(scopeName(t))}</td><td class="num" style="${col(a["P1_대비"]["P3+fix"])}">${ci(a["P1_대비"]["P3+fix"])}</td><td class="num" style="${col(a["P1_대비"]["P3+"])}">${ci(a["P1_대비"]["P3+"])}</td>
+        <td class="num" style="${col(a["고르기_몫(P3+fix_대비)"]["P3+"])}">${ci(a["고르기_몫(P3+fix_대비)"]["P3+"])}</td><td class="num" style="${q ? (q.sig > 0 ? "color:var(--good)" : q.sig < 0 ? "color:var(--bad)" : "") : ""}">${q ? `${sg(100 * q.v)}%${q.sig === 0 ? ` <span class="muted small">(구간 0 포함)</span>` : ""}` : "—"}</td><td class="small">${rec(t)}</td></tr>`; }).join("") +
+    `</tbody></table><div class="note">돈 손실 감소율 %(괄호 95% 구간, 시나리오 단위 부트스트랩). 초록 = 구간 하한 > 0, 빨강 = 상한 < 0. P3+ 판정(H3c)은 ${vstate("H3c")}이고, 운영 규칙만·고르기 몫으로 나눈 것은 같은 확정 실행을 다시 본 사후 탐색입니다(판정 아님). 손실 예측 모델은 GRU와 부스팅의 차이를 확인하지 못했습니다(외식 ${ci(A.T1?.["P3+_대_P3+gb"])}). 회복 대기 지침(P4c, ${vstate("H5c")})은 현장 관행 대비로 따로 시험했고 P3+와 함께 쓴 효과는 시험하지 않았습니다. 새벽·간선은 표본이 작아(200개) 권고에서 뺐습니다. 예전(v2) 추천기는 ℃·분 기준이고 대리 모델이 기준에 못 미쳐 쓰지 않습니다. <a class="ev" data-go="sim">판정 보기 →</a></div>`;
 }
 function renderRiseGrid() {
   const R = DS?.ops?.route?.recovery_rise || [];
