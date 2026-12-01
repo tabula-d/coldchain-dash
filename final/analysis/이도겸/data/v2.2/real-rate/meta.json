@@ -1,0 +1,63 @@
+{
+ "version": "synth-v2.2 (2026-11-27, v2.1 + 배송 유형 7개·센서 위치·하역 중 냉동기 OFF·화물 층(적재 위치·품목 노출)·예냉/대응 필요 정답)",
+ "policy": "v2.2",
+ "n": 1500,
+ "seed": 0,
+ "mode": "real-rate",
+ "agg": "first",
+ "n_backgrounds": 2344,
+ "n_backgrounds_used": 1500,
+ "max_reuse": 1,
+ "n_donors": {
+  "chilled": 2114,
+  "frozen": 823
+ },
+ "rates": {
+  "failure": 0.03,
+  "degradation": 0.06,
+  "overcool_2c": 0.15,
+  "overcool_1c": 0.05,
+  "tamper": 0.01,
+  "gaps_per_trip": 0.5,
+  "off_habit": 0.25,
+  "stop_frac": 0.3,
+  "defrost_frac": 0.3,
+  "precool_scale": 0.6,
+  "defrost_med_min": 180.0,
+  "g_ac_w_k": [
+   100.0,
+   400.0
+  ],
+  "kind_rates": {
+   "chilled": {
+    "mode_mismatch": 0.0036185996019540436,
+    "setpoint_high": 0.0,
+    "too_cold": 0.014474398407816174,
+    "no_cooling": 0.051745974307942824
+   },
+   "frozen": {
+    "mode_mismatch": 0.17456435340874352,
+    "setpoint_high": 0.0963008254356466,
+    "too_cold": 0.0,
+    "no_cooling": 0.01650871293182513
+   }
+  },
+  "_seed": 0
+ },
+ "door_eff_median": 0.3,
+ "weather_source": [
+  "기상청 API허브 ASOS",
+  "기상청 API허브 ASOS (일사는 서울 값)"
+ ],
+ "weather_period": [
+  "2025-12-01 00:00:00",
+  "2026-11-25 23:00:00"
+ ],
+ "sites": [
+  "대전",
+  "부산",
+  "서울",
+  "이천"
+ ],
+ "dt_s": 10.0
+}

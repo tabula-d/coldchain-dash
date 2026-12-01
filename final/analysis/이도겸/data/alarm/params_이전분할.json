@@ -1,0 +1,24 @@
+{
+ "thrA": {
+  "chilled": 0.3046787555495038,
+  "frozen": 0.10833365568353535
+ },
+ "thrB": {
+  "chilled": 12.000000000001,
+  "frozen": 13.000000000001
+ },
+ "thrB_all": {
+  "chilled": 15.000000000001,
+  "frozen": 16.000000000001
+ },
+ "budget3": {
+  "chilled": 200,
+  "frozen": 200
+ },
+ "budget3_match": {
+  "chilled": 30,
+  "frozen": 30
+ },
+ "step5": 50,
+ "rate3_target": 2.0
+}

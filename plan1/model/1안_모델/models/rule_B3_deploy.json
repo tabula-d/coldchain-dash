@@ -1,0 +1,136 @@
+{
+ "stage": "ex6_B3. 위밋 9번 1안 B 최종 모델 교체(m1_B → B3 = DL_B_ens + m1_B 순위평균) 배포 절차. 결과(학습·OOF 기준·온라인 점수)를 보기 전에 고정.",
+ "registered_at": "2026-11-28 16:57:22 KST — ex6 학습 실행·OOF 결합 점수 계산 전. 이때까지 읽은 것: ex4 코드·규칙, ex4 B1 캐시의 best_epoch(검증 조기종료 에폭)·학습 시간·nan_cols, coldeye_demo 코드·calib.json 구조. 새 시험 성적 없음.",
+ "basis": "ex4 사전 등록·독립 검증 결과(rule_dl.json amendment_v3 B3, results_dl_B.json): B3 vs m1_B '부분 우위'(냉동 FA10·FA20 우위, 냉장 판정 없음). 사용자가 B 최종 모델로 채택. 이 단계는 판정을 새로 하지 않음.",
+ "model": {
+  "B3": "score = 0.5·u_m1B(p_m1B) + 0.5·u_DL(p_DL), 종류(냉장/냉동)별 ECDF u (가중 0.5 고정, ex3/enslib rank_avg 와 같은 식; 배포에서는 ECDF 를 OOF 로 만듦 — 아래)",
+  "m1_B": "기존 시연 키트 models/m1_B_np.joblib (전체 운행 학습 HGB 3씨드, numpy 예측기) 그대로",
+  "DL_B_ens": "5구조(tcn, gru, lstm, trf, inc) × 씨드(0,1,2) 확률: 구조마다 씨드 평균 → 5구조 평균 (ex4 B1 score 와 같은 식)"
+ },
+ "dl_training_full": {
+  "code": "ex6_B3/train_full_B.py = ex4/train_dl_B.py 의 데이터·모델·배치·최적화 부분을 그대로 쓰고 아래만 바꿈",
+  "rows": "5블록 전체 B 결정 행(ex2/cache/B_rows.pkl, 184,669행), 결정 행 있는 시퀀스 전체",
+  "epochs_fixed": {
+   "tcn": 7,
+   "gru": 9,
+   "lstm": 7,
+   "trf": 9,
+   "inc": 9
+  },
+  "epochs_rule": "구조별 ex4 B1 CV 실행(5겹 × 씨드 3 = 15개, cache/B_<arch>_b1_f<f>_s<s>.pkl 'best_epoch' = 검증 블록 PR-AUC 최고 에폭)의 중앙값. 조기종료 없음, 마지막 에폭 가중치 사용.",
+  "best_epoch_source": {
+   "tcn": {
+    "f0_s0": 7,
+    "f0_s1": 10,
+    "f0_s2": 7,
+    "f1_s0": 9,
+    "f1_s1": 10,
+    "f1_s2": 7,
+    "f2_s0": 9,
+    "f2_s1": 9,
+    "f2_s2": 10,
+    "f3_s0": 6,
+    "f3_s1": 9,
+    "f3_s2": 7,
+    "f4_s0": 4,
+    "f4_s1": 6,
+    "f4_s2": 5
+   },
+   "gru": {
+    "f0_s0": 9,
+    "f0_s1": 10,
+    "f0_s2": 4,
+    "f1_s0": 6,
+    "f1_s1": 7,
+    "f1_s2": 10,
+    "f2_s0": 9,
+    "f2_s1": 9,
+    "f2_s2": 10,
+    "f3_s0": 10,
+    "f3_s1": 10,
+    "f3_s2": 10,
+    "f4_s0": 8,
+    "f4_s1": 10,
+    "f4_s2": 8
+   },
+   "lstm": {
+    "f0_s0": 9,
+    "f0_s1": 6,
+    "f0_s2": 4,
+    "f1_s0": 6,
+    "f1_s1": 7,
+    "f1_s2": 10,
+    "f2_s0": 7,
+    "f2_s1": 9,
+    "f2_s2": 10,
+    "f3_s0": 9,
+    "f3_s1": 10,
+    "f3_s2": 7,
+    "f4_s0": 7,
+    "f4_s1": 6,
+    "f4_s2": 5
+   },
+   "trf": {
+    "f0_s0": 10,
+    "f0_s1": 9,
+    "f0_s2": 6,
+    "f1_s0": 8,
+    "f1_s1": 10,
+    "f1_s2": 9,
+    "f2_s0": 10,
+    "f2_s1": 10,
+    "f2_s2": 6,
+    "f3_s0": 10,
+    "f3_s1": 10,
+    "f3_s2": 8,
+    "f4_s0": 8,
+    "f4_s1": 9,
+    "f4_s2": 7
+   },
+   "inc": {
+    "f0_s0": 6,
+    "f0_s1": 10,
+    "f0_s2": 10,
+    "f1_s0": 5,
+    "f1_s1": 7,
+    "f1_s2": 10,
+    "f2_s0": 9,
+    "f2_s1": 9,
+    "f2_s2": 7,
+    "f3_s0": 9,
+    "f3_s1": 9,
+    "f3_s2": 6,
+    "f4_s0": 10,
+    "f4_s1": 5,
+    "f4_s2": 6
+   }
+  },
+  "epochs_note": "전체 데이터는 1에폭 갱신 횟수가 CV(3블록 학습)의 약 5/3배 — 에폭 수를 그대로 씀(보정 안 함, 한계로 명시).",
+  "normalization": "채널: dlprep.fold_norm 과 같은 식(연속 채널 유효 마스크 행 평균·표준편차, [-8,8] 자름)을 전체 행으로. 스칼라(A 7개 B 결정 행 시각 값 + B_CORE 12개): 전체 B 결정 행 평균·표준편차(결측 제외), 결측 → 0 + 결측 지표(전체 B 결정 행에 결측 있는 B_CORE 열).",
+  "unchanged": "구조·설정(폭 32, dropout 0.1, trf 머리 2), lr(rule_dl amendment_v3: trf 0.001, 나머지 0.002), AdamW wd 1e-4, clip 1.0, BCE pos_weight 1, 배치 32·길이 정렬+U(0,30) 잡음·묶음 섞기, trf 256분 조각+119분 문맥, torch.manual_seed(seed)·np.random.default_rng(seed), 1스레드 2병렬, receptive_test 통과 assert.",
+  "runs": "15개 = 5구조 × 씨드 0,1,2"
+ },
+ "calibration_oof": {
+  "oof_m1_B": "ex2/cache/B_scores_f<f>.pkl['m1_B']['mean'] 의 블록 f 행(겹 f 시험 블록 = f) — coldeye_demo/dev/thresholds.py 와 같음",
+  "oof_DL": "ex4/cache/B_<arch>_b1_f<f>_s<s>.pkl 'p' 의 블록 f 행(겹 f 시험 블록), 씨드 평균 → 5구조 평균. 5블록 이어붙임",
+  "ecdf": "종류별, 위 OOF 점수로 coldeye_demo/dev/thresholds.py 의 ecdf_q(분위 압축: PQ = linspace(0,0.9,901) ∪ 1−geomspace(0.1,1e-6,3000) ∪ 1, 같은 x 는 중간순위)·u_apply(np.interp, 밖은 0/1) 를 그대로 씀(A ECDF 와 같은 방식). 결합 OOF 점수 = 압축 ECDF 로 변환한 0.5 평균",
+  "threshold": "coldeye_demo/dev/thresholds.py 의 B 절차 그대로(현재 calib.json m1_B 기준을 정한 방식): 종류별 격자 = evallib_ex2.qgrid(결합 OOF 점수) ∪ {inf}, 기준마다 evallib_B.EvB.alarm_e(블록, 종류, 점수, th) → EvB.metrics 를 5블록 합산, 짧은 이탈 오경보 비율 ≤ 0.10(기본)·≤ 0.20(민감) 중 gain_sum 최대(동점 큰 th). 경보 = 점수 ≥ th.",
+  "note": "OOF 점수를 기준 선택에 다 쓰므로 OOF 성적은 약간 낙관적(기존 calib 과 같은 한계). 배포 모델(전체 학습)과 OOF 모델(3블록 학습)의 점수 척도 차이도 같은 한계."
+ },
+ "reference_only (판정 아님)": "OOF 위 FA 10%·20% 종류별 평균 앞당김(분)·포착률·오경보 비율: B3 vs m1_B(기존 calib 값) 나란히 보고. ex4 결과의 OOF 판 재확인일 뿐, 우위·열위 판정 표현 안 씀.",
+ "numpy_inference": {
+  "file": "dl_numpy.py (5구조 forward, float64), 가중치 export = npz/joblib(numpy 배열만)",
+  "check_torch": "시퀀스 ≥300개(B 결정 행 있는 시퀀스, 씨드 고정 무작위, 냉장·냉동 포함)에서 torch float64 사본 출력 vs numpy 출력, 최대 확률 차이 목표 ≤ 1e-6(15개 모델 각각). 넘으면 구현 오류로 보고 고침(모델 선택 아님).",
+  "online": "운행 하나를 매분 받아 현재 시각 출력만: gru·lstm 은 은닉 상태 유지(증분), inc 는 Inception 중간값 이력 + GRU 상태 증분, tcn·trf 는 최근 120분 창(시작 전 0)으로 계산. 오프라인 전체 시퀀스 numpy 계산과 같은지 확인."
+ },
+ "demo_integration": {
+  "kit": "/mnt/user-data/outputs/coldeye_demo_v2 (coldeye_demo 복사 후 수정, 원본 불변)",
+  "score_B": "B3 결합 점수(0~1). 사건 없음·결측 분이면 0 (기존과 같음)",
+  "threshold_B": "새 calib.json B.by_fa_ratio[0.1 | 0.2][종류] (점수 ≥ 기준)",
+  "A": "변경 없음",
+  "requirements": "numpy, joblib, pandas, pyserial (torch·sklearn 없음)",
+  "online_offline_check": "운행 ≥20개(냉장·냉동 긴 이탈 포함, 씨드 고정 선택)를 server.State.push + models 점수 함수로 1분씩 넣고, B 결정 행(B_rows)마다 온라인 m1_B·DL_ens·B3 점수 vs 오프라인(학습 파이프라인 입력의 전체 시퀀스 numpy 계산 + 같은 ECDF) 최대 차이 보고",
+  "replay_check": "python server.py --replay demo_trips.csv --trip 2913 --ch 2 --speed 0 를 이전 키트·새 키트로 돌려 B 첫 경보 분 비교 기록"
+ },
+ "no_test_selection": "시험 블록 성적·OOF 성적으로 고르는 선택지 없음(모델·에폭·ECDF·기준 절차 모두 위에 고정). 기준값은 위 절차의 출력일 뿐."
+}

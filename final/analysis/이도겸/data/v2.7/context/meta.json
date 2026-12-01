@@ -1,0 +1,91 @@
+{
+ "version": "synth-v2.7 (2026-11-28, v2.6 + 실데이터 냉각 사이클 보정·가정 정리; 이전: 2026-11-28, v2.5 + 대표 배경 보정; 이전: 2026-11-27, v2.4 + 조사 인사이트: 공회전 능력 저하·빈 상자 회수 개방·간선 법정 휴게·센서 치우침·국산 과채 동결점)",
+ "policy": "v2.7",
+ "n": 1500,
+ "seed": 0,
+ "mode": "context",
+ "agg": "first",
+ "n_backgrounds": 3149,
+ "n_backgrounds_used": 1500,
+ "max_reuse": 1,
+ "n_donors": {
+  "chilled": 2114,
+  "frozen": 823
+ },
+ "rates": {
+  "failure": 0.004,
+  "degradation": 0.04,
+  "overcool_2c": 0.05,
+  "overcool_1c": 0.0,
+  "tamper": 0.01,
+  "gaps_per_trip": 0.5,
+  "off_habit": 0.25,
+  "stop_frac": 1.0,
+  "defrost_frac": 1.0,
+  "precool_scale": 0.6,
+  "defrost_med_min": 180.0,
+  "g_ac_w_k": [
+   20.0,
+   60.0
+  ],
+  "no_cooling_scale": 1.0,
+  "season_months": [
+   8,
+   9,
+   10,
+   11
+  ],
+  "chilled_miss_scale": 7.0,
+  "setting_scale": 0.0,
+  "gap_rate_long": 0.0,
+  "gap_off_p": 0.8,
+  "frozen_door_scale": 0.6,
+  "idle_cap": [
+   0.55,
+   0.75
+  ],
+  "drift_p": 0.0,
+  "rest_off_p": [
+   0.3,
+   0.6
+  ],
+  "tamper_off_p": 0.0,
+  "restart_fail_share": 0.0,
+  "bg_all": true,
+  "gap_rate": 0.0,
+  "probe_fault_p": 0.0,
+  "_trip_base": 900000,
+  "kind_rates": {
+   "chilled": {
+    "mode_mismatch": 0.0,
+    "setpoint_high": 0.0,
+    "too_cold": 0.0,
+    "no_cooling": 0.0
+   },
+   "frozen": {
+    "mode_mismatch": 0.0,
+    "setpoint_high": 0.0,
+    "too_cold": 0.0,
+    "no_cooling": 0.0
+   }
+  },
+  "bg_split": "train",
+  "_seed": 0
+ },
+ "n_gap_pool": 2853,
+ "door_eff_median": 0.3,
+ "weather_source": [
+  "Open-Meteo(ERA5)"
+ ],
+ "weather_period": [
+  "2026-08-01 00:00:00",
+  "2026-11-25 23:00:00"
+ ],
+ "sites": [
+  "대전",
+  "부산",
+  "서울",
+  "이천"
+ ],
+ "dt_s": 10.0
+}

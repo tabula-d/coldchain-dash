@@ -1,0 +1,26 @@
+{
+ "code_sha256": "d553121e2e828bcd75724eca675de93c8aa3d97a6dc03d60c330255874957b55",
+ "cfg": {
+  "model": "GRU 1층 64 + 선형",
+  "window_min": 60,
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "batch": 512,
+  "steps_per_check": 200,
+  "max_checks": 50,
+  "patience": 6
+ },
+ "fracs": [
+  0.1,
+  0.25,
+  0.5,
+  1.0
+ ],
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "made": "2026-11-29 22:37:10",
+ "train_minutes": 3.485085876782735
+}

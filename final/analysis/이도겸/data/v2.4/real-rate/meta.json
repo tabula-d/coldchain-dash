@@ -1,0 +1,75 @@
+{
+ "version": "synth-v2.4 (2026-11-27, v2.3 + 위밋 기준 분포 보정 + 데이터 품질 층(센서 이상값·결측·비현실 값, 박상원 방식 개선))",
+ "policy": "v2.4",
+ "n": 1500,
+ "seed": 0,
+ "mode": "real-rate",
+ "agg": "first",
+ "n_backgrounds": 2450,
+ "n_backgrounds_used": 1500,
+ "max_reuse": 1,
+ "n_donors": {
+  "chilled": 2114,
+  "frozen": 823
+ },
+ "rates": {
+  "failure": 0.05,
+  "degradation": 0.1,
+  "overcool_2c": 0.05,
+  "overcool_1c": 0.02,
+  "tamper": 0.01,
+  "gaps_per_trip": 0.5,
+  "off_habit": 0.25,
+  "stop_frac": 0.3,
+  "defrost_frac": 0.3,
+  "precool_scale": 0.6,
+  "defrost_med_min": 180.0,
+  "g_ac_w_k": [
+   20.0,
+   60.0
+  ],
+  "no_cooling_scale": 1.0,
+  "season_months": [
+   8,
+   9,
+   10,
+   11
+  ],
+  "chilled_miss_scale": 3.0,
+  "setting_scale": 1.0,
+  "gap_rate_long": 0.08,
+  "gap_off_p": 0.8,
+  "frozen_door_scale": 0.6,
+  "kind_rates": {
+   "chilled": {
+    "mode_mismatch": 0.0036185996019540436,
+    "setpoint_high": 0.0,
+    "too_cold": 0.014474398407816174,
+    "no_cooling": 0.051745974307942824
+   },
+   "frozen": {
+    "mode_mismatch": 0.17456435340874352,
+    "setpoint_high": 0.0963008254356466,
+    "too_cold": 0.0,
+    "no_cooling": 0.01650871293182513
+   }
+  },
+  "_seed": 0
+ },
+ "n_gap_pool": 2853,
+ "door_eff_median": 0.3,
+ "weather_source": [
+  "Open-Meteo(ERA5)"
+ ],
+ "weather_period": [
+  "2026-08-01 00:00:00",
+  "2026-11-25 23:00:00"
+ ],
+ "sites": [
+  "대전",
+  "부산",
+  "서울",
+  "이천"
+ ],
+ "dt_s": 10.0
+}

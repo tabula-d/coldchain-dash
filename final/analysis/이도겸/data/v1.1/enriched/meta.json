@@ -1,0 +1,47 @@
+{
+ "version": "synth-v1.1 (2026-11-27, 외기 = 기상청 API허브 ASOS)",
+ "n": 1500,
+ "seed": 0,
+ "mode": "enriched",
+ "agg": "first",
+ "n_backgrounds": 794,
+ "rates": {
+  "failure": 0.08,
+  "degradation": 0.15,
+  "overcool_2c": 0.3,
+  "overcool_1c": 0.05,
+  "tamper": 0.03,
+  "gaps_per_trip": 0.5,
+  "off_habit": 0.25,
+  "kind_rates": {
+   "chilled": {
+    "mode_mismatch": 0.0036185996019540436,
+    "setpoint_high": 0.0,
+    "too_cold": 0.014474398407816174,
+    "no_cooling": 0.051745974307942824
+   },
+   "frozen": {
+    "mode_mismatch": 0.17456435340874352,
+    "setpoint_high": 0.0963008254356466,
+    "too_cold": 0.0,
+    "no_cooling": 0.01650871293182513
+   }
+  }
+ },
+ "door_eff_median": 0.3,
+ "weather_source": [
+  "기상청 API허브 ASOS",
+  "기상청 API허브 ASOS (일사는 서울 값)"
+ ],
+ "weather_period": [
+  "2025-12-01 00:00:00",
+  "2026-11-25 23:00:00"
+ ],
+ "sites": [
+  "대전",
+  "부산",
+  "서울",
+  "이천"
+ ],
+ "dt_s": 10.0
+}
