@@ -848,7 +848,11 @@ async function loadDatasets() {
     $("#mode").textContent = "";
     if (GH.repo && GH.token) {
       try { await ghLoad(false); } catch (e) { if (/토큰/.test(e.message)) store.set("dash.brand", null); showGhForm(e.message); return; }
-    } else { showGhForm(); return; }
+    } else {                                        /* 토큰이 없으면 공개 저장소에 함께 올린 데이터 묶음(data/dashboard_data.json)을 읽는다 */
+      $("#triplist").innerHTML = `<div class="empty">공개 데이터 묶음을 불러오는 중…</div>`;
+      try { const r = await fetch("data/dashboard_data.json", {cache: "no-cache"}); if (r.ok) { STATIC = await r.json(); STATIC.pub = true; window.DASH_DATA = STATIC; } } catch (e) {}
+      if (!STATIC?.datasets) { STATIC = null; showGhForm(); return; }
+    }
   }
   loadExtra();
   const list = await api("datasets");
@@ -856,7 +860,7 @@ async function loadDatasets() {
   const want = new URLSearchParams(location.search).get("ds");
   const first = list.find(d => d.has_trips && d.id === want) || list.find(d => d.has_trips);
   if (first) { $("#ds").value = first.id; loadDataset(first.id); }
-  $("#mode").textContent = STATIC?.gh ? `데이터 ${STATIC.built} · 학습 ${STATIC.runsBuilt}` : STATIC ? `묶음 파일 · ${STATIC.built}` : "로컬 서버";
+  $("#mode").textContent = STATIC?.gh ? `데이터 ${STATIC.built} · 학습 ${STATIC.runsBuilt}` : STATIC?.pub ? `공개 데이터 묶음 · ${STATIC.built}` : STATIC ? `묶음 파일 · ${STATIC.built}` : "로컬 서버";
   $("#ghLogout").hidden = !STATIC?.gh;
 }
 $("#ds").onchange = e => loadDataset(e.target.value);
