@@ -88,6 +88,9 @@ def tables():
     if cmp_ is not None:
         v = cmp_[cmp_.구간 == "검증"]
         out["cmp"] = v[["방식", "경보_10h", "포착률", "포착률_등록", "리드_중앙", "℃분_덮음", "관리자대기열_10h", "비고"]].where(v.notna(), None).to_dict("records")
+    fin = _csv("경보비교_봉인.csv")                                       # 보류해 둔 평가 구간(최종, 12-01 열기) — 요약 표만
+    if fin is not None:
+        out["cmp_final"] = fin[["방식", "경보_10h", "포착률", "포착률_등록", "리드_중앙"]].where(fin.notna(), None).to_dict("records")
         tr = cmp_[cmp_.구간 == "학습"]                                # 실험 감사 E5: 학습 구간 포착(우위가 검증 구간에만 있는지 보이기)
         out["cmp_train"] = tr[["방식", "포착률_등록"]].where(tr.notna(), None).to_dict("records")
     fl = _csv("④관제부하_차량수_검증.csv")

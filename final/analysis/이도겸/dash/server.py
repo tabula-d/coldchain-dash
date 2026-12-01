@@ -694,7 +694,8 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/rank.html":                   # 관제 보조 순위(검증 구간 실데이터 재생, explore16/rank_card.py)
                 return self._send(200, open(os.path.join(HERE, "rank.html"), "rb").read(), "text/html; charset=utf-8")
             if u.path == "/api/rank":
-                p = os.path.join(ROOT, "out", "explore16", "rank_card.json")
+                from 이도겸.dash import build as _b
+                p = _b.rank_files().get("rank.json") or os.path.join(ROOT, "out", "explore16", "rank_card.json")   # 평가 구간 E3 결과를 붙인 것(있으면)
                 if not os.path.exists(p):
                     return self._send(404, json.dumps({"error": "python -m 이도겸.explore16.rank_card 먼저"}, ensure_ascii=False).encode(), "application/json; charset=utf-8")
                 return self._send(200, open(p, "rb").read(), "application/json; charset=utf-8")

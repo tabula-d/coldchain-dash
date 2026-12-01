@@ -176,7 +176,7 @@ def _evidence():
                 if g5 and ver == "v4" and os.path.exists(gf):            # 감사 6-D20: G5는 처음 100개 시나리오 — 그 표본의 기준 감소율
                     bse = GG[GG.가정 == "기준"].set_index("type").get("loss_won:P3+-P1%")
                     if bse is not None and "T2" in bse.index:
-                        g5s += f"(처음 100개 시나리오, T2 기준 감소 {bse['T2']:.1f}% — 확정 전체보다 큰 표본)"
+                        g5s += f"(처음 100개 시나리오 — 그 표본의 T2 기준 감소 {bse['T2']:.1f}%로 확정 전체보다 효과가 큰 표본)"
                 hm = os.path.join(ROUTE, "h3c_method_check.json")
                 hmt = ""
                 if ver == "v4" and h == "H3c" and os.path.exists(hm):
@@ -213,7 +213,7 @@ def hypotheses(hyps, holm_plan=None):
         if r["id"] in REPORT_ONLY:                   # 변경 19: v3 확정 가설은 Holm 밖, 보고만(근거 문장은 그대로)
             r["verdict"] = "보고만"; r["evidence"] = f"{REPORT_ONLY[r['id']]} · {r['evidence'] or ''}".rstrip(" ·")
     final = bool(hp) and all(r["verdict"] != "대기" for r in rows if r["in_holm"]) and any(r["in_holm"] for r in rows)
-    return dict(rows=rows, holm_plan=list(holm_plan or HOLM_SET), holm_file=_rel(hp) if hp else None, holm_note=screen(H["_주"]) if H.get("_주") else None, final=final)
+    return dict(rows=rows, holm_plan=list(holm_plan or HOLM_SET), holm_file=_rel(hp) if hp else None, holm_note=(("전제(시뮬레이터 패턴 1·2·5)는 보류해 둔 평가 구간에서 통과해 H3·H5·H3c·H5c를 최종 판정했습니다. 판정 파일: " + _rel(hp)) if final else screen(H["_주"])) if H.get("_주") else None, final=final)
 
 
 def extra_payload():
