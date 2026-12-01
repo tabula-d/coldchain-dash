@@ -168,7 +168,7 @@ loadRank().then(d => {
   D = d; const S = d.summary, ci = S["차이_GRU-B−지금이탈_95"];
   const T = [["GRU-B 예측 순", "main"], ["지금 이탈 크기 순", ""], ["들어온 순(무작위)", ""]];
   $("#tiles").innerHTML = T.map(([k, c]) => `<div class="tile ${c}"><div class="lab">${esc(k)} · 실제 상위 3건 포착(경보 ${d.bundle}건 묶음 기준)</div><div class="val">${pct(S[k]["상위3_포착"])}<small title="예측이 학습 구간 90% 분위 이상인 '큰 이탈 예상'이 실제 큰 이탈을 잡은 비율">큰 이탈 ${pct(S[k]["큰이탈_포착"])}</small></div></div>`).join("");
-  $("#tnote").textContent = (() => { const df = Math.round(S["GRU-B 예측 순"]["상위3_포착"] * 100) - Math.round(S["지금 이탈 크기 순"]["상위3_포착"] * 100);
+  $("#tnote").textContent = (() => { const df = Math.round((S["GRU-B 예측 순"]["상위3_포착"] - S["지금 이탈 크기 순"]["상위3_포착"]) * 100);
     return `경보 ${d.bundle}건이 동시에 와 있을 때(위 '지금 와 있는 경보'에서 건수를 바꿔도 이 칸은 ${d.bundle}건 기준), 실제로 가장 심해진 3건을 위 3줄에서 몇 건 잡는지입니다. GRU-B가 지금 이탈 크기 순보다 ${Math.abs(df)}%p ${df >= 0 ? "높습니다" : "낮습니다"}(운행 단위 95% ${Math.round(ci[0] * 100)}~${Math.round(ci[1] * 100)}%p).`; })();
   const sgp = v => (v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(1);              // 검증 7: '−' 표기
   if (d.e1?.chilled_ci) { const t = `(두 칸 동시 − 이 칸만 ${sgp(d.e1.chilled_diff)}%p, 95% ${sgp(d.e1.chilled_ci[0])}~${sgp(d.e1.chilled_ci[1])}%p)`; $("#e1c").textContent = t; CAUSE.chilled.act += ` ${t}`; }
