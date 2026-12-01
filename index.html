@@ -1332,7 +1332,8 @@ let thChart = null;
 const thKey = (a, b, c) => `${a ?? ""}|${b ?? ""}|${c ?? ""}`;
 const thNum = v => v === "" || v == null ? null : +v;
 function renderThr() {
-  const G = DS?.ops?.company?.thr_grid || [];
+  const C = DS?.ops?.company || {};
+  const G = C.thr_grid || [];
   if (!G.length) { $("#thKpis").innerHTML = `<div class="muted small">기준값 표(기준값_격자_검증.csv)가 없습니다.</div>`; return; }
   const cur = G.find(r => r["현행"]), rows = G.filter(r => !r["현행"]);
   const idx = new Map(rows.map(r => [thKey(r.a, r.b, r.budget), r]));
