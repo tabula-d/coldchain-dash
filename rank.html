@@ -89,8 +89,8 @@ svg.sp{display:block}
     <details style="margin-top:10px">
       <summary>어떻게 계산했나</summary>
       <ul>
-        <li>경보 시점: 검증 구간(실데이터, 봉인 구간 아님)에서 범위를 벗어나고 이탈이 시작된 지 5분 안인 시점 <span id="dn"></span>.</li>
-        <li>30분 예측: GRU-B(최근 30분 1분 기록 + 운행 값, 팀원 변수인 두 칸 변화·냉각 반응 포함). 다음 30분 범위 밖 정도 합(℃·분)을 예측합니다. 검증 구간 평균 오차는 단순 예측(지금 이탈 × 30분)보다 <span id="c30">—</span>.</li>
+        <li>경보 시점: 검증 구간(실데이터, 보류해 둔 평가 구간 아님)에서 범위를 벗어나고 이탈이 시작된 지 5분 안인 시점 <span id="dn"></span>.</li>
+        <li>30분 예측: GRU-B(최근 30분 1분 기록 + 운행 값, 팀원 변수인 두 칸 변화·냉각 반응 포함). 다음 30분 범위 밖 정도 합(℃·분)을 예측합니다. 검증 구간 평균 오차는 단순 예측(지금 이탈 × 30분)보다 <span id="c30">—</span>.<span id="c30s"></span></li>
         <li>큰 이탈 예상: 예측이 학습 구간 90% 분위(<span id="bigv"></span> ℃·분) 이상.</li>
         <li>두 칸 함께 상승: 다른 칸이 최근 5분에 2℃ 이상 오름(학습 구간에서 고른 값). 냉동 칸이 범위 밖(대부분 상한 위)으로 나갈 때만 긴 이탈과 관련 있었습니다. 냉장 칸은 차이를 확인하지 못했습니다<span id="e1c"></span>. 이 칸 종류별 결과는 결과를 본 뒤 나눈 탐색 값이고(다중 비교 보정 없음), 그 분석은 이탈 시작 직전 5분 변화로 재서 이 카드의 '경보 시점 최근 5분'과 정의가 조금 다릅니다. 원인(냉동기·시동 정지인지)은 실데이터에 냉동기 상태가 없어 확인하지 못했습니다. 그래서 '확인 권장'만 씁니다.</li>
         <li>위 비교: 경보 <span id="bs"></span>건이 한꺼번에 와 있는 묶음(같은 운행은 한 번만)을 <span id="nb"></span>번 뽑아, 실제로 가장 심해진 3건을 각 방식의 상위 3건이 몇 건 잡는지 평균 낸 값입니다.</li>
@@ -178,6 +178,7 @@ loadRank().then(d => {
     const c = d.by_cause.find(x => x.cause === k); if (!c) return "";
     return `<div><span class="badge ${CAUSE[k].cls}">${nm[k]}</span><div class="n">경보 ${c.n}건 · 실제 30분 평균 ${c["실제_평균"].toFixed(0)} ℃·분 · 큰 이탈 ${pct(c["큰이탈_비율"])}</div><div>${CAUSE[k].act}</div></div>`;
   }).join("");
+  if (d.cum30_sealed) { const s = d.cum30_sealed; $("#c30s").textContent = ` 보류해 둔 평가 구간(최종, ${s.운행 ?? "—"}운행)에서는 ${Math.abs(s.MAE_감소).toFixed(1)} ℃·분 ${s.MAE_감소 >= 0 ? "작았습니다" : "컸습니다"}(95% ${s.ci[0].toFixed(1)}~${s.ci[1].toFixed(1)}, S1 ${s.통과 ? "통과" : "미통과"}).`; }
   if (d.cum30) $("#c30").textContent = `${Math.abs(d.cum30.MAE_감소).toFixed(1)} ℃·분 ${d.cum30.MAE_감소 >= 0 ? "작습니다" : "큽니다"}(95% ${d.cum30.ci[0].toFixed(1)}~${d.cum30.ci[1].toFixed(1)})`;
   $("#dn").textContent = `(${d.n.toLocaleString()}건)`; $("#bigv").textContent = d.big; $("#bs").textContent = d.bundle; $("#nb").textContent = d.n_bundles.toLocaleString();
   $("#sizes").innerHTML = [8, 12, 20].map(n => `<button data-n="${n}" class="${n === size ? "on" : ""}">${n}건</button>`).join("");

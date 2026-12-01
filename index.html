@@ -403,7 +403,7 @@ try {
 <!-- 경보 설정 -->
 <section class="page" id="p-settings"><div class="wrap">
   <div class="card"><h2>경보 규칙 <span class="new">NEW 경보 로직 명세</span></h2>
-    <div class="sub">현행 규칙은 '범위 밖 기록 1건이면 즉시 알림 + 같은 차량 20분 재알림 제한' 하나입니다. 제안 체계는 알림을 네 종류로 나누고, 종류마다 켜지는 조건·문턱·받는 사람을 정합니다. 예고 모델은 실운행 학습 구간(0~60%)에서 학습했고, 문턱·예산은 검증 구간(60~80%)에서 골랐습니다. 같은 구간에서 고르고 잰 값이라 낙관적이며, 최종 판정은 보류해 둔 평가 구간에서 합니다.</div>
+    <div class="sub">현행 규칙은 '범위 밖 기록 1건이면 즉시 알림 + 같은 차량 20분 재알림 제한' 하나입니다. 제안 체계는 알림을 네 종류로 나누고, 종류마다 켜지는 조건·문턱·받는 사람을 정합니다. 예고 모델은 실운행 학습 구간(0~60%)에서 학습했고, 문턱·예산은 검증 구간(60~80%)에서 골랐습니다. 같은 구간에서 고르고 잰 값이라 낙관적입니다. 최종 판정은 보류해 둔 평가 구간에서 따로 했습니다(근거 · 도입 효과의 H1 줄).</div>
     <div id="stRules" style="overflow:auto"></div>
     <div class="note">같은 칸에서 10분 안에 겹친 알림은 하나로 묶습니다. 냉장 칸이 하한 아래로 내려간 알림은 '너무 차가움'으로 바꿔 할 일을 '설정온도 올리기'로 보냅니다.</div></div>
   <div class="card"><h2>기준값 시뮬레이터 — 바꾸면 결과가 바로 <span class="new">NEW 임계값 리포트</span></h2>
@@ -565,7 +565,7 @@ try {
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="tabs" id="rtTabs" style="margin:0"></div><span id="rtState" class="small"></span></div>
     <div id="rtTable" style="overflow:auto;margin-top:10px"></div>
     <div id="rtVerdict" style="margin-top:10px"></div></div>
-  <div class="card"><h2>시뮬레이터 패턴 검증</h2><div class="sub">시뮬레이터가 실데이터 패턴(보정에 안 쓴 검증 구간)을 재현하는지. 통과한 패턴만 결론에 씁니다.</div><div id="patTable" style="overflow:auto"></div></div>
+  <div class="card"><h2>시뮬레이터 패턴 검증</h2><div class="sub">시뮬레이터가 실데이터 패턴(보정에 안 쓴 구간 — 최종은 보류해 둔 평가 구간)을 재현하는지. 통과한 패턴만 결론에 씁니다.</div><div id="patTable" style="overflow:auto"></div></div>
 </div></section>
 
 <!-- 데이터 -->
@@ -581,7 +581,7 @@ try {
 <div style="padding:16px 16px 0"><div class="card" id="expCard" style="display:none">
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">실험 요약</b>
     <select id="expSel"></select><span id="expState" class="small"></span></div>
-  <div class="small muted" style="margin-top:4px">실데이터 운행번호 0~60% 학습 · 60~80% 검증(고르기) · 80~100% 봉인(마지막 한 번). 여기 점수는 모두 <b>검증 구간</b> PR-AUC입니다(통과 판정은 봉인 구간에서).</div>
+  <div class="small muted" style="margin-top:4px">실데이터 운행번호 0~60% 학습 · 60~80% 검증(고르기) · 80~100% 보류해 둔 평가 구간(최종 판정에 한 번 씀). 여기 점수는 모두 <b>검증 구간</b> PR-AUC입니다(최종 판정은 신뢰도 화면의 H2·H2′ 줄).</div>
   <div class="split2" style="margin-top:10px">
     <div><div class="small muted">실데이터 양 곡선 — 점 = 시드 평균, 세로 막대 = 시드 최소~최대, 마무리 학습 속도는 고른 값</div>
       <div class="chartbox" style="height:300px"><canvas id="expChart"></canvas></div></div>
@@ -612,7 +612,7 @@ try {
 </div></section>
 <section class="page" id="p-trust"><div class="wrap">
   <div class="card"><h2>사전 등록 가설 검정 상태 <span id="trHypState"></span></h2>
-    <div class="sub">처음에 고정한 핵심 가설 5개(H1~H5)와, 그 결과를 본 뒤 사전 등록 변경으로 새로 정한 가설(H3c·H5c처럼 번호 뒤에 글자)입니다. 최종 판정은 보류해 둔 평가 구간을 연 뒤 Holm 보정(유의수준 0.05)으로 한 번 합니다. Holm 결과가 없는 가설은 '대기'입니다.</div>
+    <div class="sub">처음에 고정한 핵심 가설 5개(H1~H5)와, 그 결과를 본 뒤 사전 등록 변경으로 새로 정한 가설(H3c·H5c처럼 번호 뒤에 글자)입니다. 최종 판정은 보류해 둔 평가 구간을 연 뒤 Holm 보정(유의수준 0.05, 7개 한 묶음)으로 한 번 했습니다. Holm 결과가 없는 가설은 '대기'입니다.</div>
     <div id="trHyp" style="overflow:auto"></div></div>
   <div class="card"><h2>시뮬레이터 패턴 검증</h2>
     <div class="sub">시뮬레이터가 실데이터 패턴을 재현하는지 칸·패턴별로 봅니다. 통과 = 시뮬레이터 값이 실데이터 95% 구간 안, 또는 실데이터 대비 ±30% 안(사전 등록 6절). 구간 밖이면서 ±30%로 통과한 줄은 '여유 작음'으로 표시합니다.</div>
@@ -700,7 +700,7 @@ const PAGES = {
   loss: {title: "손실 번역", area: "res", who: "화주 리포트·영업 근거", now: "손실 데이터 없음", add: "공기 ℃·분 → 화물 ℃·분 → 원, 누가 내나"},
   sim: {title: "배차 시뮬레이션", area: "res", who: "배차 기능 근거", now: "거리·시간 기준 배차", add: "온도 시뮬레이터로 배차 정책 상대 비교"},
   data: {title: "데이터", area: "res", who: "분석 팀", now: "", add: "실데이터와 가상데이터 구성, 사실감 점검"},
-  runs: {title: "모델 학습", area: "res", who: "분석 팀", now: "", add: "실험별 학습 상태, 검증 점수, 봉인 상태"},
+  runs: {title: "모델 학습", area: "res", who: "분석 팀", now: "", add: "실험별 학습 상태, 검증 점수, 평가 구간 상태"},
   truck3d: {title: "탑차 3D", area: "res", who: "설명·교육(기사·화주·발표)", now: "", add: "문 열림·검수 대기 냉동기 끄기·난방·엽채 위치가 칸 안 위치별 화물 온도를 어떻게 바꾸는지(단순 모델) · 실시간 관제의 '3D로 보기'로 실제 운행 재생(센서는 실제, 화물 겉면은 추정)"},
   trust: {title: "신뢰도", area: "res", who: "도입 검토·분석 팀", now: "", add: "사전 등록 가설 상태, 시뮬레이터 패턴 검증, 독립 검토·재계산, 사전 등록 변경 기록"}};
 let CUR_PAGE = "live";
@@ -1069,7 +1069,7 @@ async function showTrip(trip) {
     (meta.loss != null ? chip("이탈 ℃·분", fint(meta.loss), meta.loss > 0 ? "hot" : "", `운행 중 ${fint(meta.loss1)} · 종료 직전 ${fint(meta.loss2)}`) : "") +
     (prop ? chip("알림", prop.length, "info") + (mgr.length ? chip("관리자 대기열", mgr.length) : "") : "") +
     (showRule ? chip("현행 규칙 알림", rule.length) : "") +
-    (P ? chip(`${esc(P.label || "모델")} 알림`, pt ? model.length : "예측 없음", "", P.sealed_dropped ? `봉인 운행 예측 ${P.sealed_dropped}개는 뺌` : "") : "") +
+    (P ? chip(`${esc(P.label || "모델")} 알림`, pt ? model.length : "예측 없음", "", P.sealed_dropped ? `평가 구간 운행 예측 ${P.sealed_dropped}개는 뺌` : "") : "") +
     (meta.krw_gen ? chip("손실 어림", `${fwon(meta.krw_gen)}`, "", `일반 거래처 기준 · 검수형 급식 ${fwon(meta.krw_sch)}`) : "") +
     (S.setup?.length ? chip("출발 설정 점검", S.setup.map(x => `${x.ch}채널`).join("·"), "info") : "") +
     (meta.always ? chip("내내 범위 밖 칸", "있음") : "") + (DS.real ? "" : chip("대응 필요 사건(정답)", S.events.filter(e => e.needs_action).length));
@@ -1342,7 +1342,7 @@ function renderThr() {
   $$("#thPre button").forEach(x => x.classList.toggle("on", x.dataset.p === pre));
   if (!r || !cur) { $("#thKpis").innerHTML = `<div class="muted small">이 조합은 계산되지 않았습니다.</div>`; return; }
   const d = 1 - r["경보_10h"] / cur["경보_10h"], dp = 100 * (r["포착률_등록"] - cur["포착률_등록"]);
-  $("#thKpis").innerHTML = kpi("실시간 알림(관제·기사, 10시간당, 검증 구간)", `${f1(cur["경보_10h"])} → <b>${f1(r["경보_10h"])}</b>건`, (d >= 0 ? `현행 대비 ${fpct(d)} 적음` : `현행 대비 ${fpct(-d)} 많음`) + (C.h1?.["감소율_대기열포함"] != null ? ` · 권고안은 관리자 대기열까지 세면 ${fpct(C.h1["감소율_대기열포함"], 1)} 감소` : ""), d >= 0 ? "var(--good)" : "var(--bad)") +
+  $("#thKpis").innerHTML = kpi("실시간 알림(관제·기사, 10시간당, 검증 구간)", `${f1(cur["경보_10h"])} → <b>${f1(r["경보_10h"])}</b>건`, (d >= 0 ? `현행 대비 ${fpct(d)} 적음` : `현행 대비 ${fpct(-d)} 많음`) + ((C.h1_val || C.h1)?.["감소율_대기열포함"] != null ? ` · 권고안은 관리자 대기열까지 세면 ${fpct((C.h1_val || C.h1)["감소율_대기열포함"], 1)} 감소` : ""), d >= 0 ? "var(--good)" : "var(--bad)") +
     kpi("긴 이탈 포착", `${fpct(cur["포착률_등록"], 1)} → <b>${fpct(r["포착률_등록"], 1)}</b>`, `${dp >= 0 ? "+" : "−"}${Math.abs(dp).toFixed(1)}%p (사전 등록 비열등 한계 −5%p)`, dp >= -5 ? "var(--good)" : "var(--bad)") +
     kpi("긴 이탈로 굳기 전 여유(중앙)", r["리드_중앙"] == null ? "—" : `${fint(r["리드_중앙"])}분`, `현행 ${fint(cur["리드_중앙"])}분(기록 즉시 알림이라 길지만 알림이 많음)`) +
     kpi("벗어난 양 중 알림 뒤 몫", fpct(r["덮음"]), `알림이 간 뒤에 생긴 벗어난 ℃·분 비율(대응할 수 있었던 몫) · 현행 ${fpct(cur["덮음"])}`) +
@@ -1612,8 +1612,8 @@ function renderImpact() {
   const MB = DS?.ops?.route?.missing_base || {}, kB = MB["B_문턱_분"]?.chilled;
   const mNote = ME.length ? `<div class="note">결측 강건성(검증 구간, 사전 등록 변경 22 탐색): 같은 분의 두 칸 기록을 인위로 지우면 포착(H1 정의)이 현행 ${[0.05, 0.1, 0.2].map(x => fpct(me("무작위", x, "기준선"))).join(" · ")} 대 제안 ${[0.05, 0.1, 0.2].map(x => fpct(me("무작위", x, "제안 체계"))).join(" · ")}(누락 5 · 10 · 20%). 무작위·짧은 공백에서 약해집니다(${e5Tail(DS?.ops?.route) || "—"}). 제안 체계의 지속 경보가 냉장 이탈 시작 ${kB ?? "—"}분째${kB === 15 ? "(H1 포착 창의 끝 = 냉장 긴 이탈 30분의 절반)" : ""}에 울려 짧은 공백에도 늦어지기 때문입니다. 실데이터 검증 구간의 원래 결측은 ${MB["원래_결측률"] != null ? fpct(MB["원래_결측률"], 2) : "—"}라 지금 판정에 주는 영향은 작을 것으로 추정합니다(5% 미만은 시험하지 않음). 도입 때는 차량별 결측률을 감시하고 결측이 많은 차량에는 현행 즉시 알림을 함께 씁니다.</div>` : "";
   const qNote = (() => { const b = rows.find(r => /^기준선/.test(r["방식"])), pr = rows.find(r => /^제안 체계 변형/.test(r["방식"])), r5 = rows.find(r => /^⑤ 고정 20분/.test(r["방식"]));   // 감사 5-2
-    return b && pr && pr["관리자대기열_10h"] != null ? `<div class="note">H1의 경보 수는 관제 실시간 경보이고, 출발 설정 점검(①) 칸의 이후 경보는 관리자 대기열로 보내 세지 않습니다(이 규칙은 사전 등록 H1 문장에 없어 사후 명시). ${(() => { const hh = C.h1 || {}, q = hh["감소율_대기열포함"]; return q != null ? `대기열을 관제 화면과 같은 규칙(같은 칸 10분 병합)으로 세면 10시간당 ${f1(hh["대기열_10h"])}건이고, 대기열 포함 감소율은 ${fpct(q, 1)}(95% ${fpct(hh["대기열포함_하"], 1)}~${fpct(hh["대기열포함_상"], 1)})로 30% 기준 ${q < 0.3 ? "아래" : "위"}입니다. 설정 점검 칸을 뺀 현행 규칙 대비 감소율은 ${fpct(hh["감소율_설정칸뺀기준선대비"], 1)}(95% ${fpct(hh["설정칸뺀기준선대비_하"], 1)}~${fpct(hh["설정칸뺀기준선대비_상"], 1)})입니다.` : `대기열(10시간당 ${f1(pr["관리자대기열_10h"])}건, 병합 전 행 수 — 과대)까지 세면 감소율은 ${fpct(1 - (pr["경보_10h"] + pr["관리자대기열_10h"]) / b["경보_10h"], 1)}입니다.`; })()} 제안 체계의 포착은 검증 구간에서 현행보다 ${pp1(C.h1?.["포착차이"])}%p(95% ${pp1(C.h1?.["포착차이_하"])}~${pp1(C.h1?.["포착차이_상"])}%p)로 차이를 확인하지 못했고(학습 구간 ${pp1(trainCapDiff(C))}%p), 문턱도 검증 구간에서 골랐습니다.</div>` : ""; })();
-  $("#imH1").innerHTML = (h ? `<span class="chip ${h["통과"] ? "info" : ""}">사전 등록 가설 H1(${h1Where(h)}): 경보 ${fpct(h["경보감소율"])} 감소 [${fpct(h["감소율_하"])}, ${fpct(h["감소율_상"])}], 포착 ${pp1(h["포착차이"])}%p [${pp1(h["포착차이_하"])}, ${pp1(h["포착차이_상"])}]<b>${h["통과"] ? (h._구간 === "봉인" ? "통과" : "통과(예행)") : "미통과"}</b></span> <span class="small muted">판정은 보류해 둔 평가 구간을 연 뒤 한 번</span>` : "") + qNote + mNote;
+    return b && pr && pr["관리자대기열_10h"] != null ? `<div class="note">H1의 경보 수는 관제 실시간 경보이고, 출발 설정 점검(①) 칸의 이후 경보는 관리자 대기열로 보내 세지 않습니다(이 규칙은 사전 등록 H1 문장에 없어 사후 명시). ${(() => { const hh = C.h1_val || C.h1 || {}, q = hh["감소율_대기열포함"]; return q != null ? `대기열을 관제 화면과 같은 규칙(같은 칸 10분 병합)으로 세면 10시간당 ${f1(hh["대기열_10h"])}건이고, 대기열 포함 감소율은 ${fpct(q, 1)}(95% ${fpct(hh["대기열포함_하"], 1)}~${fpct(hh["대기열포함_상"], 1)})로 30% 기준 ${q < 0.3 ? "아래" : "위"}입니다. 설정 점검 칸을 뺀 현행 규칙 대비 감소율은 ${fpct(hh["감소율_설정칸뺀기준선대비"], 1)}(95% ${fpct(hh["설정칸뺀기준선대비_하"], 1)}~${fpct(hh["설정칸뺀기준선대비_상"], 1)})입니다.` : `대기열(10시간당 ${f1(pr["관리자대기열_10h"])}건, 병합 전 행 수 — 과대)까지 세면 감소율은 ${fpct(1 - (pr["경보_10h"] + pr["관리자대기열_10h"]) / b["경보_10h"], 1)}입니다.`; })()} 제안 체계의 포착은 검증 구간에서 현행보다 ${pp1((C.h1_val || C.h1)?.["포착차이"])}%p(95% ${pp1((C.h1_val || C.h1)?.["포착차이_하"])}~${pp1((C.h1_val || C.h1)?.["포착차이_상"])}%p)로 차이를 확인하지 못했고(학습 구간 ${pp1(trainCapDiff(C))}%p), 문턱도 검증 구간에서 골랐습니다.</div>` : ""; })();
+  $("#imH1").innerHTML = (h ? `<span class="chip ${h["통과"] ? "info" : ""}">사전 등록 가설 H1(${h1Where(h)}): 경보 ${fpct(h["경보감소율"])} 감소 [${fpct(h["감소율_하"])}, ${fpct(h["감소율_상"])}], 포착 ${pp1(h["포착차이"])}%p [${pp1(h["포착차이_하"])}, ${pp1(h["포착차이_상"])}]<b>${FIN("H1") ? `자기 기준 ${h["통과"] ? "충족" : "미충족"} · ${vstate("H1")}` : h["통과"] ? "통과(예행)" : "미통과"}</b></span> <span class="small muted">${FIN("H1") ? `경보 감소 p ${fp(pfloor(h["p_a"]))} · 포착 비열등(−5%p) p ${fp(pfloor(h["p_b"]))} → H1 p ${fp(pfloor(h["p_H1"]))}, Holm 7개 보정 ${fp(FIN("H1").holm_p)}. 평가 구간 대기열 포함 감소율 ${fpct(h["감소율_대기열포함"], 1)}(보고만). 아래 표와 설명은 검증 구간 값입니다.` : "판정은 보류해 둔 평가 구간을 연 뒤 한 번"}</span>` : "") + qNote + mNote;
   $("#imCmp").innerHTML = table(["방식", "10시간당 경보", "포착(H1 정의)", "포착(확정 전까지)", "여유(분)", "덮음", "관리자 대기열/10h(병합 전)", "비고"],
     rows.map(r => [/^기준선|^제안 체계/.test(r["방식"]) ? WAY(r["방식"]) : plain(r["방식"]), r["경보_10h"], fpct(r["포착률_등록"]), fpct(r["포착률"]), r["리드_중앙"], fpct(r["℃분_덮음"]), r["관리자대기열_10h"], plain(r["비고"] || "")]), 1);
   $$("#imCmp tbody tr").forEach((tr, i) => { const w = String(rows[i]["방식"]); if (w.startsWith("제안 체계 변형")) tr.style.background = "var(--accent-soft)"; if (w.startsWith("기준선")) tr.style.fontWeight = "600"; });
@@ -1715,7 +1715,7 @@ function renderMoney(RT) {
     .concat(S4.filter(r => H4[r["비교"]] && T3.includes(r["유형"])).map(r => ({r, h: H4[r["비교"]]})))
     .concat(S4.filter(r => ({"P3 대 P1": 1, "P4b 대 P4a": 1})[r["비교"]] && T3.includes(r["유형"])).map(r => ({r, h: r["비교"] === "P3 대 P1" ? "H3" : "H5", rep: true})));   // 감사 B-32: v4의 처음 비교(보고만)
   const fpv = p => p == null ? "" : ` (p ${p <= 0 || Math.abs(p - 1 / 2001) < 1e-9 ? "≤ 1/2001" : p < 0.001 ? "< 0.001" : p < 0.01 ? (+p).toFixed(4) : (+p).toFixed(3)})`;
-  const vtxt = h => { const v = V[h]; return v ? `${v["통과_유형수"]}/${Object.keys(v["유형별_통과"] || {}).length || 3}개 유형 통과 · ${v["잠정_통과"] ? "잠정 통과" : "미통과"}${fpv(v.p)}` : "—"; };
+  const vtxt = h => { const v = V[h]; return v ? `${v["통과_유형수"]}/${Object.keys(v["유형별_통과"] || {}).length || 3}개 유형 통과 · ${vstate(h)}${FIN(h) ? ` · Holm ${fp(FIN(h).holm_p)}` : fpv(v.p)}` : "—"; };
   const chipH = ["H3", "H5", "H3c", "H5c"].filter(h => V[h]);
   const m4 = (cmp, t, k) => { const r = S4.find(x => x["비교"] === cmp && x["유형"] === t); return r ? rate(r, k) : null; };
   const pc = c => c ? `${sg(c[0])}%` : "—";
@@ -1731,7 +1731,7 @@ function renderMoney(RT) {
     .filter(([k]) => T3.some(t => rv(k, t)));
   const TL = RT.tail_v4?.["확정 80000"]?.T2;
   const HM = RT.h3c_method;
-  el.innerHTML = `<div class="sec">사전 등록 판정</div><div class="chips" style="margin:0 0 8px">${chipH.map(h => `<span class="chip ${V[h]["잠정_통과"] ? "info" : "hot"}">${h} ${esc(VNAME[h] || "")}<b>${vtxt(h)}</b></span>`).join(" ")}</div>
+  el.innerHTML = `<div class="sec">사전 등록 판정</div><div class="chips" style="margin:0 0 8px">${chipH.map(h => `<span class="chip ${vpass(h) ? "info" : "hot"}">${h} ${esc(VNAME[h] || "")}<b>${vtxt(h)}</b></span>`).join(" ")}</div>
     <table><thead><tr><th>유형</th><th>비교</th><th class="num">℃·분 감소율</th><th class="num">돈 손실 감소율</th><th>판정 기준</th><th>유형 판정</th></tr></thead><tbody>` +
     rows.map(({r, h, rep}) => { const ok = rep ? undefined : V[h]?.["유형별_통과"]?.[r["유형"]];
       return `<tr><td>${esc(scopeName(r["유형"]))}</td><td class="small">${esc(CMP_NAME[r["비교"]] || r["비교"])}</td><td class="num">${cell(rate(r, "cmin"))}</td><td class="num">${cell(rate(r, "loss_won"))}</td>
@@ -1740,14 +1740,14 @@ function renderMoney(RT) {
       <li>괄호 = 시나리오 짝 부트스트랩 95% 구간(등록한 백분위 방법). 0보다 크면 감소(좋음).</li>
       <li><b>처음 가설</b>(결과는 그대로 둡니다): ${vword("H3", "H3 온도 위험만 보는 배차(돈 손실)")} ${vword("H5", "H5 지침식 회복 대기(℃·분)")}${(() => { const w = rows.filter(({r, h, rep}) => h === "H5" && !rep && r["cmin_상"] != null && rate(r, "cmin")?.[2] < 0).map(({r}) => scopeName(r["유형"])); return w.length ? ` H5는 ${w.join("·")}에서 오히려 ℃·분이 늘었습니다.` : ""; })()}</li>
       ${h3c ? `<li><b>보완안 P3+(H3c)</b> 돈 손실 감소: ${T3.map(t => `${scopeName(t)} ${pc(m4("P3+ 대 P1", t, "loss_won"))}`).join(" · ")} → ${okT.map(scopeName).join("·") || "없음"} 유형 통과${h3c.p != null ? `, p ${(+h3c.p).toFixed(4)}` : ""}.
-        ${h3c.p != null && 7 * h3c.p < 0.05 ? `등록한 정의·방법(두 번째로 작은 유형 p, 백분위)으로는 7개 가설 Holm에서 순위와 관계없이 통과 범위(7p &lt; 0.05)입니다. 다만 '2개 이상 유형에서 효과'를 주장하는 엄격한 p는 2 × ${(+h3c.p).toFixed(4)} = ${(2 * h3c.p).toFixed(4)}(7p = ${(14 * h3c.p).toFixed(3)})라 Holm 통과가 다른 가설의 p에 달립니다.${HM?.["H3c_p_BCa_범위"] ? ` 같은 자료를 BCa로 계산하면 p ${HM["H3c_p_BCa_범위"].map(x => (+x).toFixed(4)).join("~")}(7p ${HM["7p_BCa_범위"].map(x => (+x).toFixed(3)).join("~")})라, 그때는 다른 가설의 p에 따라 갈립니다.` : ""} 배차 가설은 같은 계열의 세 번째 확정 실행(H3 v2 → H3b v3 → H3c v4)이라, 빼낸 H3b·H5b까지 9개로 세면 9p = ${(9 * h3c.p).toFixed(4)}로 겨우 통과하고, BCa p로는 위험합니다.` : ""}</li>` : ""}
+        ${h3c.p != null && 7 * h3c.p < 0.05 ? `등록한 정의·방법(두 번째로 작은 유형 p, 백분위)으로는 7개 가설 Holm에서 순위와 관계없이 통과 범위(7p &lt; 0.05)입니다. 다만 '2개 이상 유형에서 효과'를 주장하는 엄격한 p는 2 × ${(+h3c.p).toFixed(4)} = ${(2 * h3c.p).toFixed(4)}(7p = ${(14 * h3c.p).toFixed(3)})${FIN("H3c") ? "입니다." : "라 Holm 통과가 다른 가설의 p에 달립니다."}${HM?.["H3c_p_BCa_범위"] ? ` 같은 자료를 BCa로 계산하면 p ${HM["H3c_p_BCa_범위"].map(x => (+x).toFixed(4)).join("~")}(7p ${HM["7p_BCa_범위"].map(x => (+x).toFixed(3)).join("~")})${FIN("H3c") ? "입니다." : "라, 그때는 다른 가설의 p에 따라 갈립니다."}` : ""}${FIN("H3c") && h3cSens() ? ` 최종 Holm(7개)에서 등록 정의는 ${fp(FIN("H3c").holm_p)}로 통과했고, 엄격한 p·BCa p를 넣으면 ${h3cSens()}로 경계 밖입니다.` : ""} 배차 가설은 같은 계열의 세 번째 확정 실행(H3 v2 → H3b v3 → H3c v4)이라, 빼낸 H3b·H5b까지 9개로 세면 9p = ${(9 * h3c.p).toFixed(4)}로 겨우 통과하고, BCa p로는 위험합니다.` : ""}</li>` : ""}
       ${V.H5c ? `<li><b>개선 지침 P4c(H5c)</b> ℃·분 감소: ${T3.map(t => `${scopeName(t)} ${pc(m4("P4c 대 P4a", t, "cmin"))}`).join(" · ")} — ${V.H5c["통과_유형수"]}/${Object.keys(V.H5c["유형별_통과"] || {}).length || 3}개 유형 통과.</li>` : ""}
       ${(() => { const w = (cmp, k) => T3.filter(t => { const c = m4(cmp, t, k); return c && c[2] < 0; }).map(scopeName);
         const a = w("P4b 대 P4a", "cmin"), b = w("P3 대 P1", "loss_won");
         const parts = [a.length ? `P4b는 ${a.join("·")}에서 ℃·분을 유의하게 늘렸습니다` : "", b.length ? `P3는 ${b.join("·")}에서 돈 손실을 유의하게 늘렸습니다` : ""].filter(Boolean);
         return parts.length ? `<li>v4 보고만(Holm 밖): ${parts.join(" ")}</li>` : ""; })()}
       <li>시뮬레이터 안의 p는 시나리오 수를 늘리면 작아집니다(현실 불확실성이 아니라 시뮬레이터 몬테카를로 오차). 이를 실데이터 가설(H1·H2)과 한 Holm 묶음에 넣은 것은 한계입니다. 현실 쪽 불확실성은 평가 구간 패턴(전제)·G5·R2·R3로만 봅니다.</li>
-      <li>둘 다 새 시나리오 ${fint(S4.find(r => r["비교"] === "P3+ 대 P1" && r["유형"] === "T2")?.["시나리오"])}개씩(시뮬레이터 v4)으로 확정 판정했고, 최종 판정은 보류해 둔 평가 구간에서 시뮬레이터 패턴(H3 전제)을 확인한 뒤입니다.</li>
+      <li>둘 다 새 시나리오 ${fint(S4.find(r => r["비교"] === "P3+ 대 P1" && r["유형"] === "T2")?.["시나리오"])}개씩(시뮬레이터 v4)으로 확정 판정했고, ${FIN("H3c") ? `보류해 둔 평가 구간에서 시뮬레이터 패턴(H3 전제)이 ${FIN("H3c")["전제"] ? "통과해" : "미통과라"} Holm 7개 보정으로 최종 판정했습니다(H3c ${vstate("H3c")} · Holm ${fp(FIN("H3c").holm_p)}, H5c ${vstate("H5c")} · Holm ${fp(FIN("H5c").holm_p)}).` : "최종 판정은 보류해 둔 평가 구간에서 시뮬레이터 패턴(H3 전제)을 확인한 뒤입니다."}</li>
       ${(() => { const LP = RT.loss_paths || []; if (!LP.length) return ""; const nm = k => (LPATH.find(x => x[0] === k) || [, k])[1];
         return `<li>유형별 돈 손실의 가장 큰 경로(시뮬레이터 v2): ${LP.map(r => { const k = Object.keys(r.share).sort((a, b) => r.share[b] - r.share[a])[0]; return `${scopeName(r.type)} ${nm(k)} ${fpct(r.share[k])}`; }).join(" · ")}. 과열만 피하는 배차로는 이 경로가 잘 줄지 않습니다.</li>`; })()}</ul></div>
     ${RLAB.length ? `<div class="sec" style="margin-top:10px">P3+ 돈 손실 감소 — 강건성 점검(시뮬레이터 v4, 판정과 별도)</div>
@@ -1823,7 +1823,7 @@ function renderRoute() {
 }
 function renderPatterns() {
   const PT = DS.ops?.route?.patterns || [];
-  $("#patTable").innerHTML = PT.length ? `<div class="small">${PT.filter(patPass).length} / ${PT.length} 패턴 통과(${esc(PT.find(r => r["판정구간"])?.["판정구간"] || "검증")} 구간). <a class="ev" data-go="trust">표 전체는 신뢰도 화면 →</a></div>` : `<div class="muted small">패턴 검증 표가 아직 없습니다.</div>`;
+  $("#patTable").innerHTML = PT.length ? `<div class="small">${PT.filter(patPass).length} / ${PT.length} 패턴 통과(${esc(((g) => g === "봉인" ? "보류해 둔 평가" : g)(PT.find(r => r["판정구간"])?.["판정구간"] || "검증"))} 구간). <a class="ev" data-go="trust">표 전체는 신뢰도 화면 →</a></div>` : `<div class="muted small">패턴 검증 표가 아직 없습니다.</div>`;
 }
 /* 패턴 검증 표: v2(실데이터_판정·판정_95구간)와 v1(실데이터_검증·검증_95구간) 열 이름을 모두 읽는다 */
 const patReal = r => r["실데이터_판정"] ?? r["실데이터_검증"];
@@ -1833,11 +1833,11 @@ const patIn = r => +r["시뮬레이터"] >= +patLo(r) - 1e-9 && +r["시뮬레이
 const patFlat = r => Math.abs(+patLo(r) - +patHi(r)) < 1e-9 && Math.abs(+r["시뮬레이터"] - +patLo(r)) < 1e-9;
 const f2 = v => v == null || Number.isNaN(+v) ? "—" : Math.abs(+v) >= 10 ? (+v).toFixed(1) : (+v).toFixed(2);
 function patTable(PT) {
-  const seg = PT.find(r => r["판정구간"])?.["판정구간"] || "검증";
+  const seg0 = PT.find(r => r["판정구간"])?.["판정구간"] || "검증", seg = seg0 === "봉인" ? "보류해 둔 평가" : seg0;
   return `<table><thead><tr><th>칸</th><th>패턴</th><th class="num">시뮬레이터</th><th class="num">실데이터(${esc(seg)} 구간)</th><th class="num">실데이터 95% 구간</th><th>통과</th></tr></thead><tbody>` +
     PT.map(r => `<tr><td>${esc(KIND[r["칸"]] || r["칸"])}</td><td>${esc(PATTERN[r["패턴"]] || r["패턴"])}</td><td class="num">${f2(r["시뮬레이터"])}</td><td class="num">${f2(patReal(r))}</td>
       <td class="num">${f2(patLo(r))} ~ ${f2(patHi(r))}</td><td>${!patPass(r) ? `<span class="badge b-failed">미통과</span>` : patIn(r) ? `<span class="badge b-done">통과</span>` : `<span class="badge b-stale" style="white-space:nowrap">±30%로 통과(여유 작음)</span>`}${patFlat(r) ? ` <span class="small muted">해상도 한계로 늘 같음</span>` : ""}</td></tr>`).join("") +
-    `</tbody></table><div class="note">${PT.filter(patPass).length} / ${PT.length} 통과 (${esc(seg)} 구간) — 그중 구간 밖이지만 ±30%로 통과 ${PT.filter(r => patPass(r) && !patIn(r)).length}개, 시뮬레이터·실데이터·구간이 모두 같아 늘 통과하는 패턴 ${PT.filter(patFlat).length}개. H3·H5 계열(H3c·H5c 포함) 판정의 전제는 냉장·냉동 패턴 1·2와 냉장 패턴 5이고, 패턴 7은 보고만 합니다. 패턴 1(길이별 기울기)은 운행 길이 보정이 0~80% 구간을 써서 검증 구간과 완전히 독립이 아닙니다. 최종 전제 판정은 보류해 둔 평가 구간에서 합니다.</div>`;
+    `</tbody></table><div class="note">${PT.filter(patPass).length} / ${PT.length} 통과 (${esc(seg)} 구간) — 그중 구간 밖이지만 ±30%로 통과 ${PT.filter(r => patPass(r) && !patIn(r)).length}개, 시뮬레이터·실데이터·구간이 모두 같아 늘 통과하는 패턴 ${PT.filter(patFlat).length}개. H3·H5 계열(H3c·H5c 포함) 판정의 전제는 냉장·냉동 패턴 1·2와 냉장 패턴 5이고, 패턴 7은 보고만 합니다. ${seg0 === "봉인" ? "이 표가 최종 전제 판정입니다(패턴 1의 운행 길이 보정은 0~80% 구간을 씀)." : "패턴 1(길이별 기울기)은 운행 길이 보정이 0~80% 구간을 써서 검증 구간과 완전히 독립이 아닙니다. 최종 전제 판정은 보류해 둔 평가 구간에서 합니다."}</div>`;
 }
 
 // ========== 연구: 데이터 ==========
@@ -1848,11 +1848,11 @@ function table(cols, rows, numFrom = 0) {
 function renderData() {
   const s = DS.side || {};
   const k = [["운행", DS.n_trips], ["운행 시간", Math.round(DS.hours)], ["기록 줄", DS.n_rec], [DS.labels.action, DS.counts.action]];
-  if (DS.ops?.seal_cut != null) k.push(["봉인 시작 운행번호", DS.ops.seal_cut]);
+  if (DS.ops?.seal_cut != null) k.push(["평가 구간 시작 운행번호", DS.ops.seal_cut]);
   if (s.heldout) Object.entries(s.heldout).forEach(([n, v]) => { if (v && v.mean != null) k.push([`판별 AUC · ${n}`, `${v.mean.toFixed(3)} ± ${(v.sd ?? 0).toFixed(3)}`]); });
   $("#realKpis").innerHTML = k.map(([n, v]) => `<div class="kpi"><div class="k">${esc(n)}</div><div class="v">${fnum(v)}</div></div>`).join("") +
     (s.heldout ? `<div class="small muted" style="grid-column:1/-1">판별 AUC 0.5에 가까울수록 가상과 실데이터를 구분하기 어렵다(= 사실적).</div>` : "") +
-    (DS.ops?.seal_cut != null ? `<div class="small muted" style="grid-column:1/-1">운행번호 순 80~100%(봉인)는 마지막 한 번 열 때까지 이 화면 어디에도 나오지 않습니다.</div>` : "");
+    (DS.ops?.seal_cut != null ? `<div class="small muted" style="grid-column:1/-1">운행번호 순 80~100%(보류해 둔 평가 구간)의 운행 원자료는 이 화면에 싣지 않습니다. 그 구간은 최종 판정에 한 번 썼고, 화면에는 판정 요약 수치만 나옵니다.</div>` : "");
   $("#evTypes").innerHTML = DS.ev_types.length ? table(["종류", "화면 이름", "개수", "대응 필요 비율", "이탈 유발 비율", "채점 대상 비율"],
     DS.ev_types.map(e => [e.type, e.name, e.n, e.needs_action, e.caused_out, e.scored]), 2) : `<div class="muted">사건 정답이 없는 데이터입니다(실운행).</div>`;
   $("#stats").innerHTML = s.stats_compare ? table(s.stats_compare.columns, s.stats_compare.rows, 2) : `<div class="muted">가상데이터를 고르면 보입니다.</div>`;
@@ -1899,8 +1899,8 @@ function showExp() {
   const so = E.sealed_open;
   $("#expState").innerHTML = `<span class="badge b-done">끝남 ${E.done}</span> ` + (E.running ? `<span class="badge b-running">학습 중 ${E.running}</span> ` : "") +
     (E.failed ? `<span class="badge b-failed">실패 ${E.failed}</span> ` : "") +
-    (so ? `<span class="badge ${so.post_hoc ? "b-failed" : "b-done"}" title="코드 해시 ${esc((so.code_sha256 || "").slice(0, 10))}">봉인 열림 ${esc(so.opened || "")}${so.post_hoc ? " · 사후(코드 바뀜)" : ""}</span>`
-        : `<span class="badge b-unknown">봉인 안 엶</span>`) + ` <span class="muted">마지막 갱신 ${esc((E.last || "").replace("T", " "))}</span>`;
+    (so ? `<span class="badge ${so.post_hoc ? "b-failed" : "b-done"}" title="코드 해시 ${esc((so.code_sha256 || "").slice(0, 10))}">평가 구간 열림 ${esc(so.opened || "")}${so.post_hoc ? " · 사후(코드 바뀜)" : ""}</span>`
+        : `<span class="badge b-unknown">평가 구간 안 엶</span>`) + ` <span class="muted">마지막 갱신 ${esc((E.last || "").replace("T", " "))}</span>`;
   const C = chooseCells(E);
   const fr = [...new Set(C.map(c => c.frac))].sort((a, b) => a - b), arms = [...new Set(C.map(c => c.arm))];
   const pal = ["--s1", "--s2"].map(css).concat(["#00b894", "#7c5cff", "#f2a600", "#ee7fac"]);
@@ -1929,9 +1929,9 @@ function showExp() {
         <td class="num ${v.length < E.seeds_planned ? "t-out" : ""}">${v.length}/${E.seeds_planned}${c.running ? ` <span class="badge b-running">+${c.running}</span>` : ""}</td>
         <td class="num">${v.length ? mean(v).toFixed(4) : "—"}</td><td class="num">${v.length ? `${Math.min(...v).toFixed(4)}~${Math.max(...v).toFixed(4)}` : "—"}</td></tr>`; }).join("") + `</tbody></table>` +
     `<div class="small muted" style="margin-top:4px">'임시' = 학습속도선택 표가 아직 없어 지금까지 끝난 시드로 같은 규칙을 적용한 값.</div>`;
-  $("#expDiff").innerHTML = diffTable(E.val_summary, "차이와 95% 구간 — 검증 구간(참고)", "검증 운행 단위 부트스트랩. 사전 등록 통과 기준은 봉인 구간에서 10%·25%의 95% 하한 > 0");
-  $("#expSealed").innerHTML = E.sealed_summary ? diffTable(E.sealed_summary, "봉인 구간 결과(한 번 연 값)", so?.post_hoc ? "주의: 모델을 만든 뒤 코드가 바뀌어 '사후'로 표시해야 합니다" : "사전 등록 판정에 쓰는 값")
-    : `<div class="small muted">봉인 구간 결과 없음 — 검증 실행이 다 끝나고 코드를 고정(해시 기록)한 뒤 한 번만 엽니다.</div>`;
+  $("#expDiff").innerHTML = diffTable(E.val_summary, "차이와 95% 구간 — 검증 구간(참고)", "검증 운행 단위 부트스트랩. 사전 등록 통과 기준은 보류해 둔 평가 구간에서 10%·25%의 95% 하한 > 0");
+  $("#expSealed").innerHTML = E.sealed_summary ? diffTable(E.sealed_summary, "보류해 둔 평가 구간 결과(한 번 연 값)", so?.post_hoc ? "주의: 모델을 만든 뒤 코드가 바뀌어 '사후'로 표시해야 합니다" : "사전 등록 판정에 쓰는 값")
+    : `<div class="small muted">보류해 둔 평가 구간 결과 없음 — 검증 실행이 다 끝나고 코드를 고정(해시 기록)한 뒤 한 번만 엽니다.</div>`;
 }
 function diffTable(T, title, note) {
   if (!T) return `<div class="small muted">${esc(title)}: 표 파일이 아직 없습니다(실행이 다 끝나면 생깁니다).</div>`;
@@ -1963,7 +1963,7 @@ async function loadRuns() {
   const keys = expView ? [] : [...new Set(runs.flatMap(r => Object.keys(r.metrics || {}).filter(k => !NOPLOT.test(k) && typeof r.metrics[k] === "number")))].slice(0, 4);
   $("#runlist").innerHTML = `<table><thead><tr><th>상태</th><th>실행</th><th class="num">${expView ? "검사" : "에포크"}</th>${expView ? `<th class="num">검증 PR-AUC</th>` : ""}${keys.map(k => `<th class="num">${esc(k)}</th>`).join("")}</tr></thead><tbody>` +
     runs.map(r => `<tr class="pick ${r.id === selRun ? "sel" : ""}" data-id="${esc(r.id)}"><td><span class="badge b-${r.state}">${RUNSTATE[r.state] || r.state}</span></td>
-      <td><b>${esc(r.name)}</b>${r.sealed_eval ? ` <span class="badge b-failed" title="설정에 봉인 구간(실데이터 80~100%) 평가라고 적혀 있음 — 마지막 한 번만 연다">봉인 구간 평가</span>` : ""}
+      <td><b>${esc(r.name)}</b>${r.sealed_eval ? ` <span class="badge b-failed" title="설정에 보류해 둔 평가 구간(실데이터 80~100%) 평가라고 적혀 있음">평가 구간 평가</span>` : ""}
       <div class="small muted">${r.hyp ? `${esc(r.arm || "")}${r.frac != null ? ` · ${pct(+r.frac)}` : ""} · 시드 ${r.seed ?? "—"}${r.lr != null ? ` · 속도 ${r.lr}` : ""}` : `${esc(r.model || "")} ${esc(r.started || "")}`}</div></td><td class="num">${r.epochs}</td>
       ${expView ? `<td class="num">${fnum(r.score)}</td>` : ""}${keys.map(k => `<td class="num">${fnum(r.metrics?.[k])}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
   $$("#runlist tr.pick").forEach(tr => tr.onclick = () => showRun(tr.dataset.id));
@@ -1985,7 +1985,7 @@ async function showRun(id) {
     <div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">${esc(R.name)}</b>
       <span class="badge b-${R.state}">${RUNSTATE[R.state] || R.state}</span><span class="small muted">${esc(R.started || "")} → ${esc(R.updated || "")}</span></div>
       ${R.message ? `<div class="small" style="margin-top:6px">${esc(R.message)}</div>` : ""}
-      ${R.sealed_eval ? `<div class="small" style="margin-top:6px;color:var(--bad)">이 실행은 봉인 구간(실데이터 운행번호 80~100%)에서 평가했다고 적혀 있습니다. 모델 고르기에는 쓰지 마세요.</div>` : ""}
+      ${R.sealed_eval ? `<div class="small" style="margin-top:6px;color:var(--bad)">이 실행은 보류해 둔 평가 구간(실데이터 운행번호 80~100%)에서 평가했다고 적혀 있습니다. 모델 고르기에는 쓰지 마세요.</div>` : ""}
       <div class="kpis" style="margin-top:10px">${Object.entries(fin).filter(([k, v]) => typeof v === "number" && !NOPLOT.test(k)).map(([k, v]) => `<div class="kpi"><div class="k">${esc(k)}</div><div class="v">${fnum(v)}</div></div>`).join("") || `<span class="muted">최종 지표 없음</span>`}</div></div>
     ${lossK.length ? `<div class="card"><b>손실</b> <span class="small muted">에포크별</span><div class="chartbox" style="height:240px"><canvas id="cLoss"></canvas></div></div>` : ""}
     ${otherK.length ? `<div class="card"><b>검증 지표</b> <span class="small muted">에포크별</span><div class="chartbox" style="height:240px"><canvas id="cMet"></canvas></div></div>` : ""}
@@ -2045,12 +2045,18 @@ const chainLoss = (C, u, sc) => { const R = (C || []).filter(r => r["용도"] ==
 const e5Tail = RT => { const ch = RT?.missing_e5_ch || [], jt = RT?.missing_e5 || [], g = (A, k, x, w) => A.find(r => r["상황"] === k && r["값"] === x && r["방식"] === w)?.["포착률_등록"];
   const sb = g(ch, "센서 고장", 0.1, "기준선"), sp = g(ch, "센서 고장", 0.1, "제안 체계"), cb = g(jt, "연속", 60, "기준선"), cp = g(jt, "연속", 60, "제안 체계");
   return sb != null && cb != null ? `센서 고장에서는 제안 ${fpct(sp, 1)} 대 현행 ${fpct(sb, 1)}, 연속 60분 공백에서는 ${fpct(cp, 1)} 대 ${fpct(cb, 1)}입니다` : ""; };
-const vword = (h, label) => { const v = DS?.ops?.route?.verdict?.[h]; return v ? `${label}은 ${v["잠정_통과"] ? "잠정 통과" : "미통과"}입니다.` : ""; };
+/* 평가 구간을 연 뒤 최종 판정(Holm 7개) — 없으면 시뮬레이터 확정 실행의 잠정 판정 */
+const FIN = h => DS?.ops?.route?.final?.[h];
+const vstate = h => { const f = FIN(h); if (f) return f["판정"] === "통과" ? "최종 통과" : "최종 미통과"; const v = DS?.ops?.route?.verdict?.[h]; return v ? (v["잠정_통과"] ? "잠정 통과" : "미통과") : ""; };
+const vpass = h => { const f = FIN(h); return f ? f["판정"] === "통과" : !!DS?.ops?.route?.verdict?.[h]?.["잠정_통과"]; };
+const h3cSens = () => { const S = DS?.ops?.route?.final_sens; if (!S) return null; const v = Object.values(S).map(x => x.holm_p); return `${Math.min(...v).toFixed(3)}~${Math.max(...v).toFixed(3)}`; };
+const pfloor = p => p == null ? p : Math.max(p, 1 / 2001);
+const vword = (h, label) => { const v = DS?.ops?.route?.verdict?.[h]; return v || FIN(h) ? `${label}은 ${vstate(h)}입니다.` : ""; };
 const bandOf = s => (String(s || "").match(/\(([^)]*)\)/) || [, "—"])[1];
 function fillBinds() {
   const o = DS?.ops || {}, C = o.company || {}, RT = o.route || {}, MB = RT.missing_base || {};
   const FA = (RT.freeze_amb || []).slice().sort((a, b) => (b.dshare || 0) - (a.dshare || 0))[0];
-  const B = {nval: C.h1?.["운행수"] ?? MB["검증_운행수"], bdiff: MB["B_문턱_분"] ? MB["B_문턱_분"].frozen - MB["B_문턱_분"].chilled : null,
+  const B = {nval: (C.h1_val || C.h1)?.["운행수"] ?? MB["검증_운행수"], bdiff: MB["B_문턱_분"] ? MB["B_문턱_분"].frozen - MB["B_문턱_분"].chilled : null,
     budget3: C.params?.budget3?.chilled, ntrip_chain: o.roles?.chain_trips,
     freezeTxt: FA ? `엽채 동결 피해가 유형별 배송 돈 손실(냉장·냉동 합계)에서 차지하는 몫은 ${(RT.loss_paths || []).map(r => `${scopeName(r.type)} ${fpct(r.share?.["D_동결피해"] || 0)}`).join(" · ")}이고, 그 피해의 ${fpct(FA.dshare)}가 외기 ${FA.band} 운행에서 나왔습니다(시뮬레이터 v2)` : null,
     cargo: o.roles?.cargo_won != null ? fman(o.roles.cargo_won) : null};
@@ -2066,7 +2072,7 @@ function renderGlance() {
   const ch = o.roles?.chain || [], tot = (u, sc) => ch.find(r => r["용도"] === u && r["시나리오"] === sc && String(r["묶음"]).startsWith("합계"))?.["원_100운행"];
   const gL = ["냉장", "냉동"].map(u => chainLoss(ch, u, "일반 거래처")), gc = gL[0]?.loss, gf = gL[1]?.loss;
   const SA = (o.roles?.school_pool || []).find(r => String(r["시나리오"]).startsWith("검수형") && String(r["묶음"]).startsWith("냉장 칸 전체"));
-  const cold = o.cold, h1 = C.h1, V = RT.verdict || {};
+  const cold = o.cold, h1 = C.h1, h1v = C.h1_val || C.h1, V = RT.verdict || {};
   const SP = (o.roles?.school_pool || []).find(r => String(r["시나리오"]).startsWith("검수형") && String(r["묶음"]).startsWith("급식형"));
   const ME = RT.missing_e5 || [], me = (k, x, w) => ME.find(r => r["상황"] === k && r["값"] === x && r["방식"] === w)?.["포착률_등록"];
   const m10b = me("무작위", 0.1, "기준선"), m10p = me("무작위", 0.1, "제안 체계");
@@ -2076,7 +2082,7 @@ function renderGlance() {
     ["plan", "①", "출발 전 점검", "배차 담당·기사", "출발 30분 안에 설정이 잘못된 칸을 잡고, 추운 날 냉장 칸이 얼지 않게 미리 막습니다.",
       [o.n_setup_trips != null && `설정 점검 대상 <b>${fint(o.n_setup_trips)}</b>운행 / ${fint(DS?.n_trips)}`, cold && `냉장 칸 운행 <b>${fpct(cold.n_03_10 / cold.n)}</b>가 엽채 동결 온도(−0.3℃) 아래 10분 넘게`]],
     ["live", "②", "운행 중 관제", "관제 담당·기사", "알림을 종류별로 나눠 기사에게 먼저 보내고, 예고·지속 알림은 10분 안에 안 풀릴 때만 관제가 봅니다. 누적 노출은 바로 관제로 갑니다.",
-      [cur && prop && `알림 10시간당 <b>${f1(cur["경보_10h"])} → ${f1(prop["경보_10h"])}</b>건 <span class="small muted">(검증 구간, 관리자 대기열 제외${C.h1?.["감소율_대기열포함"] != null ? ` — 대기열까지 세면 ${fpct(C.h1["감소율_대기열포함"], 1)} 감소` : ""})</span>`, cur && prop && `위험한 긴 이탈 포착 <b>${fpct(cur["포착률_등록"])} → ${fpct(prop["포착률_등록"])}</b>`,
+      [cur && prop && `알림 10시간당 <b>${f1(cur["경보_10h"])} → ${f1(prop["경보_10h"])}</b>건 <span class="small muted">(검증 구간, 관리자 대기열 제외${(C.h1_val || C.h1)?.["감소율_대기열포함"] != null ? ` — 대기열까지 세면 ${fpct((C.h1_val || C.h1)["감소율_대기열포함"], 1)} 감소` : ""})</span>`, cur && prop && `위험한 긴 이탈 포착 <b>${fpct(cur["포착률_등록"])} → ${fpct(prop["포착률_등록"])}</b>`,
        E && E.length && `10분 뒤 범위로 돌아옴 <b>${fpct(e1 / Math.max(e1 + e2, 1))}</b> <span class="small muted">(실운행 0~80%)</span>`,
        m10b != null && m10p != null && `<span class="small muted">기록 10%가 무작위로 빠지면 포착 ${fpct(m10b)}(현행) 대 ${fpct(m10p)}(제안) — 결측 감시 필요</span>`]],
     ["log", "③", "운행 후 리포트", "관리자·화주 응대", "운행마다 벗어난 양을 화물 손실과 원으로 바꿔 보고하고, 손실 번역 화면에서 누가 부담하는지 나눠 봅니다.",
@@ -2092,11 +2098,12 @@ function renderGlance() {
     ["손실 시나리오", "공기 ℃·분 → 화물 ℃·분 → 원, 거래처 유형별·손실 경로별, 누가 내나", [["loss", "③ 손실 번역"], ["log", "③ 운행 리포트"]], "실데이터(회사 설명 3개월, 날짜 없음) · 가정 단가"],
   ];
   const lim = [
-    `경보 숫자는 검증 구간(운행번호 60~80%) 값입니다. 보류해 둔 평가 구간(20%)은 아직 열지 않았고, 연 뒤 최종 판정합니다.`,
+    FIN("H1") && h1?._구간 === "봉인" ? `보류해 둔 평가 구간(운행번호 80~100%)을 열어 최종 판정했습니다. 경보 체계(H1)는 평가 구간에서 경보 ${fpct(h1["경보감소율"], 1)} 감소(95% ${fpct(h1["감소율_하"], 1)}~${fpct(h1["감소율_상"], 1)}), 포착 차이 ${pp1(h1["포착차이"])}%p(95% ${pp1(h1["포착차이_하"])}~${pp1(h1["포착차이_상"])}%p)로 자기 기준을 ${h1["통과"] ? "충족" : "충족하지 못"}했고, Holm 7개 보정 뒤 p ${fp(FIN("H1").holm_p)}로 ${vstate("H1")}입니다. 경보 감소는 확실하지만 '포착 손실 5%p 이내'는 보정 뒤 입증하지 못했습니다. 위 알림 숫자는 검증 구간(60~80%) 값입니다.`
+      : `경보 숫자는 검증 구간(운행번호 60~80%) 값입니다. 보류해 둔 평가 구간(20%)은 아직 열지 않았고, 연 뒤 최종 판정합니다.`,
     V.H3 && (() => { const r3 = (RT.reweight || []).find(r => r.w === "실제 길이 가중" && r.scope === "전체" && r.cmp === "P3 대 P1")?.ci, HM = RT.h3c_method;
-      return `온도 위험 배차(P3)의 ℃·분은 ${r3 ? `${sg(r3[0])}% 감소(${ciTxt(r3)}, 시뮬레이터 v2)` : "—"}이고, 돈 손실이 준다는 처음 가설(H3)은 ${V.H3["잠정_통과"] ? "잠정 통과" : "미통과"}입니다.${V.H3c ? ` 동결·반품까지 보는 보완안(P3+)은 새 시나리오 확정 판정에서 ${V.H3c["잠정_통과"] ? "잠정 통과" : "미통과"}했습니다(${V.H3c["통과_유형수"]}/3개 유형). 단, 결과를 본 뒤 설계한 보완안(같은 계열 세 번째 확정 실행)이고${HM ? `, BCa로 계산하면 p ${HM["H3c_p_BCa_범위"].map(x => (+x).toFixed(4)).join("~")}, '2개 이상 유형'의 엄격한 p로는 ${(2 * V.H3c.p).toFixed(4)}(7p ${(14 * V.H3c.p).toFixed(3)})라 Holm 통과가 다른 가설 결과에 달립니다` : ""}.` : ""}${(() => { const s4 = RT.summary80 || [], r = s4.find(x => x["비교"] === "P3 대 P1" && x["유형"] === "T3"); return r && r["loss_won_상"] != null && r["loss_won_상"] < 0 ? " 처음 배차(P3)는 v4에서 장거리 돈 손실을 오히려 늘렸습니다." : ""; })()}`; })(),
+      return `온도 위험 배차(P3)의 ℃·분은 ${r3 ? `${sg(r3[0])}% 감소(${ciTxt(r3)}, 시뮬레이터 v2)` : "—"}이고, 돈 손실이 준다는 처음 가설(H3)은 ${vstate("H3")}입니다.${V.H3c ? ` 동결·반품까지 보는 보완안(P3+)은 새 시나리오 확정 판정과 평가 구간 전제 확인 뒤 ${vstate("H3c")}입니다(${V.H3c["통과_유형수"]}/3개 유형). 단, 결과를 본 뒤 설계한 보완안(같은 계열 세 번째 확정 실행)이고${HM ? `, BCa로 계산하면 p ${HM["H3c_p_BCa_범위"].map(x => (+x).toFixed(4)).join("~")}, '2개 이상 유형'의 엄격한 p로는 ${(2 * V.H3c.p).toFixed(4)}(7p ${(14 * V.H3c.p).toFixed(3)})${FIN("H3c") && h3cSens() ? `이고, 이렇게 엄격하게 읽으면 최종 Holm 조정 p가 ${h3cSens()}로 경계 밖입니다(등록 정의로는 ${fp(FIN("H3c").holm_p)}로 통과 — 등록 정의에서만 통과)` : "라 Holm 통과가 다른 가설 결과에 달립니다"}` : ""}.` : ""}${(() => { const s4 = RT.summary80 || [], r = s4.find(x => x["비교"] === "P3 대 P1" && x["유형"] === "T3"); return r && r["loss_won_상"] != null && r["loss_won_상"] < 0 ? " 처음 배차(P3)는 v4에서 장거리 돈 손실을 오히려 늘렸습니다." : ""; })()}`; })(),
     T2t && `급식에서 P3+의 돈 손실 감소는 드문 큰 개선(주로 검수 반품 방지)에서 나오고, 그 반품률은 실데이터로 검증되지 않은 가정입니다. 시나리오 수로는 나은 경우 ${fpct(T2t["나은_비율"])}, 나쁜 경우 ${fpct(T2t["나쁜_비율"])}로 비슷합니다.`,
-    m10b != null && m10p != null && `제안 경보 체계의 포착은 기록이 온전할 때 현행과 비슷하지만(차이 ${pp1(h1?.["포착차이"])}%p, 95% ${pp1(h1?.["포착차이_하"])}~${pp1(h1?.["포착차이_상"])}%p), 기록이 빠지면 제안 쪽이 먼저 떨어집니다. 기록 10%가 무작위로 빠지면 포착 ${fpct(m10p)}로 현행(${fpct(m10b)})보다 낮아집니다(${e5Tail(RT) || "센서 고장·긴 공백은 실험 파일 없음"})(지금 실데이터 결측 ${RT.missing_base?.["원래_결측률"] != null ? fpct(RT.missing_base["원래_결측률"], 2) : "—"} — 이 수준의 영향은 작을 것으로 추정, 5% 미만은 시험하지 않음). 도입 때는 차량별 결측률을 감시하고, 결측이 많은 차량에는 현행 즉시 알림을 함께 씁니다.`,
+    m10b != null && m10p != null && `제안 경보 체계의 포착은 기록이 온전할 때 현행과 비슷하지만(검증 구간 차이 ${pp1(h1v?.["포착차이"])}%p, 95% ${pp1(h1v?.["포착차이_하"])}~${pp1(h1v?.["포착차이_상"])}%p), 기록이 빠지면 제안 쪽이 먼저 떨어집니다. 기록 10%가 무작위로 빠지면 포착 ${fpct(m10p)}로 현행(${fpct(m10b)})보다 낮아집니다(${e5Tail(RT) || "센서 고장·긴 공백은 실험 파일 없음"})(지금 실데이터 결측 ${RT.missing_base?.["원래_결측률"] != null ? fpct(RT.missing_base["원래_결측률"], 2) : "—"} — 이 수준의 영향은 작을 것으로 추정, 5% 미만은 시험하지 않음). 도입 때는 차량별 결측률을 감시하고, 결측이 많은 차량에는 현행 즉시 알림을 함께 씁니다.`,
     `배차 시뮬레이터 결과는 방식끼리의 상대 비교로만 읽습니다(실제 금액 아님). 실데이터에는 날짜·차량·위치·문 열림 정보가 없습니다.`,
   ].filter(Boolean);
   el.innerHTML = `<div class="home-hero"><div class="q">${esc(ORG())} 요청 — 알림은 너무 많은데 정작 위험한 이탈은 묻힌다. 경보를 고도화하고, 기준값과 손실을 보여 달라.</div>
@@ -2260,10 +2267,10 @@ function renderTrust() {
   if (!T) { const m = EXTRA_ERR ? esc(EXTRA_ERR) : "불러오는 중…"; ["#trHyp", "#trPat", "#trNotes", "#trChanges"].forEach(s => $(s).innerHTML = none(m)); $("#trHypState").innerHTML = ""; return; }
   const H = T.hyp;
   $("#trHypState").innerHTML = H ? (H.final ? `<span class="badge b-done">최종 판정</span>` : `<span class="badge b-stale">최종 판정 전</span>`) : "";
-  $("#trHyp").innerHTML = H?.rows?.length ? `<table><thead><tr><th>가설</th><th>내용</th><th>자료</th><th>지금 있는 근거(최종 판정 아님)</th><th class="num">p</th><th class="num">Holm 조정 p</th><th>판정</th></tr></thead><tbody>` +
+  $("#trHyp").innerHTML = H?.rows?.length ? `<table><thead><tr><th>가설</th><th>내용</th><th>자료</th><th>${H.final ? "근거" : "지금 있는 근거(최종 판정 아님)"}</th><th class="num">p</th><th class="num">Holm 조정 p</th><th>판정</th></tr></thead><tbody>` +
     H.rows.map(r => `<tr><td><b>${esc(r.id)}</b></td><td>${esc(r.title)}</td><td class="small">${esc(r.scope)}</td><td class="small">${r.evidence ? esc(r.evidence) : `<span class="muted">결과 파일 없음</span>`}</td>
       <td class="num">${fp(r.p)}</td><td class="num">${fp(r.holm_p)}</td><td><span class="badge ${VERD[r.verdict] || "b-unknown"}">${esc(r.verdict)}</span>${r.in_holm_plan === false ? ` <span class="small muted">Holm 대상 아님</span>` : ""}</td></tr>`).join("") +
-    `</tbody></table>` + `<div class="note">Holm 보정 묶음: ${esc((H.holm_plan || []).join(" · "))} (${(H.holm_plan || []).length}개, 사전 등록 변경 기록의 마지막 정의). H3c·H5c는 결과를 본 뒤 새로 정한 보완안 가설(변경 13-1·19)로, 원래 H3·H5의 결과(${["H3", "H5"].map(h => { const v = DS?.ops?.route?.verdict?.[h]; return v ? `${h} ${v["잠정_통과"] ? "잠정 통과" : "미통과"}` : h; }).join(" · ")})는 그대로 둡니다. H3b·H5b는 모순이 있던 시뮬레이터 v3 결과라 보고만 합니다.</div>` + (H.holm_note ? `<div class="note">${esc(H.holm_note)}</div>` : "") : none(EXTRA.errors?.prereg ? `사전 등록 문서를 읽지 못했습니다(${esc(EXTRA.errors.prereg)})` : "사전 등록 문서가 없습니다.");
+    `</tbody></table>` + `<div class="note">Holm 보정 묶음: ${esc((H.holm_plan || []).join(" · "))} (${(H.holm_plan || []).length}개, 사전 등록 변경 기록의 마지막 정의). H3c·H5c는 결과를 본 뒤 새로 정한 보완안 가설(변경 13-1·19)로, 원래 H3·H5의 결과(${["H3", "H5"].map(h => { const v = DS?.ops?.route?.verdict?.[h]; return v || FIN(h) ? `${h} ${vstate(h)}` : h; }).join(" · ")})는 그대로 둡니다. H3b·H5b는 모순이 있던 시뮬레이터 v3 결과라 보고만 합니다.</div>` + (H.holm_note ? `<div class="note">${esc(H.holm_note)}</div>` : "") : none(EXTRA.errors?.prereg ? `사전 등록 문서를 읽지 못했습니다(${esc(EXTRA.errors.prereg)})` : "사전 등록 문서가 없습니다.");
   const PT = T.patterns?.rows || [];
   $("#trPat").innerHTML = PT.length ? patTable(PT) : none(EXTRA.errors?.patterns ? `패턴 검증 표를 읽지 못했습니다(${esc(EXTRA.errors.patterns)})` : "패턴 검증 표가 아직 없습니다.");
   const NT = T.notes?.records || [];
