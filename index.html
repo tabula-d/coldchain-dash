@@ -570,6 +570,9 @@ try {
 
 <!-- 데이터 -->
 <section class="page" id="p-data"><div class="wrap">
+  <div class="card"><h2>새 데이터 올리기 — 점검 → 채점(파일럿) → 재학습 <span class="new">NEW</span></h2>
+    <div class="sub">회사가 새 운행 기록(지금 원자료와 같은 열의 CSV)을 올리면 ① 형식·품질을 점검하고 ② 지금 고정된 경보 체계·30분 예측으로 먼저 채점합니다(경보 체계 H1 파일럿 재검증). ③ 그다음 누르면 새 데이터까지 넣어 다시 학습한 '후보 모델'을 만들고, 후보는 학습에 쓰지 않은 다음 업로드에서 고정 모델과 나란히 채점합니다(자동 교체 없음). 규칙은 데이터를 받기 전에 정했습니다(<code>이도겸/pilot/파일럿_사전등록_2026-12-01.md</code>).</div>
+    <div id="upBody"><div class="muted small">불러오는 중…</div></div></div>
   <div class="card"><h2>데이터셋 구성</h2><div id="realKpis" class="kpis" style="margin-top:10px"></div></div>
   <div class="card"><h2>사건 종류별 개수와 정답 비율</h2><div id="evTypes" style="margin-top:8px;overflow:auto"></div></div>
   <div class="card"><h2>실데이터 대 가상 — 온도 통계</h2><div id="stats" style="margin-top:8px;overflow:auto"></div></div>
@@ -1855,7 +1858,57 @@ function table(cols, rows, numFrom = 0) {
   return `<table><thead><tr>${cols.map((c, i) => `<th class="${i >= numFrom ? "num" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>` +
     rows.map(r => `<tr>${r.map((v, i) => `<td class="${i >= numFrom ? "num" : ""}">${fnum(v)}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
 }
+/* ---------- 새 데이터 파일럿(팀 PC 서버에서만) ---------- */
+let UP_TIMER = null;
+const upPct = v => v == null ? "—" : `${(100 * v).toFixed(1)}%`;
+const upCI = (a, b) => a == null ? "" : ` <span class="muted small">(95% ${upPct(a)} ~ ${upPct(b)})</span>`;
+const upState = s => { const c = /완료|통과/.test(s) ? "b-done" : /실패|오류/.test(s) ? "b-failed" : /진행/.test(s) ? "b-running" : "b-unknown"; return `<span class="badge ${c}">${esc(s || "—")}</span>`; };
+async function renderUpload() {
+  const box = $("#upBody"); if (!box) return;
+  if (!SERVER) { box.innerHTML = `<div class="note">이 기능은 팀 PC의 대시보드 서버(<code>python -m 이도겸.dash</code>, 127.0.0.1)에서만 돌아갑니다. 회사 데이터는 그 PC 안(<code>이도겸/data/uploads</code>, git 제외)에만 저장되고 공개 화면·저장소에는 올라가지 않습니다. 흐름: 올리기 → 형식·품질 점검 → 고정 모델로 채점(쌓인 운행이 파일럿 기준에 처음 닿을 때 H1을 한 번 판정) → 재학습 후보 → 다음 업로드에서 후보 평가.</div>`; return; }
+  let S;
+  try { S = await (await fetch("/api/pilot", {cache: "no-store"})).json(); } catch (e) { box.innerHTML = `<div class="muted small">파일럿 상태를 읽지 못했습니다(${esc(String(e))}).</div>`; return; }
+  if (S.error) { box.innerHTML = `<div class="muted small">${esc(S.error)}</div>`; return; }
+  const pl = S.pilot || {}, need = pl.need || 0, n = pl.n || 0, est = pl.추정 || {}, V = pl.판정;
+  const bar = `<div class="riskbar" style="width:100%;height:10px"><i style="width:${Math.min(100, need ? 100 * n / need : 0)}%;background:${V ? (V.통과 ? css("--good") : css("--bad")) : css("--accent")}"></i></div>`;
+  const ups = (S.uploads || []).slice().reverse();
+  const busy = S.busy || ups.some(u => Object.values(u.steps || {}).some(x => /진행/.test(x.state || "")));
+  const row = u => { const st = u.steps || {}, r = st["채점"]?.결과, h = r?.H1, e3 = r?.E3, ck = st["점검"] || {};
+    const warn = [...(ck.오류 || []), ...(ck.경고 || []), ...(st["채점"]?.오류 || []), ...(st["재학습"]?.오류 || [])];
+    return `<tr><td class="small"><b>${esc(u.name)}</b><br><span class="muted">${esc(u.made)}${u.test ? " · 시험용(파일럿 제외)" : ""}</span></td>
+      <td class="num">${u.운행 != null ? fint(u.운행) : ck.요약?.운행 != null ? fint(ck.요약.운행) : "—"}</td><td>${upState(ck.state)}</td><td>${upState(st["채점"]?.state)}</td>
+      <td class="num">${h ? `${upPct(h["경보감소율"])}${upCI(h["감소율_하"], h["감소율_상"])}` : "—"}</td>
+      <td class="num">${h ? `${pp1(h["포착차이"])}%p <span class="muted small">(95% ${pp1(h["포착차이_하"])}~${pp1(h["포착차이_상"])})</span>` : "—"}</td>
+      <td class="num">${e3 ? `${sg(e3.MAE_감소)} <span class="muted small">(${sg(e3.구간95[0])}~${sg(e3.구간95[1])})</span>` : "—"}</td>
+      <td>${upState(st["재학습"]?.state)}${st["재학습"]?.단계 ? ` <span class="small muted">${esc(st["재학습"].단계)}</span>` : ""}
+        ${u.scored && !busy && !/진행/.test(st["재학습"]?.state || "") ? `<button class="btn" data-rt="${esc(u.id)}">재학습</button>` : ""}
+        ${u.test && !busy ? `<button class="btn" data-del="${esc(u.id)}">지우기</button>` : ""}</td></tr>
+      ${warn.length ? `<tr><td colspan="8" class="small" style="color:var(--warn)">${warn.map(esc).join(" · ")}</td></tr>` : ""}
+      ${(r?.후보 || []).map(c => `<tr><td colspan="8" class="small muted">후보 ${esc(c.후보)} 같은 데이터 채점: 경보 감소 ${upPct(c.경보?.H1?.["경보감소율"])}, 포착 차이 ${pp1(c.경보?.H1?.["포착차이"])}%p${c.E3 ? `, 30분 예측 오차 감소 ${f1(c.E3.MAE_감소)}(고정 모델 ${e3 ? f1(e3.MAE_감소) : "—"})` : ""}</td></tr>`).join("")}`; };
+  box.innerHTML = `<div class="calc" style="flex-wrap:wrap;gap:10px"><label>CSV 파일<input type="file" id="upFile" accept=".csv,text/csv"></label>
+      <label class="small"><input type="checkbox" id="upTest"> 시험용(이미 분석에 쓴 운행 등 — 파일럿 표본에서 뺌)</label>
+      <button class="btn on" id="upGo" ${busy ? "disabled" : ""}>올리고 점검·채점</button><span class="small muted" id="upMsg">${busy ? "작업 중 — 끝나면 자동으로 갱신됩니다" : ""}</span></div>
+    <div class="sec">H1 파일럿(경보 체계 단독 재검증)</div>
+    ${bar}<div class="small" style="margin-top:4px">쌓인 운행 <b>${fint(n)}</b> / 기준 ${fint(need)}운행 · ${esc(pl.상태 || "")}</div>
+    ${V ? `<div class="note"><b>파일럿 판정: ${V.통과 ? "통과" : "미통과"}</b> (${fint(V.운행)}운행, ${esc(V.시각)}) — 경보 감소 ${upPct(V.추정?.["경보감소율"])}${upCI(V.추정?.["감소율_하"], V.추정?.["감소율_상"])}, 포착 차이 ${pp1(V.추정?.["포착차이"])}%p, p_H1 ${fp(V.추정?.["p_H1"])}. 기준: ${esc(V.기준)}</div>`
+      : n ? `<div class="small muted">현재 추정(판정 아님): 경보 감소 ${upPct(est["경보감소율"])}${upCI(est["감소율_하"], est["감소율_상"])}, 포착 차이 ${pp1(est["포착차이"])}%p(95% ${pp1(est["포착차이_하"])}~${pp1(est["포착차이_상"])}). 기준 표본에 처음 닿을 때 한 번만 판정합니다.</div>` : ""}
+    <div class="sec">올린 데이터</div>
+    ${ups.length ? `<div style="overflow:auto"><table><thead><tr><th>파일</th><th class="num">운행</th><th>점검</th><th>채점</th><th class="num">경보 감소(고정 체계)</th><th class="num">포착 차이</th><th class="num">30분 예측 오차 감소</th><th>재학습</th></tr></thead><tbody>${ups.map(row).join("")}</tbody></table></div>` : `<div class="muted small">아직 올린 데이터가 없습니다.</div>`}
+    <div class="sec">재학습 후보 모델</div>
+    ${(S.candidates || []).length ? `<table><thead><tr><th>후보</th><th>만든 때</th><th>학습에 쓴 업로드</th><th class="num">올린 운행</th><th>상태</th></tr></thead><tbody>${S.candidates.map(c => `<tr><td class="small"><code>${esc(c.id)}</code></td><td class="small">${esc(c.made)}</td><td class="small">${c.trained_on.length}개${c.시험용_포함 ? " (시험용 포함)" : ""}</td><td class="num">${fint(c.올린_운행)}</td><td class="small">${esc(c.상태)}</td></tr>`).join("")}</tbody></table>` : `<div class="muted small">아직 없습니다. 채점이 끝난 업로드에서 '재학습'을 누르면 만듭니다(예고 모델 A · 경보 문턱 · 30분 예측 GRU-B).</div>`}
+    <div class="note">경보 감소·포착 차이는 그 업로드 안 운행 단위 부트스트랩 95% 구간, 30분 예측 오차 감소는 단순 예측(지금 이탈 × 30분) 대비 평균 오차(℃·분) 감소입니다. 고정 모델은 바꾸지 않으며, 바꿀지는 파일럿 판정 뒤 사람이 정합니다.</div>`;
+  $("#upGo").onclick = async () => { const f = $("#upFile").files[0]; if (!f) { $("#upMsg").textContent = "파일을 고르세요"; return; }
+    $("#upMsg").textContent = "올리는 중…"; $("#upGo").disabled = true;
+    try { const r = await (await fetch(`/api/upload?name=${encodeURIComponent(f.name)}&test=${$("#upTest").checked ? 1 : 0}`, {method: "POST", body: f, headers: {"Content-Type": "text/csv"}})).json();
+      $("#upMsg").textContent = r.error ? `실패: ${r.error}` : "올렸습니다 — 점검·채점 중"; } catch (e) { $("#upMsg").textContent = `실패: ${e}`; }
+    renderUpload(); };
+  $$("#upBody [data-rt]").forEach(b => b.onclick = async () => { const r = await (await fetch(`/api/retrain?id=${encodeURIComponent(b.dataset.rt)}`, {method: "POST"})).json(); if (r.error) alert(r.error); renderUpload(); });
+  $$("#upBody [data-del]").forEach(b => b.onclick = async () => { if (!confirm("이 시험용 업로드를 지울까요?")) return; const r = await (await fetch(`/api/upload_delete?id=${encodeURIComponent(b.dataset.del)}`, {method: "POST"})).json(); if (r.error) alert(r.error); renderUpload(); });
+  clearTimeout(UP_TIMER);
+  if (busy) UP_TIMER = setTimeout(renderUpload, 4000);
+}
 function renderData() {
+  renderUpload();
   const s = DS.side || {};
   const k = [["운행", DS.n_trips], ["운행 시간", Math.round(DS.hours)], ["기록 줄", DS.n_rec], [DS.labels.action, DS.counts.action]];
   if (DS.ops?.seal_cut != null) k.push(["평가 구간 시작 운행번호", DS.ops.seal_cut]);
