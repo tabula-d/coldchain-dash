@@ -162,7 +162,26 @@ def check(uid):
         _step(uid, "점검", state="실패", 오류=errs, 경고=warns, 요약=rep)
         _step(uid, "채점", state="점검 실패로 안 함")
         return False
-    seq = int(_status(uid)["seq"])
+    me = _status(uid)
+    passed = lambda u: str(u.get("steps", {}).get("점검", {}).get("state", "")).startswith("통과")   # 점검에서 거부된 업로드는 세지 않음
+    dup = [u["id"] for u in list_uploads() if u["id"] != uid and passed(u) and u.get("sha256") == me.get("sha256")]
+    if dup:
+        errs.append(f"같은 파일을 이미 올림({dup[0]}) — 같은 운행이 표본에 두 번 들어가는 것을 막음")
+    fp = _fingerprints(X)
+    if not me.get("test"):                                    # 원자료(이미 분석한 운행)·앞선 업로드와 겹치면 파일럿 표본에 넣지 않음
+        raw_fp = _raw_fingerprints()
+        prev = set().union(*[set(map(tuple, _j(os.path.join(UP, u["id"], "fingerprints.json"), []))) for u in list_uploads() if u["id"] != uid and not u.get("test") and passed(u)] or [set()])
+        n_raw, n_prev = len(fp & raw_fp), len(fp & prev)
+        if n_raw:
+            errs.append(f"원자료(이미 분석한 3개월)와 같은 운행 {n_raw}개 — 시험용으로 다시 올리세요")
+        if n_prev:
+            errs.append(f"앞선 업로드와 같은 운행 {n_prev}개 — 중복으로 표본이 부풀지 않게 막음")
+    if errs:
+        _step(uid, "점검", state="실패", 오류=errs, 경고=warns, 요약=rep)
+        _step(uid, "채점", state="점검 실패로 안 함")
+        return False
+    _w(os.path.join(d, "fingerprints.json"), sorted(map(list, fp), key=str))
+    seq = int(me["seq"])
     X["trip_id"] = (ID_BASE * seq + X.trip_id.astype(np.int64)).astype(np.int64)
     if "trip_duration_sec" not in X.columns:
         X["trip_duration_sec"] = X.groupby("trip_id").elapsed_sec.transform("max")
@@ -171,6 +190,26 @@ def check(uid):
     X[[hm[c] for c in head]].set_axis(list(head), axis=1).to_csv(os.path.join(d, "data.csv"), index=False, encoding="utf-8-sig")
     _step(uid, "점검", state="통과" if not warns else "통과(경고 있음)", 오류=[], 경고=warns, 요약=rep)
     return True
+
+
+def _fingerprints(X):
+    """운행 지문: (운행 길이 초, 행 수, 처음 기록 두 칸 온도) — 운행번호가 달라도 같은 운행을 알아봄."""
+    g = X.sort_values(["trip_id", "elapsed_sec"]).groupby("trip_id")
+    f = pd.DataFrame(dict(dur=g.elapsed_sec.max(), n=g.size(), t1=g.ch1_temp.first(), t2=g.ch2_temp.first()))
+    return {(int(r.dur), int(r.n), None if pd.isna(r.t1) else round(float(r.t1), 1), None if pd.isna(r.t2) else round(float(r.t2), 1)) for r in f.itertuples()}
+
+
+def _raw_fingerprints():
+    p = os.path.join(UP, "_raw_fingerprints.json")
+    if os.path.exists(p):
+        return set(map(tuple, _j(p, [])))
+    X = pd.read_csv(RAW, encoding="utf-8-sig", low_memory=False)
+    X = X.rename(columns=_colmap(X.columns))
+    for c in ("ch1_temp", "ch2_temp", "elapsed_sec"):
+        X[c] = pd.to_numeric(X[c], errors="coerce")
+    fp = _fingerprints(X)
+    _w(p, sorted(map(list, fp), key=str))
+    return fp
 
 
 # ---------------------------------------------------------------- 2. 고정 모델로 채점
@@ -230,10 +269,29 @@ def _e3(D3, model=None):
                 MAE_감소=_f(m), 구간95=[_f(x) for x in ci])
 
 
+FROZEN_KEYS = ("이도겸/data/alarm/params.json", "이도겸/data/alarm/_cache/modelA.pkl", "out/explore16/models/gru_B.pkl")
+
+
+def _check_frozen():
+    """사전 등록 2절: 고정 모델·문턱이 평가 구간 열기 때 해시와 같아야 채점한다."""
+    rec = _j(os.path.join(ROOT, "이도겸", "data", "봉인_열기기록.json"), {})
+    fz = rec.get("frozen_sha256", {})
+    bad = []
+    for k in FROZEN_KEYS:
+        p = os.path.join(ROOT, *k.split("/"))
+        h = hashlib.sha256(open(p, "rb").read()).hexdigest() if os.path.exists(p) else None
+        exp = fz.get(k)
+        if not exp or not h or h != exp:
+            bad.append(k)
+    if bad:
+        raise ValueError("고정 모델이 평가 구간 열기 때와 다르다(파일럿 사전 등록 2절) — 채점하지 않음: " + ", ".join(bad))
+
+
 def score(uid):
     from 이도겸.alarm import data as AD
     d = os.path.join(UP, uid)
     _step(uid, "채점", state="진행 중")
+    _check_frozen()
     X = _prepare(uid)
     P = json.load(open(os.path.join(AD.OUT, "params.json"), encoding="utf-8"))
     clf = pickle.load(open(os.path.join(AD.CACHE, "modelA.pkl"), "rb"))
@@ -243,7 +301,7 @@ def score(uid):
     # 후보 모델: 이 업로드로 학습하지 않은 것만 나란히 채점
     res["후보"] = []
     os.makedirs(CAND, exist_ok=True)
-    for cd in sorted(os.listdir(CAND)):
+    for cd in ([] if (_status(uid) or {}).get("test") else sorted(os.listdir(CAND))):     # 시험용(이미 쓴 운행)으로는 후보를 평가하지 않음
         M = _j(os.path.join(CAND, cd, "manifest.json"))
         if not M or uid in M.get("trained_on", []):
             continue
@@ -363,9 +421,10 @@ def delete(uid):
     st = _status(uid)
     if not st:
         raise ValueError("없는 업로드")
-    pf = _j(os.path.join(UP, "pilot.json"), {})
-    if not st.get("test") and pf.get("판정") and uid in pf["판정"].get("업로드", []):
-        raise ValueError("파일럿 판정에 쓴 업로드는 지우지 않는다")
+    if not st.get("test") and st.get("scored"):              # 사전 등록 3절: 결과를 보고 표본을 바꾸지 않는다(점검에서 거부된 업로드는 표본에 없어 지울 수 있음)
+        raise ValueError("시험용이 아닌 업로드는 지우지 않는다(결과를 보고 표본을 바꾸는 것을 막음)")
+    log = os.path.join(UP, "삭제기록.jsonl")
+    open(log, "a", encoding="utf-8").write(json.dumps(dict(id=uid, name=st.get("name"), sha256=st.get("sha256"), 지운때=time.strftime("%Y-%m-%d %H:%M:%S")), ensure_ascii=False) + "\n")
     shutil.rmtree(os.path.join(UP, uid))
     pilot()
 

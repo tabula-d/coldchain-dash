@@ -1,0 +1,20 @@
+C5 | 상황 정보 끝 시각이 운행 끝과 5분 넘게 다름 | n=799 / 9000 | train/real-rate:123, train/enriched:126, train/context:123, val/real-rate:74, val/enriched:70, val/context:74, eval/real-rate:70, eval/enriched:69, eval/context:70 | ex=nan
+E2b | 사건 끝이 운행 끝+1분 뒤 | n=175 / 85162 | train/real-rate:5, train/enriched:55, train/context:24, val/enriched:42, val/context:7, eval/real-rate:1, eval/enriched:34, eval/context:7 | ex=[[900002, 'overcool', 162.82, 161.21666666666667], [900065, 'defrost', 131.02, 127.28333333333333]]
+E5 | 대응 필요(범위)인데 자기 이탈 없음 | n=21 / 1321 | train/real-rate:3, train/enriched:2, train/context:6, val/real-rate:2, val/context:2, eval/real-rate:2, eval/context:4 | ex=nan
+E6 | 이탈 유발=참인데 구간(±1분) 기록이 모두 범위 안 | n=2571 / 62964 | train/real-rate:107, train/enriched:609, train/context:623, val/real-rate:46, val/enriched:341, val/context:264, eval/real-rate:41, eval/enriched:334, eval/context:206 | ex=[[900090, 'bg_episode', 45.0, 54.0], [900090, 'bg_episode', 68.0, 72.0]]
+E7 | 첫 이탈 시각이 사건 구간 밖 | n=1744 / 62964 | train/real-rate:37, train/enriched:334, train/context:528, val/real-rate:20, val/enriched:202, val/context:227, eval/real-rate:24, eval/enriched:171, eval/context:201 | ex=[['door_open', 19.28, 22.79, 29.0], ['bg_episode', 78.37, 79.37, 86.0]]
+G1_dF_sensor | 화물 dF_sensor 음수 | n=63593 / 496763 | train/real-rate:10950, train/enriched:11697, train/context:10196, val/real-rate:5049, val/enriched:5442, val/context:4548, eval/real-rate:5629, eval/enriched:4783, eval/context:5299 | ex=nan
+G1_dF_zone | 화물 dF_zone 음수 | n=3743 / 496763 | train/real-rate:711, train/enriched:667, train/context:667, val/real-rate:262, val/enriched:332, val/context:304, eval/real-rate:278, eval/enriched:294, eval/context:228 | ex=nan
+G1_dF_운송 | 화물 dF_운송 음수 | n=4031 / 496763 | train/real-rate:763, train/enriched:718, train/context:724, val/real-rate:291, val/enriched:347, val/context:334, eval/real-rate:305, eval/enriched:291, eval/context:258 | ex=nan
+G3 | 화물 겉면 최고 > 60℃ 또는 < -60℃ | n=14 / 170645 | train/real-rate:1, train/context:13 | ex=nan
+L9 | 대응 필요 사건 첫 이탈 30분 전 안에 will_out_30=0인 분 | n=57 / 1141 | train/enriched:24, train/context:2, val/enriched:13, val/context:1, eval/enriched:17 | ex=nan
+S6a_1 | 1채널 냉장인데 상한 < 0℃ | n=25335 / 155210 | train/real-rate:6275, train/enriched:862, train/context:6275, val/real-rate:2255, val/enriched:486, val/context:2255, eval/real-rate:3268, eval/enriched:391, eval/context:3268 | ex=nan
+S6b_1 | 1채널 냉동인데 상한 > 0℃ | n=2212 / 841221 | train/real-rate:224, train/enriched:619, train/context:224, val/real-rate:174, val/context:174, eval/real-rate:295, eval/enriched:207, eval/context:295 | ex=nan
+S6b_2 | 2채널 냉동인데 상한 > 0℃ | n=864 / 1158 | train/enriched:568, eval/real-rate:148, eval/context:148 | ex=nan
+S7_1 | 1채널 -300~-100℃ 값(상태=이탈/정상, 라벨=무효로 정의가 갈림) | n=2 / 79377 | eval/enriched:2 | ex=nan
+S7_2 | 2채널 -300~-100℃ 값(상태=이탈/정상, 라벨=무효로 정의가 갈림) | n=5 / 717816 | train/real-rate:2, train/enriched:1, train/context:2 | ex=nan
+T2 | 운행시간 불일치(1분 넘게) | n=2 / 3000 | train/real-rate:1, train/context:1 | ex=nan
+T3_1 | trips 1채널 칸 종류 ≠ 기록 표 용도 | n=174 / 9000 | train/real-rate:42, train/enriched:9, train/context:42, val/real-rate:15, val/enriched:2, val/context:15, eval/real-rate:23, eval/enriched:3, eval/context:23 | ex=[['frozen', '냉장'], ['frozen', '냉장']]
+T3_2 | trips 2채널 칸 종류 ≠ 기록 표 용도 | n=6 / 3000 | train/enriched:4, eval/real-rate:1, eval/context:1 | ex=[['chilled', '냉동'], ['chilled', '냉동']]
+
+OK codes: C1, C2, C3, C4, E1, E2, E3, E4, G1_dm_운송, G1_loss_sensor, G1_loss_zone, G2, G4, L1, L2, L3, L3b, L4, L5_10, L5_30, L5_60, L6, L7, L8, S1, S2, S2b, S3_1, S3_2, S4_1, S4_2, S5, S6a_2, T1, T4, X1, X2

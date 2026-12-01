@@ -26,13 +26,15 @@
 | ├ `alarm/` | 경보 체계(① 설정 점검 · ② 예고 A·지속 B · ③ 누적 노출), H1 판정 |
 | ├ `h2/` | 가상데이터 사전 학습 실험(H2·H2′) |
 | ├ `routesim/` | 배차 시뮬레이터 v4, 정책(P1·P3·P3+·P4a~c), 확정 실행·강건성·사후 분석 |
-| ├ `explore16/` | 탐색 E1~E5(두 칸 패턴, 냉동기 고장 감지, 30분 누적 이탈 예측, CVaR, 결측 강건성), 관제 보조 순위 |
+| ├ `explore16/` | 탐색 E1·E2·E3·E5(두 칸 패턴, 냉동기 고장 감지, 30분 누적 이탈 예측, 결측 강건성), 관제 보조 순위 — E4 CVaR는 `routesim/cvar_analyze.py` |
 | ├ `loss/` · `losslink/` | 손실 정의와 ℃·분 → 원 번역 |
 | ├ `pilot/` | 새 데이터 파일럿(올리기 → 점검 → 고정 모델 채점 → 재학습 후보) |
 | ├ `dash/` | 대시보드 서버·데이터 내보내기·화면 |
 | ├ `open_sealed.py` · `holm.py` · `posthoc_sealed.py` | 평가 구간 열기(한 번), Holm 판정, 열기 뒤 사후 계산 |
 | ├ `조사노트/` · `부록/` | 가정의 근거 조사, 규제·부담 주체 정리 |
 | `analysis/coldeye/` | 팀 공통 패키지(실데이터 읽기·평가) — 코드가 함께 씀 |
+| `models/` | 최종 판정에 쓴 학습 모델·보정 파일(경보 예고 모델 A, 30분 예측 GRU·부스팅, P3+ 손실 예측 GRU·부스팅, 차량·사건·도로·운행 길이 보정). 원래 경로 그대로라 저장소 맨 위에 복사하면 됨. 15개 모두 평가 구간 열기 때 고정한 해시와 같음(`models/README.md`) |
+| `process/` | 과정 문서: 가상데이터 정리와 계획(11/28), 설계 진행 설명(11/30), 가상데이터 v2.7 정합성 점검, 초기 실행 기록(11/19~20) |
 | `results/out/` | git에 없는 결과 파일 중 판정·요약에 쓴 것(시뮬레이터 v4 요약·판정, 강건성, 효과 나누기, 패턴, E3·E5 결과, 회복 표) |
 
 ## 큰 파일(릴리스 `final-2026-12-01` 첨부)
@@ -40,11 +42,13 @@
 |---|---|
 | `synthetic_v27_train.zip` · `synthetic_v27_val.zip` · `synthetic_v27_eval.zip` | 가상데이터 v2.7(enriched · context · real-rate 세 변형). context는 실데이터 운행을 배경으로 써서 실데이터가 섞여 있음. eval은 평가 구간 운행을 배경으로 만든 세트 |
 | `sim_v4_raw.zip` | 시뮬레이터 v4 확정 실행 원자료(난수 80000번대 compare_*·G5), 강건성(robust_v4), CVaR(E4) |
+| `dashboard_data.json.zip` | 대시보드 데이터 묶음(실운행 150개 온도 그래프 포함). 풀어서 나온 .json을 대시보드 화면에 끌어다 놓으면 토큰 없이 보임 |
 
 실데이터 원본(`data/raw/temperature_3months.csv`)과 회사 자료는 여기에 넣지 않았습니다(원래 저장소에만).
 
 ## 다시 돌리기
 원래 저장소 맨 위 폴더 기준입니다(여기 사본은 `analysis/`가 저장소 맨 위에 해당). 파이썬 3.12, `pip install -r requirements.txt`, 실행은 `PYTHONPATH=.`.
+- 준비: `models/` 안의 것을 저장소 맨 위에 그대로 복사, `results/out/`도 `out/`으로 복사, 릴리스 zip(`sim_v4_raw.zip`, `synthetic_v27_*.zip`)은 `out/` 폴더 안에 풀기(zip 안 경로가 `routesim/…`, `v27_splits/…`).
 - 확정 판정 요약: `python -m 이도겸.routesim.compare_analyze --seed 80000` → `out/routesim/compare_요약_80000.csv`
 - 효과 나누기·배차 비교 요약: `python -m 이도겸.routesim.ablation_v4`, `python -m 이도겸.routesim.dispatch_v4_summary`
 - 열기 뒤 사후 계산: `python -m 이도겸.posthoc_sealed`

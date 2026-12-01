@@ -1,0 +1,40 @@
+[train/real-rate] E5 types: {'precool': 3}
+  E6' (창 = 시작~끝+10분, 기록 기준) 이탈 유발인데 기록상 범위 밖 없음: {'bg_episode': 55, 'tamper_flat': 5, 'sensor_error': 14, 'door_open': 2, 'idle_stop': 1} / 9259
+  E7' 첫 이탈이 시작~끝+10분 밖: 0
+  E2b 끝 넘침(분) 분포: {'count': 5.0, '50%': 2.7, 'max': 8.1} 유형 {'defrost': 3, 'overcool': 1, 'bg_episode': 1}
+  S6a ch1 냉장 상한<0 범위 조합: {(-30.0, -18.0): 6275} 운행 41
+  S6b ch1 냉동 상한>0 범위 조합: {(0.0, 10.0): 224} 운행 1
+  T3 ch1 kind≠usage 예: [['frozen', '냉장', -30.0, -18.0, 5.0], [nan, '미사용', nan, nan, nan], [nan, '미사용', nan, nan, nan]] / 543
+  G1 dF_zone<0 예: [['chilled', '조리식품', -0.0001, 0.0, 9.36], ['chilled', '가금육', -0.0002, 0.0, 8.24]]
+  G3 겉면 극값: [['frozen', '조리식품', 71.33, -4.69, '상시:unstable']]
+[train/enriched] E5 types: {'precool': 2}
+  E6' (창 = 시작~끝+10분, 기록 기준) 이탈 유발인데 기록상 범위 밖 없음: {'door_open': 53, 'bg_episode': 149, 'tamper_flat': 13, 'defrost': 7, 'gap_backfill': 3, 'tamper_unit_off': 6, 'unit_off_stop': 10, 'data_gap': 3, 'overcool': 2, 'sensor_error': 18, 'tamper_offset': 1, 'degradation': 2} / 11408
+  E7' 첫 이탈이 시작~끝+10분 밖: 0
+  E2b 끝 넘침(분) 분포: {'count': 55.0, '50%': 23.5, 'max': 134.9} 유형 {'unit_off_stop': 20, 'data_gap': 17, 'defrost': 8, 'gap_backfill': 7}
+  S6a ch1 냉장 상한<0 범위 조합: {(-30.0, -18.0): 862} 운행 6
+  S6b ch1 냉동 상한>0 범위 조합: {(0.0, 10.0): 619} 운행 3
+  S6b ch2 냉동 상한>0 범위 조합: {(0.0, 10.0): 568} 운행 4
+  T3 ch1 kind≠usage 예: [[nan, '미사용', nan, nan, nan], [nan, '미사용', nan, nan, nan], [nan, '미사용', nan, nan, nan]] / 566
+  G1 dF_zone<0 예: [['chilled', '조리식품', -0.0001, 0.0, 4.57], ['chilled', '우유', -0.0001, 0.0, 4.01]]
+  G3 겉면 극값: []
+[eval/real-rate] E5 types: {'precool': 2}
+  E6' (창 = 시작~끝+10분, 기록 기준) 이탈 유발인데 기록상 범위 밖 없음: {'bg_episode': 18, 'sensor_error': 1, 'tamper_flat': 1} / 4253
+  E7' 첫 이탈이 시작~끝+10분 밖: 0
+  E2b 끝 넘침(분) 분포: {'count': 1.0, '50%': 2.4, 'max': 2.4} 유형 {'overcool': 1}
+  S6a ch1 냉장 상한<0 범위 조합: {(-30.0, -18.0): 3268} 운행 22
+  S6b ch1 냉동 상한>0 범위 조합: {(0.0, 10.0): 295} 운행 1
+  S6b ch2 냉동 상한>0 범위 조합: {(0.0, 10.0): 148} 운행 1
+  T3 ch1 kind≠usage 예: [[nan, '미사용', nan, nan, nan], [nan, '미사용', nan, nan, nan], [nan, '미사용', nan, nan, nan]] / 293
+  G1 dF_zone<0 예: [['chilled', '조리식품', -0.0003, 0.0, 4.65], ['chilled', '조리식품', -0.0004, 0.0, 9.57]]
+  G3 겉면 극값: []
+[eval/enriched] E5 types: {}
+  E6' (창 = 시작~끝+10분, 기록 기준) 이탈 유발인데 기록상 범위 밖 없음: {'defrost': 4, 'tamper_flat': 4, 'bg_episode': 111, 'door_open': 28, 'tamper_unit_off': 6, 'idle_stop': 2, 'failure': 2, 'data_gap': 3, 'unit_off_stop': 4, 'degradation': 1, 'setting_no_cooling': 1} / 5284
+  E7' 첫 이탈이 시작~끝+10분 밖: 0
+  E2b 끝 넘침(분) 분포: {'count': 34.0, '50%': 27.8, 'max': 209.2} 유형 {'gap_backfill': 11, 'unit_off_stop': 9, 'data_gap': 8, 'defrost': 5}
+  S6a ch1 냉장 상한<0 범위 조합: {(-30.0, -18.0): 391} 운행 2
+  S6b ch1 냉동 상한>0 범위 조합: {(0.0, 10.0): 207} 운행 1
+  T3 ch1 kind≠usage 예: [[nan, '미사용', nan, nan, nan], [nan, '미사용', nan, nan, nan], [nan, '미사용', nan, nan, nan]] / 336
+  G1 dF_zone<0 예: [['chilled', '조리식품', -0.0001, 0.0, 5.93], ['chilled', '조리식품', -0.0008, 0.0, 9.74]]
+  G3 겉면 극값: []
+[실데이터] ch1 냉장 상한<0 운행 146 / 냉동 상한>0 운행 7 / 전체 5644
+[실데이터] ch2 냉장 상한<0 운행 3 / 냉동 상한>0 운행 12 / 전체 5644

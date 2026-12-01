@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>가상데이터 정리와 학습 계획</title>
+<style>
+@page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+:root { --ink:#1d2330; --sub:#5b6475; --line:#d9dee7; --accent:#2f6fe4; --soft:#eef3fd; --warn:#b5541c; --warnbg:#fdf1ea; --ok:#1f7a35; }
+* { box-sizing: border-box; }
+body { margin:0; color:var(--ink); background:#fff; font: 10.3pt/1.6 "Malgun Gothic","Pretendard",sans-serif; }
+h1 { font-size: 21pt; margin: 0 0 4px; letter-spacing:-.5px; }
+h2 { font-size: 14pt; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); break-after: avoid; }
+h3 { font-size: 11.3pt; margin: 14px 0 6px; break-after: avoid; }
+p { margin: 5px 0; }
+ul, ol { margin: 4px 0 6px; padding-left: 20px; }
+li { margin: 2px 0; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.3pt; break-inside: avoid; }
+th { background: #f2f4f8; text-align: left; font-weight: 700; }
+th, td { border: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cover { border-left: 6px solid var(--accent); padding: 4px 0 4px 14px; margin-bottom: 14px; }
+.meta { color: var(--sub); font-size: 9.5pt; }
+.box { background: var(--soft); border-radius: 6px; padding: 9px 12px; margin: 8px 0; break-inside: avoid; }
+.warn { background: var(--warnbg); border-radius: 6px; padding: 9px 12px; margin: 8px 0; break-inside: avoid; }
+.warn b.t { color: var(--warn); }
+.flow { display: flex; gap: 6px; align-items: stretch; margin: 8px 0; break-inside: avoid; }
+.flow div { flex: 1; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 9pt; background: #fafbfd; }
+.flow div b { display: block; color: var(--accent); margin-bottom: 2px; }
+.arrow { flex: 0 0 auto !important; border: none !important; background: none !important; align-self: center; color: var(--sub); }
+.tag { display: inline-block; font-size: 8.3pt; padding: 0 6px; border-radius: 9px; border: 1px solid currentColor; }
+.t-main { color: var(--accent); } .t-sub { color: var(--sub); } .t-opt { color: var(--warn); }
+.small { font-size: 8.8pt; color: var(--sub); }
+.pb { break-before: page; }
+code { font-family: Consolas, monospace; font-size: 8.8pt; background: #f2f4f8; padding: 0 3px; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>가상데이터 정리, 활용, 그리고 학습 계획</h1>
+  <div>위밋 주제 ⑨ 콜드아이 온도 이탈 경보 고도화 — 센서·예측 파트</div>
+  <div class="meta">2026-11-28 · 작성 이도겸 · 기준 데이터: 가상데이터 v2.7 확정본(+ 분 단위 기록 상태 정답) · 최종 발표 12/4</div>
+</div>
+
+<div class="box">
+<b>한 줄 요약</b><br>
+위밋 실운행 기록을 '배경'으로 깔고, 그 위에 물리로 계산한 사건(문 개방·냉동기 정지·고장·센서 오류 등)을 얹어 <b>원인 정답이 붙은 가상 운행</b>을 만들었다.
+판별 시험에서 실데이터와 거의 구분되지 않는다(판별 AUC 0.501, 0.5 = 구분 불가).
+가상데이터는 <b>실데이터에 정답이 없는 질문</b>(원인·고장·기기 오류·보이지 않는 구간)에만 쓰고, 성능과 손실 금액은 <b>위밋 실데이터로</b> 낸다.<br>
+첫 결과(실데이터 평가 구간): 조기 경보 PR-AUC 0.76(규칙 0.55), 손실 기반 경보는 규칙보다 2배 일찍(22분 대 11분), 손실은 일반 거래처 운행당 0.12%(약 5,500원)·급식 검수형 8.5%(약 38만 원).
+</div>
+
+<h2>1. 왜 가상데이터가 필요했나</h2>
+<ul>
+  <li><b>위밋이 준 실데이터</b>: 3개월치 운행 5,644개, 930,815행, 1분 간격. 운행별 채널 1·2의 용도, 온도, 허용 범위가 있다.</li>
+  <li><b>실데이터에 없는 것</b>: 시각, 차량, GPS, 문 열림, 냉동기 상태, <b>이탈 원인</b>, 손실 기록. 위밋은 법무 검토 때문에 위치·시간·차량 정보를 줄 수 없다고 했다(11/24).</li>
+  <li>그래서 실데이터만으로는 "왜 이탈했나"를 학습할 수도 채점할 수도 없다.</li>
+  <li><b>위밋 승인 방향(11/27)</b>: 가상데이터로 모델을 만든다. 가상데이터는 실데이터 분포(온도 범위, 이탈 길이·빈도)에 맞춘다. 완성 모델을 실데이터에 한 번 적용해 결과를 보인다.</li>
+</ul>
+
+<h2>2. 가상데이터를 어떻게 만들었나 (v2.7)</h2>
+
+<h3>2.1 핵심 아이디어: 실제 운행 + 물리로 계산한 사건</h3>
+<div class="flow">
+  <div><b>① 배경</b>위밋 실운행 기록 하나를 그대로 가져온다. 냉각 톱니, 잡음, 실제 이탈, 실제 센서 오류까지 진짜다.</div>
+  <div class="arrow">→</div>
+  <div><b>② 사건 고르기</b>문 개방, 제상, 정차 중 정지, 고장, 성능 저하, 설정 문제, 센서 오류 등을 근거 있는 빈도로 뽑는다.</div>
+  <div class="arrow">→</div>
+  <div><b>③ 물리 계산</b>그 차량의 실제 냉각 사이클에서 잰 부하·냉동 능력으로 사건이 만드는 <i>온도 차이</i>를 계산한다. 외기는 실제 날씨를 쓴다.</div>
+  <div class="arrow">→</div>
+  <div><b>④ 합치기 + 정답</b>배경 + 차이 = 가상 운행. 무슨 사건이 언제 났는지 정답 표가 같이 나온다.</div>
+</div>
+<p class="small">처음부터 물리로 온도를 만들면 실데이터와 쉽게 구별된다(v1 판별 AUC 0.91). 배경을 실제 기록으로 쓰면서 '모양'의 사실감 문제를 대부분 풀었다. 남은 가정은 "사건을 얼마나 자주, 얼마나 크게 넣느냐"에 몰려 있다.</p>
+
+<h3>2.2 순환을 막는 데이터 나누기</h3>
+<table>
+<tr><th>구간(운행번호 순)</th><th>쓰임</th></tr>
+<tr><td>앞 60% = 학습 구간</td><td>가상 운행의 배경은 이 구간에서만 가져온다. 물리값(냉각 사이클)도 여기서 잰다.</td></tr>
+<tr><td>60~80% = 검증 구간</td><td>생성기 설정을 고를 때(보정) 비교 대상. 모델의 문턱 조정에도 쓴다.</td></tr>
+<tr><td>80~100% = 평가 구간</td><td><b>최종 숫자만 보고</b>한다. 생성에도 조정에도 쓰지 않는다.</td></tr>
+</table>
+<p>가상데이터 세트도 학습(1,500운행) · 검증(750) · 평가(750)로 나눴고, 세트끼리 배경 운행이 겹치지 않는 것을 확인했다(아래 3.4).</p>
+
+<h3>2.3 넣는 사건</h3>
+<table>
+<tr><th style="width:18%">묶음</th><th>사건</th><th style="width:34%">빈도·크기의 근거</th></tr>
+<tr><td>정상 운영</td><td>정차 중 문 개방, 제상, 공회전 정차</td><td>국내 배송 실태 조사(구인 공고 약 150건 등), 실데이터 문 열림 모양</td></tr>
+<tr><td>장비</td><td>정차 중 냉동기 정지, 냉동기 고장, 성능 저하(냉매 부족 등), 재시동 실패</td><td>고장 약 0.2%/운행(문헌), 성능 저하 강도는 냉매 부족 실험 문헌</td></tr>
+<tr><td>운영·설정</td><td>예냉 부족, 과냉, 설정 온도 문제(운영대 불일치·냉각 안 됨 등)</td><td>실데이터 '상시 이탈 채널의 79%가 설정 문제' 분석</td></tr>
+<tr><td><b>기록·기기 오류</b></td><td>센서 이상값(−8888℃ 등), 기록 공백·백필, 센서 치우침, 기록 조작(평탄·편차·전원 끄고 정상처럼)</td><td>위밋 매뉴얼(이상값 표시, 링커 메모리 백필), 실데이터 이상값 모양</td></tr>
+<tr><td>배경</td><td>배경 실운행에 원래 있던 이탈(원인 모름)</td><td>실데이터 그대로</td></tr>
+</table>
+
+<h3>2.4 물리값은 실데이터에서 잰다</h3>
+<ul>
+  <li>배경 차량의 냉각 톱니에서 <b>켜짐 비율</b>(부하 ÷ 냉동 능력)과 <b>꺼짐 상승 속도</b>를 직접 잰다. 실측 중앙값: 냉장 0.48·0.25℃/분, 냉동 0.69·0.43℃/분.</li>
+  <li>부하 = 상승 속도 × (공기 + 내벽 열용량). 이렇게 하면 사건 직후 3분 상승이 실측과 맞는다(냉장 0.26 대 실측 0.25, 냉동 0.44 대 0.43℃/분).</li>
+  <li>냉동 능력은 제조사 성능표 범위로 상한을 두고(냉장 4 kW, 냉동 2.5 kW), 냉동 칸 능력의 온도 의존도 넣었다.</li>
+  <li>외기·습도·일사: 4개 거점의 실제 시간별 날씨(Open-Meteo, 수집 기간과 같은 달).</li>
+</ul>
+
+<h3>2.5 세 가지 데이터셋(모드)</h3>
+<table>
+<tr><th>모드</th><th>무엇이 다른가</th><th>쓰임</th></tr>
+<tr><td><b>real-rate</b></td><td>사건 빈도를 실제와 같게. 고장은 드물다.</td><td>사실감 기준, <b>실제 상황 시험</b></td></tr>
+<tr><td><b>enriched</b></td><td>고장 7.7%·성능 저하 15%/운행 등 사건을 많이 넣는다. 기기 오류도 많다.</td><td>원인·오류를 <b>학습</b>할 때(드문 사건을 충분히 보게)</td></tr>
+<tr><td><b>context</b></td><td>real-rate + GPS·배송 단계·문 센서 같은 상황 정보</td><td>위밋에 이런 정보가 생기면 얼마나 좋아지나(값어치 측정)</td></tr>
+</table>
+
+<h3>2.6 정답 파일</h3>
+<table>
+<tr><th style="width:24%">파일</th><th>내용</th></tr>
+<tr><td><code>synthetic_trips.csv</code></td><td>위밋 원본과 같은 열 형식의 온도 기록(그래서 같은 코드로 실데이터와 가상을 다룰 수 있다)</td></tr>
+<tr><td><code>events.csv</code></td><td>사건마다 종류, 채널, 시작·끝, 이탈을 일으켰나, <b>대응 필요(범위 기준)</b>, 겹친 원인</td></tr>
+<tr><td><code>minute_labels.csv</code></td><td>분마다 <b>10·30·60분 안에 이탈이 시작되나</b>(실데이터에도 같은 정의), 다음 이탈의 원인, <b>기록 상태</b>(정상/이상값/결측), <b>기기·기록 오류 상태</b>(조작/이상값/공백·백필/치우침, 11/28 추가)</td></tr>
+<tr><td><code>cargo.csv</code>, <code>context.csv</code></td><td>화물 층(상자 겉면 온도·손실), 상황 정보</td></tr>
+</table>
+
+<h2 class="pb">3. 얼마나 진짜 같은가 — 검증</h2>
+
+<h3>3.1 판별 시험: 분류기가 가상과 실데이터를 구별할 수 있나</h3>
+<p>운행별 통계(분포, 자기상관, 변화 등)로 "이 운행이 가상인가 실제인가"를 맞히는 분류기를 학습한다. AUC 0.5면 동전 던지기 수준이다. 즉 구별할 수 없다.</p>
+<table>
+<tr><th>버전</th><th class="n">판별 AUC</th><th>무엇을 바꿨나</th></tr>
+<tr><td>v1</td><td class="n">0.91</td><td>물리로 처음부터 생성 → 쉽게 구별됨</td></tr>
+<tr><td>v2 ~ v2.3</td><td class="n">0.54 ~ 0.51</td><td>실운행 배경 + 사건 차이, 화물 층, 공백·백필</td></tr>
+<tr><td>v2.4 ~ v2.5</td><td class="n">(0.49~0.51 → 정정 0.62~0.63)</td><td><b>점검에서 누출 발견</b>: 생성에 쓴 실운행과 비교하고 있었다. 생성에 안 쓴 실데이터와 비교하니 0.62~0.63</td></tr>
+<tr><td>v2.6</td><td class="n">0.538 / 0.519</td><td>대표 배경 고르기(검증 구간으로 보정, 평가 구간으로 보고)</td></tr>
+<tr><td><b>v2.7 (지금)</b></td><td class="n"><b>0.528 / 0.501</b></td><td>물리를 실측 사이클로, 근거 있는 빈도, 정답 오염 수정(검증 / 평가 구간)</td></tr>
+</table>
+<p class="small">참고: 실데이터 학습 구간 대 검증 구간끼리도 0.505다. 지금 가상데이터는 실데이터끼리 비교한 것과 같은 수준이다. enriched는 사건을 일부러 많이 넣어서 0.67, context는 0.60이다(설계상 덜 닮음).</p>
+
+<h3>3.2 분포 지표</h3>
+<ul>
+  <li>칸 종류별 지표 14개(이탈 기록 비율, 시간당 이탈 구간, 분위수, 결측 등) 중 <b>11개가 실데이터 세 구간의 범위 안</b>이다.</li>
+  <li>벗어난 3개는 냉장 시간당 이탈 구간(0.758 대 실 ~0.722) 등이다. 사건 밀도를 바꿔도 움직이지 않는다. 학습 구간 자체의 값에 가까워서 손대지 않았다.</li>
+  <li>분 단위 '30분 안 이탈' 비율: 가상 학습 real-rate 0.262 대 실데이터 검증 구간 0.251.</li>
+</ul>
+
+<h3>3.3 사건 모양</h3>
+<ul>
+  <li>사건 구간만 잘라 실제 이탈 구간과 비교했다(가까움 지표, 실데이터끼리 0.50). 문 개방 0.49~0.54, 정차 중 정지 0.53~0.55, 성능 저하 0.47~0.51로 실제와 거의 같다.</li>
+  <li>약한 것: 냉동기 고장 0.56~0.67, 공회전 0.60~0.64, 냉동 예냉(사건 16개).</li>
+  <li>실데이터에서 잰 흔적도 맞는다. 중간 냉각 상실은 냉장 4.1%(실 3.2%), 운행 끝 상승은 냉동 5.0%(실 5.4%), 두 칸 냉장 하한 밖은 10.9%(실 10.1%).</li>
+</ul>
+
+<h3>3.4 모순·누출 점검</h3>
+<ul>
+  <li>독립 점검 3차까지 반영했다. 정답 온도에 수천℃가 섞이던 오류, 배경 이탈이 '대응 필요' 정답을 켜던 오류, 이중 반영 등을 고쳤다.</li>
+  <li><b>11/28 확정본 직접 점검(47가지)</b>: 기록·사건·분 단위 정답·화물·상황 정보가 서로 맞는다. <b>학습·검증·평가 세트 사이에 배경 운행 누출이 없다.</b></li>
+  <li>남겨 둔 '이상해 보이는 것'은 실데이터에도 있는 현실이다. 예: '냉장' 칸인데 범위가 −30~−18℃인 운행이 가상 2.7%, 실데이터 2.6%.</li>
+  <li>주의: 사건 정답의 '이탈 유발'은 기기 오류를 넣기 전 온도로 판정하고, 분 단위 정답은 기록값으로 판정한다. 1~3%가 "실제로는 이탈, 기록엔 안 보임"(조작·센서 오류)이다. 그래서 실데이터 채점 정답은 <b>기록값 기준</b>으로 통일한다.</li>
+</ul>
+
+<h3>3.5 데이터 규모(확정본)</h3>
+<table>
+<tr><th>세트</th><th class="n">운행</th><th class="n">운행 시간</th><th class="n">사건</th><th class="n">대응 필요 사건</th><th class="n">분 단위 행</th><th class="n">30분 안 이탈 비율</th></tr>
+<tr><td>학습 real-rate</td><td class="n">1,500</td><td class="n">4,797</td><td class="n">10,074</td><td class="n"><b>56</b></td><td class="n">424,184</td><td class="n">0.262</td></tr>
+<tr><td>학습 enriched</td><td class="n">1,500</td><td class="n">4,666</td><td class="n">16,676</td><td class="n">570</td><td class="n">413,375</td><td class="n">0.314</td></tr>
+<tr><td>검증 real-rate / enriched</td><td class="n">750 / 750</td><td class="n">2,423 / 2,393</td><td class="n">4,816 / 8,351</td><td class="n">40 / 335</td><td class="n">212,554 / 203,133</td><td class="n">0.264 / 0.315</td></tr>
+<tr><td>평가 real-rate / enriched</td><td class="n">750 / 750</td><td class="n">2,351 / 2,363</td><td class="n">4,627 / 8,143</td><td class="n">23 / 294</td><td class="n">207,506 / 199,436</td><td class="n">0.254 / 0.312</td></tr>
+</table>
+<p class="small">대응 필요 사건(학습 real-rate 56개)의 구성: 정차 중 정지 30, 예냉 부족 10, 성능 저하 8, 과냉 8. 기기·기록 오류 분 수(학습 enriched): 치우침 18,812 · 조작 11,083 · 공백·백필 4,626 · 이상값 1,205.</p>
+
+<h2>4. 한계 — 발표에서 먼저 밝힐 것</h2>
+<div class="warn">
+<ul>
+  <li><b class="t">원인 정답은 우리 물리 모델이 만든 것이다.</b> 가상에서 원인을 잘 맞혀도 실제 차량에서 맞힌다는 뜻은 아니다. 실데이터에는 원인 정답이 없어 검증할 수 없다.</li>
+  <li><b class="t">'대응 필요' 사건이 적다.</b> real-rate 학습 세트에 56개뿐이다. 실제 빈도라서 그렇다. 원인 학습은 enriched로 해야 하는데, enriched는 덜 닮았다(0.67).</li>
+  <li><b class="t">긴 사건(1시간 이상)의 물리는 검증되지 않았다.</b> 단열 계수가 공학 추정의 3~5배다. 10·30분 상승은 실측과 맞지만, 냉동기 고장처럼 긴 사건이 맞는지는 모른다.</li>
+  <li>빈도형 가정(센서 위치 비율 등)은 위밋 확인이 필요하다. 단계 비교로 결론이 바뀌지 않는 것을 확인했다.</li>
+  <li>원인 이름에는 '추정'을 붙인다. '문 열림 예측'과 '시간대별 손실률'은 주장하지 않는다(위밋 요청).</li>
+</ul>
+</div>
+
+<h2 class="pb">5. 가상데이터를 어디에 쓰나 — 활용 지도</h2>
+<p>원칙: <b>실데이터로 답할 수 있는 질문은 실데이터로 답하고, 가상데이터는 실데이터에 정답이 없는 질문에만 쓴다.</b> 가상데이터가 결론을 만들어 내지 않게 하기 위해서다.</p>
+<table>
+<tr><th style="width:22%">쓰임</th><th>무엇을 하나</th><th style="width:22%">실데이터와의 관계</th><th style="width:13%">상태</th></tr>
+<tr><td><b>① 조기 경보 학습</b></td><td>가상만으로 학습한 모델을 실데이터 평가 구간에 적용한다(위밋 요청 "가상으로 만들고 실데이터에 적용").</td><td>채점은 실데이터. 가상이 결과를 왜곡하지 않는지 확인하는 용도</td><td>결과 있음(6.2)</td></tr>
+<tr><td><b>② 원인·고장 분해</b></td><td>"어떤 원인의 이탈을 현행 규칙·모델이 놓치나", "온도만으로 어떤 원인끼리 구분되나"</td><td>실데이터에 원인 정답이 없음 → <b>가상의 고유한 값어치</b></td><td>v2.7로 다시 돌림(7장 B)</td></tr>
+<tr><td><b>③ 기기·기록 오류</b></td><td>센서 치우침·기록 조작·공백을 일부러 넣고 "진짜 온도 변화"와 구분한다. 오류가 섞여도 경보가 버티는지 본다.</td><td>실데이터는 이상값·결측만 보임(기록 상태)</td><td>정답 추가 완료(11/28)</td></tr>
+<tr><td><b>④ 손실의 보이지 않는 구간</b></td><td>상차 전 노출, 인계 뒤 지상 대기, 상자 위치(센서와 다른 자리) 효과</td><td>손실 금액 자체는 <b>실데이터 온도로</b> 계산(6.4). 가상은 실데이터에 없는 구간만</td><td>화물 층 열 있음</td></tr>
+<tr><td><b>⑤ 상황 정보 값어치</b></td><td>GPS·배송 단계·문 센서가 있으면 경보·원인 구분이 얼마나 좋아지나(상한·하한 두 버전)</td><td>위밋 실데이터에는 없는 정보 → "무엇을 더 모으면 좋은가" 제안</td><td>데이터 있음</td></tr>
+<tr><td><b>⑥ 시험장</b></td><td>계절·열대(해외 확장) 같은 조건 바꾸기, 대시보드 시연</td><td>가정 의존이라 '시험'으로만 보고</td><td>이전 버전 결과 있음</td></tr>
+</table>
+<p class="small">이전 버전(v2.3)에서 가상데이터로 얻은 것(v2.7로 다시 확인 예정): 고장 조기 발견 감지기(E8)로 가상 고장 포착 16% → 45%(실데이터 알림은 10시간당 4.77 → 5.71건), 백필 구간의 20%에 이탈이 숨어 있음(소급 경보 제안), 상자 위치를 반영한 손실의 63~65%를 센서만 보는 방식이 놓침, 열대 조건에서 정차 중 정지 → 이탈 1.7배.</p>
+
+<h2>6. 지금까지 나온 결과 (모두 위밋 실데이터 평가 구간)</h2>
+<p class="small">출처: 저장소 <code>이도겸/risk/README.md</code>, <code>이도겸/loss/README.md</code>(같은 팀 작업, 11/28 15:34 기준). 문턱은 검증 구간에서 고르고, 숫자는 평가 구간에서만 냈다.</p>
+
+<h3>6.1 구간별 위험 (실데이터만)</h3>
+<ul>
+  <li><b>출발 30분은 '자주'</b>: 새 이탈이 운송 중의 약 2배다(냉장 시간당 1.16 대 0.58). 예냉·상차 직후의 짧은 이탈이다.</li>
+  <li><b>'도착이 가장 심하다'는 착시였다</b>: 도착 30분 상한 초과의 95~97%가 운행이 끝날 때까지 계속 오르기만 하는 칸에서 나왔다. 마지막 하역 뒤 냉동기를 끄거나 기록을 늦게 끄는 운행 종료 처리로 보인다. 그런 칸을 빼면 도착은 운송 중보다 낮다(냉장 2.6 대 32 ℃·분/시간).</li>
+  <li>제안: 출발은 예냉 완료를 확인한 뒤 상차하고, 도착은 마지막 하역 직후 '운행 종료'를 누르게 하는 운영 수칙</li>
+</ul>
+
+<h3>6.2 이탈 조기 경보 (30분 안 이탈 시작, 그래디언트 부스팅, 시간당 경보 1회)</h3>
+<table>
+<tr><th>방법</th><th class="n">PR-AUC</th><th class="n">모든 이탈: 포착 / 정밀도 / 앞선 시간</th><th class="n">새로 시작한 5분 이상(246건): 포착 / 앞선 시간</th></tr>
+<tr><td>① 가상데이터만 학습</td><td class="n"><b>0.755</b></td><td class="n">77% / 81% / 22분</td><td class="n">69% / 16분</td></tr>
+<tr><td>② 실데이터 학습</td><td class="n">0.765</td><td class="n">77% / 82% / 22분</td><td class="n">70% / 16분</td></tr>
+<tr><td>③ 둘 다</td><td class="n">0.764</td><td class="n">77% / 82% / 22분</td><td class="n">67% / 17분</td></tr>
+<tr><td>규칙: 상한까지 여유만</td><td class="n">0.553</td><td class="n">73% / 74% / 22분</td><td class="n">64% / 13분</td></tr>
+<tr><td>규칙: 기울기 외삽</td><td class="n">0.364</td><td class="n">53% / 45% / 18분</td><td class="n">63% / 16분</td></tr>
+</table>
+<ul>
+  <li>모델이 규칙보다 분 단위 예측에서 크게 낫다(0.76 대 0.55). 같은 경보량에서 정밀도도 높다.</li>
+  <li><b>해석 주의</b>: 가상만으로 학습해도 실데이터 학습과 거의 같다. 하지만 이건 <b>"가상데이터가 왜곡하지 않는다"까지만</b> 뜻한다. 가상의 배경이 실데이터 학습 구간 운행이라 사실상 같은 운행을 썼기 때문이다. 가상의 고유한 값어치는 5장 ②·③(원인·오류)에서 보여야 한다.</li>
+</ul>
+
+<h3>6.3 손실 기반 경보와 2단계 경보</h3>
+<ul>
+  <li>정답을 공기 이탈 대신 <b>"30분 안에 상자 겉면이 법정 한계를 넘는가"</b>로 바꿨다(손실 모델과 같은 반응). 그러면 PR-AUC가 <b>모델 0.905 대 규칙 0.578</b>이다.</li>
+  <li>시간당 경보 0.2회에서 모델은 <b>22분 먼저</b>, 규칙은 11분 먼저 울린다. 규칙은 상자가 거의 한계에 닿은 뒤에 울린다.</li>
+  <li><b>2단계 경보</b>: 상시 이탈 칸은 관리자 점검 알림으로 돌리고, 조기 경보는 안정적인 칸에만 쓴다. 경보가 적을 때(시간당 0.5회) 새로 시작한 이탈 포착이 29%에서 62%로 두 배가 넘는다.</li>
+</ul>
+
+<h3>6.4 손실 금액 시나리오 (실데이터 온도 + 문헌·법령 근거, 가상데이터 안 씀)</h3>
+<div class="flow">
+  <div><b>노출</b>위밋 실데이터 공기 온도</div><div class="arrow">→</div>
+  <div><b>제품 온도</b>상자 겉면 → 속 2단계 반응(실측 문헌)</div><div class="arrow">→</div>
+  <div><b>피해</b>검수 반품·해동·안전 폐기·동결·유통기한 단축(급식 지침, 식품공전, FDA)</div><div class="arrow">→</div>
+  <div><b>누가</b>공급사·운송인·수령처(상법, 약관)</div><div class="arrow">→</div>
+  <div><b>금액</b>식재료비 구성 × 적재량 → 운행당 화물 445만 원</div>
+</div>
+<table>
+<tr><th>시나리오</th><th class="n">운행 평균</th><th class="n">운행당 금액</th><th class="n">상위 1%</th><th>주로 누가 잃나</th></tr>
+<tr><td>일반 거래처(검수 없음)</td><td class="n"><b>0.12%</b></td><td class="n">약 5,500원</td><td class="n">2.2%</td><td>운송인(도착 때 보이는 해동·동결 클레임)</td></tr>
+<tr><td>검수형(급식 기준 납품)</td><td class="n"><b>8.5%</b></td><td class="n">약 38만 원 + 재배송</td><td class="n">58%</td><td>공급사(검수 반품, 배송지의 25%)</td></tr>
+</table>
+<ul>
+  <li><b>손실은 꼬리에 몰린다</b>: 일반 거래처 손실의 18%가 과냉 설정 칸(칸의 1%)에서 나온다. 냉장 칸이 너무 차서 엽채가 언다. 검수형은 냉각 안 됨 칸(4%)이 22%다. → 경보는 평균이 아니라 이런 운행을 겨냥해야 한다.</li>
+  <li><b>정책 비교</b>(같은 실데이터 운행에서 적재·배송 순서만 바꿈): 급식 납품은 육류·생선을 안쪽에 실으면 −34%(운행당 약 12.7만 원 절감), 먼저 배송하면 −17%다. 일반 거래처는 순서보다 과냉을 막는 게 레버다.</li>
+  <li><b>교훈</b>: 처음 가상 화물 층으로 낸 손실은 약 2%였다. 근거를 하나씩 대 보니 모든 냉장 품목에 4시간 규칙, "유통기한 10% 쓰면 전손" 같은 근거 없는 규칙이 섞여 10배 이상 컸다. 그래서 손실 금액은 실데이터 + 근거 모델로 바꾸고, 가상 화물 층은 실데이터에 없는 구간(상차 전·인계 뒤)과 위치 효과에만 쓴다.</li>
+</ul>
+
+<h2 class="pb">7. 앞으로: 남은 학습과 실험</h2>
+
+<h3>7.1 할 일 세 갈래</h3>
+<table>
+<tr><th style="width:17%">갈래</th><th>내용</th><th style="width:15%">실데이터 채점</th><th style="width:22%">지금 상태</th></tr>
+<tr><td><span class="tag t-main">주 결과</span><br><b>A. 조기 경보</b></td><td>30분 안 이탈(공기)과 30분 안 상자 한계 초과(손실 기반)를 예측한다. 2단계 경보로 운영한다.</td><td>✅</td><td>부스팅 결과 있음(6.2·6.3). <b>남은 것: 딥러닝(GRU) 비교, 경보 수 대 포착 곡선 정리</b></td></tr>
+<tr><td><span class="tag t-sub">보조</span><br><b>B. 원인 구분 가능성</b></td><td>온도만으로 어떤 원인끼리 구분되는지 본다. 가상(정답 완벽)에서도 안 되면 실제로는 더 안 된다(상한 분석). → 필요한 추가 신호를 제안한다.</td><td>❌(가상, 상한으로 해석)</td><td>시작 전</td></tr>
+<tr><td><span class="tag t-sub">보조</span><br><b>C. 기기·기록 오류</b></td><td>치우침·조작을 진짜 온도 변화와 구분한다. 오류를 섞어 학습하면 실데이터 오경보가 줄어드는지 본다.</td><td>일부(기록 상태)</td><td>정답 준비 완료</td></tr>
+</table>
+
+<h3>7.2 실험 목록</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:28%">실험</th><th>무엇을 확인하나</th><th style="width:14%">상태</th></tr>
+<tr><td>E1</td><td>가상 기여: ① 가상만 / ② 실만 / ③ 둘 다</td><td>가상으로 학습한 모델이 실데이터에서 통하나</td><td><span class="tag t-main">완료</span> 왜곡 없음</td></tr>
+<tr><td>E2</td><td>모델 비교: 부스팅 대 <b>GRU/1D-CNN</b> 대 규칙</td><td>최근 60분 온도를 그대로 넣는 딥러닝이 특징 기반보다 나은가</td><td><span class="tag t-main">다음</span></td></tr>
+<tr><td>E3</td><td>경보 수 대 포착·앞선 시간 곡선, 2단계 경보</td><td>위밋이 쓸 문턱에서의 실제 이득. 경보 1건 확인 비용 대 놓친 손실로 문턱 정하기</td><td>일부 완료</td></tr>
+<tr><td>E4</td><td>원인별 포착률(현행 규칙·모델)</td><td>정차 중 정지·고장·성능 저하 중 무엇을 놓치나(가상 정답으로만 가능)</td><td><span class="tag t-main">다음</span></td></tr>
+<tr><td>E5</td><td><b>오류 섞어 학습</b> 대 깨끗한 학습</td><td>기기 오류를 일부러 넣고 학습하면 실데이터 오경보가 줄어드나(견고성)</td><td><span class="tag t-sub">권장</span></td></tr>
+<tr><td>E6</td><td>원인·오류 구분 가능성(B·C), 상황 정보 값어치</td><td>온도만으로 되는 것·안 되는 것, 필요한 추가 신호(문 센서·냉동기 상태·GPS)</td><td><span class="tag t-sub">권장</span></td></tr>
+<tr><td>E7</td><td>데이터 양·모드(seed 늘림, enriched 섞기)</td><td>원인·고장 쪽에서 가상을 더 넣을수록 좋아지나</td><td><span class="tag t-sub">권장</span></td></tr>
+<tr><td>E8</td><td>집 냉장고 실측(기록형 온도계 1~2만 원)</td><td>문 열기·전원 뽑기를 시각과 함께 기록 → 가상으로 학습한 모델이 진짜 냉장고에서 원인을 구분하나(작은 실측 검증, 발표 데모)</td><td><span class="tag t-opt">선택</span></td></tr>
+</table>
+<p class="small">E8 메모: 아두이노+아이스박스는 압축기 사이클이 없고 열용량이 트럭과 너무 다르다. 실제 냉동 사이클이 있는 가정용 냉장고·냉동고가 더 가깝다. 할 팀원이 11/29~30에 시작할 수 있을 때만 의미가 있다.</p>
+
+<h3>7.3 결과 보는 곳: 학습 대시보드</h3>
+<ul>
+  <li>링크: <code>https://tabula-d.github.io/coldchain-dash/?repo=tabula-d/wemeet-algo</code>. 화면만 공개되고, 데이터는 비공개 저장소에 있어 팀 토큰(읽기 전용)이 필요하다.</li>
+  <li>운행 관제: 운행별 온도, 허용 범위, 정답 사건 구간, <b>현행 규칙 알림 대 모델 알림</b>, 모델 위험 점수</li>
+  <li>학습 결과: 실행별 손실·지표 곡선, 비교 표, 혼동 행렬. 학습 중에는 1~2분 안에 반영된다.</li>
+</ul>
+
+<h3>7.4 일정 (최종 발표 12/4 12:00, 17분 + 질의 8분, 본문 25장 이내)</h3>
+<table>
+<tr><th style="width:16%">날짜</th><th>할 일</th></tr>
+<tr><td>11/28(금)</td><td>가상데이터 확정·main 반영, 정합성 점검, 조기 경보·손실 첫 결과, 이 문서, 팀 공유</td></tr>
+<tr><td>11/29(토)~30(일)</td><td>E2 GRU, E4 원인별 포착률. 대시보드에 올림</td></tr>
+<tr><td>12/1(월)</td><td>E5~E7, B·C 구분 가능성. 냉장고 실측을 하면 데이터 받아 적용</td></tr>
+<tr><td>12/2(화)</td><td>결과 확정, 발표 장표: 가상데이터 → 조기 경보 → 손실 → 원인·오류 → 위밋 제안</td></tr>
+<tr><td>12/3(수)</td><td>리허설, 예상 질문 답</td></tr>
+<tr><td>12/4(목)</td><td>최종 발표</td></tr>
+</table>
+
+<h3>7.5 팀에서 정할 것</h3>
+<ol>
+  <li>경보 운영 기준: 시간당 경보 몇 회에서 비교할까(현행 규칙 수준, 0.2회, 1회)?</li>
+  <li>발표 주 메시지: 공기 이탈 경보와 손실 기반 경보 중 어느 쪽을 앞에 둘까? 손실 기반이 Key Question '손실 가능성'에 더 맞다.</li>
+  <li>냉장고 실측(E8)을 할 사람이 있나?</li>
+  <li>원인·오류 분석(B·C)을 본문에 넣을까, 부록으로 둘까?</li>
+</ol>
+
+<h2>부록. 파일 위치</h2>
+<table>
+<tr><th style="width:42%">무엇</th><th>어디(저장소 wemeet-algo, 브랜치 data/lee-dogyeom-synth)</th></tr>
+<tr><td>생성기·정답</td><td><code>이도겸/synth/generate.py</code>, <code>labels.py</code>, <code>cargo.py</code>, <code>context.py</code></td></tr>
+<tr><td>설계·수치 전체 기록</td><td><code>이도겸/문제정의_가상데이터_2026-11-27.md</code>(17장이 v2.7), <code>가정목록_2026-11-28.md</code></td></tr>
+<tr><td>확정본 해시</td><td><code>이도겸/data/v2.7/파일해시_최종.txt</code> (데이터 파일은 git 제외, 로컬 <code>out/v27_splits/</code>)</td></tr>
+<tr><td>조기 경보·구간 위험</td><td><code>이도겸/risk/README.md</code>, 결과 표 <code>이도겸/data/risk/</code></td></tr>
+<tr><td>손실 금액 시나리오</td><td><code>이도겸/loss/README.md</code>, 결과 표 <code>이도겸/data/loss/</code>, 근거 <code>이도겸/조사노트/P_손실금액_근거_2026-11-28.md</code></td></tr>
+<tr><td>확정 데이터(main)</td><td><code>data/synth/v2.7/</code> (zip 9개 + 요약 엑셀)</td></tr>
+<tr><td>대시보드</td><td><code>이도겸/dash/</code>, 공개 화면 저장소 <code>tabula-d/coldchain-dash</code></td></tr>
+<tr><td>정합성 점검(11/28)</td><td>워크스페이스 <code>outputs/data-check/v27_정합성점검_2026-11-28.md</code></td></tr>
+</table>
+
+</body>
+</html>
