@@ -73,7 +73,7 @@ def state():
     ups = list_uploads()
     os.makedirs(CAND, exist_ok=True)
     cands = [c for c in (_j(os.path.join(CAND, d, "manifest.json")) for d in sorted(os.listdir(CAND))) if c]
-    return dict(uploads=ups, pilot=_j(os.path.join(UP, "pilot.json"), dict(need=_need(), n=0, 상태="데이터 없음")),
+    return dict(uploads=ups, pilot=_j(os.path.join(UP, "pilot.json"), dict(need=_need(), n=0, 상태="데이터 없음")), feedback=feedback_summary(),
                 candidates=cands, busy=LOCK.locked(), rule="이도겸/pilot/파일럿_사전등록_2026-12-01.md")
 
 
@@ -344,6 +344,63 @@ def pilot():
     return out
 
 
+# ---------------------------------------------------------------- 현장 정보(기사 답 = 원인 정답)
+FB = os.path.join(UP, "feedback.jsonl")
+FB_CAUSES = ("하역 중(문 열림)", "문 닫았음", "설정 바꿈", "냉동기 이상", "문제 없음(센서·오경보)", "이유 모름")
+FB_MIN = 30                      # 원인 분류 후보를 만들 최소 답 수(이유 모름 제외)
+
+
+def add_feedback(rec):
+    """기사 앱 알림 카드에서 누른 답 하나. 같은 (운행, 칸, 시각)은 마지막 답만 쓴다(읽을 때)."""
+    if rec.get("cause") not in FB_CAUSES + ("",):
+        raise ValueError("모르는 답")
+    os.makedirs(UP, exist_ok=True)
+    r = dict(trip=int(rec["trip"]), ch=int(rec["ch"]), t=int(round(float(rec["t"]))), typ=str(rec.get("typ", ""))[:60], cause=rec.get("cause", ""),
+             preset=str(rec.get("preset", ""))[:10], 시각=time.strftime("%Y-%m-%d %H:%M:%S"))
+    open(FB, "a", encoding="utf-8").write(json.dumps(r, ensure_ascii=False) + "\n")
+    return r
+
+
+def feedback():
+    """마지막 답만(빈 답 = 취소) 남긴 표."""
+    if not os.path.exists(FB):
+        return pd.DataFrame(columns=["trip", "ch", "t", "typ", "cause", "시각"])
+    X = pd.DataFrame([json.loads(l) for l in open(FB, encoding="utf-8") if l.strip()])
+    X = X.drop_duplicates(["trip", "ch", "t"], keep="last")
+    return X[X.cause != ""].reset_index(drop=True)
+
+
+def feedback_summary():
+    X = feedback()
+    return dict(n=int(len(X)), 원인별=X.cause.value_counts().to_dict() if len(X) else {}, 쓸_수_있는_답=int((X.cause != "이유 모름").sum()) if len(X) else 0, 최소=FB_MIN)
+
+
+def _cause_model(cd, Xs):
+    """현장 정보로 원인 분류 후보(경보 시각의 온도 특징 → 원인). 답이 모자라면 정답 표만 붙인다."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    from 이도겸.alarm import data as AD
+    F = feedback()
+    F.to_csv(os.path.join(cd, "현장정보_정답.csv"), index=False, encoding="utf-8-sig")
+    F = F[F.cause != "이유 모름"]
+    if len(F) < FB_MIN or F.cause.nunique() < 2:
+        return dict(상태=f"현장 정보 {len(F)}건(이유 모름 제외) — {FB_MIN}건·2종류 미만이라 원인 분류 후보는 만들지 않고 정답 표만 붙임", n=int(len(F)))
+    raw, L0, _ = AD.load(); ids0 = AD.split_ids(raw, L0)
+    Gs = [AD.grid_part(L0, ids0[p], p)[1] for p in ("학습", "검증")] + [x["G"] for x in Xs]
+    G = pd.concat([g[["trip", "ch", "m"] + AD.FEATS_A] for g in Gs], ignore_index=True)
+    M = F.merge(G, left_on=["trip", "ch", "t"], right_on=["trip", "ch", "m"], how="inner")
+    if len(M) < FB_MIN or M.cause.nunique() < 2:
+        return dict(상태=f"온도 기록과 짝지은 답 {len(M)}건 — 모자라서 정답 표만 붙임", n=int(len(M)))
+    M = M.sort_values("시각")
+    k = int(len(M) * 0.8)                                       # 나중 20%로 정확도 참고(시간 순서로 나눔)
+    clf = HistGradientBoostingClassifier(max_iter=200, random_state=0).fit(M.iloc[:k][AD.FEATS_A], M.iloc[:k].cause)
+    acc = float((clf.predict(M.iloc[k:][AD.FEATS_A]) == M.iloc[k:].cause).mean()) if len(M) - k >= 5 else None
+    base = float((M.iloc[k:].cause == M.iloc[:k].cause.mode()[0]).mean()) if len(M) - k >= 5 else None
+    clf = HistGradientBoostingClassifier(max_iter=200, random_state=0).fit(M[AD.FEATS_A], M.cause)
+    pickle.dump(clf, open(os.path.join(cd, "cause_model.pkl"), "wb"))
+    return dict(상태="원인 분류 후보를 만듦(경보 시각 온도 특징 → 기사 답)", n=int(len(M)), 원인=M.cause.value_counts().to_dict(),
+                나중20_정확도=acc, 가장흔한답_정확도=base)
+
+
 # ---------------------------------------------------------------- 3. 재학습 후보
 def retrain(uid):
     """학습 구간 + 쌓인 업로드(시험용 포함 여부는 업로드 표시대로)로 후보 모델을 만든다. 고정 모델은 바꾸지 않는다."""
@@ -377,8 +434,10 @@ def retrain(uid):
         st_, b = fit_net(Str[~hold], Xtr[~hold], y[~hold], Str[hold], Xtr[hold], y[hold], seed)
         states.append(st_); best.append(float(b))
     pickle.dump(dict(norm=no, states=states, seq_cols=sc, cols=B_COLS), open(os.path.join(cd, "gru_B.pkl"), "wb"))
+    _step(uid, "재학습", 단계="원인 분류(현장 정보)")
+    cause = _cause_model(cd, Xs)
     man = dict(id=cid, made=time.strftime("%Y-%m-%d %H:%M:%S"), trained_on=[u["id"] for u in ups], 시험용_포함=any(u.get("test") for u in ups),
-               올린_운행=int(sum(len(x["ids"]) for x in Xs)), 문턱=P, GRU_멈춤_MAE=best,
+               올린_운행=int(sum(len(x["ids"]) for x in Xs)), 문턱=P, GRU_멈춤_MAE=best, 원인분류=cause,
                상태="평가 대기 — 학습에 쓰지 않은 다음 업로드에서 고정 모델과 나란히 채점(자동 교체 없음)")
     _w(os.path.join(cd, "manifest.json"), man)
     _step(uid, "재학습", state="완료", 단계="", 후보=cid)

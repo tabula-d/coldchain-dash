@@ -259,6 +259,8 @@ def attach_company(T):
     B = Z["base"][Z["base"].primary.astype(bool)] if "primary" in Z["base"] else Z["base"]   # 감사 B-1: 포착 계산용 보조 행(primary=False, 변경 9)은 알림 수에서 뺀다
     T["n_prop"], T["n_mgr"], T["n_rule"] = cnt(Z["disp"]), cnt(Z["mgr"]), cnt(B)
     T["n_setupal"] = cnt(Z["disp"][Z["disp"].typ == "① 설정 점검"])
+    for k, v in (Z.get("pre") or {}).items():                  # 경보 설정 빠른 선택(민감·조용히)
+        T[f"n_prop_{k}"], T[f"n_mgr_{k}"] = cnt(v["disp"]), cnt(v["mgr"])
     rs = company.risk_scores()
     T["risk"] = [rs.get(int(t)) for t in idx]
     T["part"] = [Z["part"].get(int(t)) for t in idx]
@@ -282,6 +284,16 @@ def summarize_trips(df, ev, A=None):
         T[f"lo{ch}"] = g[f"ch{ch}_min_temp"].first()
         T[f"hi{ch}"] = g[f"ch{ch}_max_temp"].first()
     T["layout"] = [" + ".join([u for u in (a, b) if isinstance(u, str)]) or "미사용" for a, b in zip(T.u1, T.u2)]
+    # 결측 감시(최종 결과의 약점 보완): 쓰는 칸마다 '있어야 할 1분 기록' 중 빠지거나 이상값인 비율, 칸 중 큰 값
+    exp_min = (g["elapsed_sec"].max() / 60.0).round() + 1
+    miss = []
+    for ch in (1, 2):
+        used = df[f"ch{ch}_usage"].isin(["냉장", "냉동"])
+        ok = used & df[f"ch{ch}_temp"].between(*VALID) & (st != "이상")
+        n_ok = ok.groupby(df["trip_id"]).sum()
+        has = used.groupby(df["trip_id"]).any()
+        miss.append((1 - n_ok / exp_min).clip(0, 1).where(has))
+    T["miss"] = pd.concat(miss, axis=1).max(axis=1).fillna(0.0).round(4)
     T["n_action"], T["causes"] = 0, ""
     if ev is not None and len(ev):
         e = ev[~ev["type"].isin(["bg_episode", "data_gap", "gap_backfill", "sensor_error"])]
@@ -410,21 +422,25 @@ def dataset_payload(ds_id):
                        mgr_per10h=10 * float(T.n_mgr.sum()) / max(hours, 1e-9), rule_source="회사 규칙(도착 시각 포함)")
             # 알림 관리 화면: 이 데이터 운행 전체의 제안 알림(관제·기사) + 관리자 대기열, 열 단위로 압축
             keep = set(int(t) for t in T.trip)
-            X = pd.concat([Z["disp"].assign(m=0), Z["mgr"].assign(m=1)], ignore_index=True)
-            X = X[X.trip.astype(int).isin(keep)].sort_values(["trip", "t"])
-            types = sorted(X.typ.astype(str).unique())
-            ops["alerts"] = dict(types=types, trip=X.trip.astype(int).tolist(), t=X.t.round(0).astype(int).tolist(),
-                                 ch=X.ch.astype(int).tolist(), typ=X.typ.astype(str).map(types.index).tolist(), mgr=X.m.astype(int).tolist(),
-                                 esc=escalation(D["df"], X), esc_min=ESC_MIN)
+
+            def pack(disp, mgr):
+                X = pd.concat([disp.assign(m=0), mgr.assign(m=1)], ignore_index=True)
+                X = X[X.trip.astype(int).isin(keep)].sort_values(["trip", "t"])
+                types = sorted(X.typ.astype(str).unique())
+                return dict(types=types, trip=X.trip.astype(int).tolist(), t=X.t.round(0).astype(int).tolist(),
+                            ch=X.ch.astype(int).tolist(), typ=X.typ.astype(str).map(types.index).tolist(), mgr=X.m.astype(int).tolist(),
+                            esc=escalation(D["df"], X), esc_min=ESC_MIN)
+            ops["alerts"] = pack(Z["disp"], Z["mgr"])
+            ops["alerts_pre"] = {k: pack(v["disp"], v["mgr"]) for k, v in (Z.get("pre") or {}).items()}
         else:
             ops["company_error"] = Z.get("error")
-    extra = [c for c in ("n_prop", "n_mgr", "n_setupal", "risk", "part") if c in T]
+    extra = [c for c in ("n_prop", "n_mgr", "n_setupal", "risk", "part", "n_prop_sens", "n_prop_calm", "n_mgr_sens", "n_mgr_calm") if c in T]
     return dict(
         id=ds_id, real=real, load_sec=D["load_sec"], n_trips=len(T), n_rec=int(T.n_rec.sum()),
         hours=hours, counts={k: int(counts.get(k, 0)) for k in lab}, labels=lab, ops=ops,
         trips=T[["trip", "status", "layout", "main", "causes", "n_action", "out_frac", "has_err", "dur_h", "n_rec",
                  "last1", "last2", "lo1", "hi1", "lo2", "hi2", "u1", "u2",
-                 "loss", "loss1", "loss2", "loss_always", "n_long", "n_short", "always", "setup", "n_rule", "krw_gen", "krw_sch", "cold_min"] + extra].to_dict("records"),
+                 "loss", "loss1", "loss2", "loss_always", "n_long", "n_short", "always", "setup", "n_rule", "krw_gen", "krw_sch", "cold_min", "miss"] + extra].to_dict("records"),
         ev_types=ev_types, side=side_files(D["dir"]) if not real else {},
     )
 
@@ -480,6 +496,8 @@ def trip_payload(ds_id, trip):
         pick = lambda X: X[X.trip == trip].sort_values("t")[["t", "ch", "typ"]].to_dict("records")
         B = Z["base"][Z["base"].primary.astype(bool)] if "primary" in Z["base"] else Z["base"]   # 감사 B-1: 실제 알림(차량 단위 1건)만
         res["rule"], res["prop"], res["mgr"] = pick(B), pick(Z["disp"]), pick(Z["mgr"])
+        res["prop_pre"] = {k: pick(v["disp"]) for k, v in (Z.get("pre") or {}).items()}
+        res["mgr_pre"] = {k: pick(v["mgr"]) for k, v in (Z.get("pre") or {}).items()}
     St = A["S"][(A["S"].trip == trip) & A["S"].signal]
     res["setup"] = St[["ch", "t", "med", "lo", "hi"]].to_dict("records")
     res["events"] = []
@@ -749,6 +767,11 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/retrain":
                 PP.start_retrain(q["id"])
                 return self._json(dict(ok=True))
+            if u.path == "/api/feedback":                     # 기사 앱 현장 정보(알림마다 원인 답) — 재학습 원인 분류의 정답
+                n = int(self.headers.get("Content-Length") or 0)
+                if not 0 < n <= 10000:
+                    return self._json(dict(error="잘못된 크기"), 400)
+                return self._json(dict(ok=True, rec=PP.add_feedback(json.loads(self.rfile.read(n).decode("utf-8")))))
             if u.path == "/api/upload_delete":
                 PP.delete(q["id"])
                 return self._json(dict(ok=True))

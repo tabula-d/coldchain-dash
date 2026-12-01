@@ -31,6 +31,9 @@ def _csv(name, base=ALARM):
     return pd.read_csv(p, encoding="utf-8-sig") if os.path.exists(p) else None
 
 
+PRESETS = {"sens": (0.8, 10, 100), "calm": (None, 15, 500)}   # 경보 설정 빠른 선택(A 문턱 배수, B 지속 분, ③ 예산) — index.html TH_PRE 와 같음. 제안 기본값 = params.json
+
+
 def proposal():
     """운행별 제안 경보(관제), 관리자 대기열, 기준선(회사 규칙). 처음 한 번 30~60초. 원자료 전체(봉인 행 포함)를 메모리에 읽지만, 내보내는 값은 학습·검증 구간뿐이다(감사 B-65)."""
     if "p" in _cache:
@@ -43,11 +46,23 @@ def proposal():
         raw, L, _ = D.load()
         ids = D.split_ids(raw, L)
         disp, mgr, base, part = [], [], [], {}
+        pre = {k: dict(disp=[], mgr=[]) for k in PRESETS}
         for nm in ("학습", "검증"):
             E, G = D.grid_part(L, ids[nm], nm)
             setup = R.setup_alerts(R.setup_signal(ids[nm]), G)
-            A = R.alerts_A(G, R.score_A_rows(clf, G), P["thrA"])
-            Ball = R.alerts_B(G, R.stable_events(E, G).assign(stable0=True), P["thrB_all"])
+            sA, Es1 = R.score_A_rows(clf, G), R.stable_events(E, G).assign(stable0=True)
+            for k, (fa, bm, bg) in PRESETS.items():            # 경보 설정 '빠른 선택'을 관제·알림 화면에 적용(thr_grid 와 같은 규칙)
+                parts = []
+                if fa:
+                    parts.append(R.route(R.alerts_A(G, sA, {kk: v * fa for kk, v in P["thrA"].items()}), setup))
+                if bm:
+                    parts.append(R.route(R.alerts_B(G, Es1, {"chilled": bm + 1e-12, "frozen": bm + 1 + 1e-12}), setup))
+                if bg:
+                    parts.append(R.route(R.alerts_cum(G, {"chilled": bg, "frozen": bg}), setup))
+                pre[k]["disp"].append(R.dispatch_merge(pd.concat([setup] + [p_[0] for p_ in parts], ignore_index=True)))
+                pre[k]["mgr"].append(pd.concat([p_[1] for p_ in parts], ignore_index=True) if parts else setup.iloc[:0])
+            A = R.alerts_A(G, sA, P["thrA"])
+            Ball = R.alerts_B(G, Es1, P["thrB_all"])
             C3 = R.alerts_cum(G, P["budget3"])
             dA, mA = R.route(A, setup)
             dB, mB = R.route(Ball, setup)
@@ -57,7 +72,8 @@ def proposal():
             base.append(R.baseline(L, ids[nm]))
             part.update({int(t): nm for t in ids[nm]})
         res = dict(ok=True, disp=pd.concat(disp, ignore_index=True), mgr=pd.concat(mgr, ignore_index=True),
-                   base=pd.concat(base, ignore_index=True), part=part, params=P, seal_from=int(ids["봉인"].min()))
+                   base=pd.concat(base, ignore_index=True), part=part, params=P, seal_from=int(ids["봉인"].min()),
+                   pre={k: dict(disp=pd.concat(v["disp"], ignore_index=True), mgr=pd.concat(v["mgr"], ignore_index=True)) for k, v in pre.items()})
     except Exception as e:          # 다른 작업 폴더가 바뀌는 중일 수 있다
         res = dict(ok=False, error=f"{type(e).__name__}: {e}")
     _cache["p"] = res
@@ -199,6 +215,9 @@ def route_tables():
         if os.path.exists(s80):
             S80 = pd.read_csv(s80, encoding="utf-8-sig")
             out["summary80"] = S80.where(S80.notna(), None).to_dict("records")
+        ph = os.path.join(ROOT, "이도겸", "data", "사후_민감도_검정력.json")      # 사후 검정력(파일럿 표본 크기) — 다음 단계 카드
+        if os.path.exists(ph):
+            out["posthoc"] = json.load(open(ph, encoding="utf-8"))
         dv = os.path.join(ROUTE, "dispatch_v4.json")                 # v4 정책 짝 비교(돈 손실·℃·분, 가중 없음) — routesim/dispatch_v4_summary.py
         if os.path.exists(dv):
             out["dispatch_v4"] = json.load(open(dv, encoding="utf-8"))["rows"]
