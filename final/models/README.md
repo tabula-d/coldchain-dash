@@ -10,4 +10,7 @@
 | `out/routesim/vehicle_pool.csv` · `vehicle_calibrated.pkl` | 시뮬레이터 차량 표본과 실데이터 보정 결과 |
 | `out/routesim/calib_*.json` | 사건·습관·도로·운행 길이·급식 차량 묶음 보정 |
 
+| `out/routesim/surr/gru_s0~2.pt` · `gb.pkl` · `norm.pkl` · `train.log` | **v2 배차 대리 모델(딥러닝)**: 시뮬레이터 v2 시나리오로 학습한 GRU 3시드·부스팅(배차안 손실 순위 맞추기). 판정 미통과(`train.log`의 `통과: false`)라 대시보드 배차 추천에는 쓰지 않음 — 기록용 |
+| `out/routesim/surr/risk_gru_s0~2.pt` · `risk_gb.pkl` · `risk_norm.pkl` | v2 위험 확률 대리 모델(GRU 3시드·부스팅, `이도겸/routesim/surr_risk.py`) — 기록용 |
+
 H2 사전 학습 모델은 `analysis/이도겸/data/h2/models_v2/`, 1안 모델은 `plan1/model/`에 있습니다.
