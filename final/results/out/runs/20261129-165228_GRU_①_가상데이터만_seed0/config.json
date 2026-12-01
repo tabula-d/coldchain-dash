@@ -1,0 +1,14 @@
+{
+ "name": "GRU ① 가상데이터만 seed0",
+ "model": "GRU 2층 64",
+ "window_min": 60,
+ "epochs": 8,
+ "seed": 0,
+ "train": "① 가상데이터만",
+ "targets": [
+  "y30",
+  "y30_5",
+  "y_prod30"
+ ],
+ "data": "실데이터 평가 구간(운행번호 순 80~100%)"
+}

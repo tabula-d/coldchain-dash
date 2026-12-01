@@ -47,6 +47,50 @@ def trip_series(ds_id, trip):
     return s
 
 
+def _rle(v):
+    out = []
+    for x in v:
+        if out and out[-1][0] == x: out[-1][1] += 1
+        else: out.append([x, 1])
+    return out
+
+
+def pub_series(s):
+    """공개 조각 파일용으로 줄인 운행 그래프(화면 expandSeries가 되살림): 1분 간격 시간은 시작·개수, 상태는 연속 묶음, 온도 0.1℃, 누적은 정수."""
+    s = dict(s)
+    t = s.get("t") or []
+    if t and all(t[i] == t[0] + i for i in range(len(t))):
+        s["t"], s["t0"], s["tn"] = None, t[0], len(t)
+    if isinstance(s.get("status"), list):
+        s["status"], s["st_rle"] = None, _rle(s["status"])
+    for c in s["ch"].values():
+        c["temp"] = [None if x is None else round(x, 1) for x in c["temp"]]
+        if "cum" in c:
+            c["cum"] = [None if x is None else int(x) for x in c["cum"]]
+    return {k: v for k, v in s.items() if v is not None}
+
+
+SLUG = lambda i: "real" if i == S.rel(S.REAL_CSV) else i.replace("out/", "").replace("/", "_").replace("\\", "_")
+PER_FILE = 60      # 조각 파일 하나에 운행 60개(약 0.3MB)
+
+
+def write_series_dir(ids, root, prefix):
+    """운행 그래프 전부를 데이터셋별 조각 파일로(root/<slug>/<n>.json). 반환: 화면용 색인 {데이터셋: {dir, per, trips}}"""
+    import shutil
+    idx = {}
+    for i in ids:
+        P = S.dataset_payload(i)
+        trips = sorted(int(t["trip"]) for t in P["trips"])
+        d = os.path.join(root, SLUG(i))
+        shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+        for b in range(0, len(trips), PER_FILE):
+            chunk = {str(t): pub_series(trip_series(i, t)) for t in trips[b:b + PER_FILE]}
+            _dump(chunk, os.path.join(d, f"{b // PER_FILE}.json"))
+        idx[i] = dict(dir=f"{prefix}/{SLUG(i)}", per=PER_FILE, trips=trips)
+        print(f"[그래프 조각] {i}: 운행 {len(trips)}개 → {-(-len(trips) // PER_FILE)}개 파일", flush=True)
+    return idx
+
+
 def build_datasets(ids, real=False, max_trips=0):
     all_ds = S.list_datasets()
     ids = ids or [d["id"] for d in all_ds if d["kind"] == "synth" and d["has_trips"]]
@@ -160,8 +204,9 @@ def main(argv=None):
     ap.add_argument("--push", action="store_true", help=f"비공개 저장소 {BRANCH} 브랜치에 올린다")
     ap.add_argument("--watch", type=int, default=0, help="이 초마다 학습 기록을 다시 만들어 바뀌면 올린다(Ctrl+C로 끝)")
     ap.add_argument("--out", default=None, help="파일 하나로 저장(끌어다 놓기용)")
+    ap.add_argument("--series-dir", default=None, help="--out 과 함께: 모든 운행 그래프를 이 폴더에 조각 파일로(공개 화면이 필요할 때 읽음)")
     a = ap.parse_args(argv)
-    if S.UNSEAL and (a.push or a.out):                     # 감사 B-64: 봉인 해제 상태로 데이터를 올리거나 묶음 파일을 만들지 않는다
+    if S.UNSEAL and not S.OPENED and (a.push or a.out):     # 평가 구간을 연 뒤(열기 기록 있음)에는 전체를 올려도 됨                     # 감사 B-64: 봉인 해제 상태로 데이터를 올리거나 묶음 파일을 만들지 않는다
         raise SystemExit("DASH_UNSEAL=1 상태에서는 --push/--out 을 하지 않는다(봉인 구간이 섞임). 환경 변수를 지우고 다시.")
     if a.real and not S.UNSEAL:                            # 감사 B-64: 화면 봉인 경계(원자료 운행번호)와 분석 봉인 경계(기록 있는 운행)가 같은지 확인
         from 이도겸.alarm import data as AD
@@ -187,8 +232,12 @@ def main(argv=None):
         preds = {r["id"]: S.preds_payload(r["id"]) for r in R["runs"] if r.get("preds")}
         rp = rank_files().get("rank.json")                     # 평가 구간 E3 결과를 붙인 것(있으면)
         rank = json.load(open(rp, encoding="utf-8")) if rp else None
-        _dump(dict(D, preds=preds, extra=X, rank=rank, **{k: R[k] for k in ("runs", "run", "exp")}), os.path.join(ROOT, a.out))
-        print(f"[저장] {a.out} — 위밋 실운행 값이 들어 있으니 비공개로만 공유")
+        B = dict(D, preds=preds, extra=X, rank=rank, **{k: R[k] for k in ("runs", "run", "exp")})
+        if a.series_dir:     # 그래프는 조각 파일로 — 묶음에는 색인만(묶음이 가벼워지고 운행 전부를 볼 수 있음)
+            B["series_index"] = write_series_dir([d["id"] for d in D["datasets"]], os.path.join(ROOT, a.series_dir), "data/series")
+            B["series"] = {}
+        _dump(B, os.path.join(ROOT, a.out))
+        print(f"[저장] {a.out} — 위밋 실운행 값이 들어 있음(공개 저장소 coldchain-dash에 올리는 것은 12-01 사용자 결정, deploy.py)")
     if not a.push:
         return
     if not os.path.exists(dsp):

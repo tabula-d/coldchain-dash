@@ -366,13 +366,14 @@ def feedback():
     if not os.path.exists(FB):
         return pd.DataFrame(columns=["trip", "ch", "t", "typ", "cause", "시각"])
     X = pd.DataFrame([json.loads(l) for l in open(FB, encoding="utf-8") if l.strip()])
-    X = X.drop_duplicates(["trip", "ch", "t"], keep="last")
+    X = X.drop_duplicates(["trip", "ch", "t", "typ"], keep="last")          # 같은 분에 다른 알림이 있어도 섞이지 않게
     return X[X.cause != ""].reset_index(drop=True)
 
 
 def feedback_summary():
     X = feedback()
-    return dict(n=int(len(X)), 원인별=X.cause.value_counts().to_dict() if len(X) else {}, 쓸_수_있는_답=int((X.cause != "이유 모름").sum()) if len(X) else 0, 최소=FB_MIN)
+    return dict(n=int(len(X)), 원인별=X.cause.value_counts().to_dict() if len(X) else {}, 쓸_수_있는_답=int((X.cause != "이유 모름").sum()) if len(X) else 0, 최소=FB_MIN,
+                rows=X[["trip", "ch", "t", "typ", "cause"]].tail(2000).to_dict("records") if len(X) else [])   # 화면이 누른 상태를 되살리는 데 씀
 
 
 def _cause_model(cd, Xs):

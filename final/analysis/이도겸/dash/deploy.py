@@ -24,7 +24,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 DASH = os.path.join(ROOT, "이도겸", "dash")
 PUBLIC = os.path.normpath(os.path.join(ROOT, "..", "coldchain-dash"))
 PAGES = ("index.html", "rank.html", "truck3d.html")
-BUILD_ARGS = ["--real", "--ds", "out/v27_splits/train/real-rate", "--max-trips", "150", "--push", "--out", "out/dash/dashboard_data.json"]
+# 최종 가상데이터 v2.7 아홉 세트(학습·검증·평가 × real-rate·enriched·context) + 실운행 전체. 그래프는 운행 전부를 조각 파일로(--series-dir)
+V27 = [f"out/v27_splits/{sp}/{m}" for sp in ("train", "val", "eval") for m in ("real-rate", "enriched", "context")]
+BUILD_ARGS = ["--real", *sum((["--ds", d] for d in V27), []), "--max-trips", "150", "--push", "--out", "out/dash/dashboard_data.json", "--series-dir", "out/dash/series"]
+SERIES_SRC = os.path.join(ROOT, "out", "dash", "series")
 # 공개 화면이 토큰 없이 읽는 데이터(사용자 결정: 저장소 공개 12-01) — 공개 저장소 data/ 에 함께 올림
 PUB_DATA = {"data/dashboard_data.json": os.path.join(ROOT, "out", "dash", "dashboard_data.json"), "data/rank.json": os.path.join(ROOT, "out", "dash", "rank.json")}
 IDENT = {"GIT_AUTHOR_NAME": "tabula-d", "GIT_AUTHOR_EMAIL": "tabula-d@users.noreply.github.com",
@@ -61,23 +64,38 @@ def pages(dry, msg):
     if git("status", "--porcelain"):
         raise SystemExit("coldchain-dash에 커밋 안 된 변경이 있다 — 먼저 정리하고 다시")
     changed = [f for f in PAGES if not (os.path.exists(os.path.join(PUBLIC, f)) and filecmp.cmp(os.path.join(DASH, f), os.path.join(PUBLIC, f), shallow=False))]
-    data_changed = [k for k, src in PUB_DATA.items() if os.path.exists(src) and not (os.path.exists(os.path.join(PUBLIC, k)) and filecmp.cmp(src, os.path.join(PUBLIC, k), shallow=False))]
+    src_map = dict(PUB_DATA)
+    if os.path.isdir(SERIES_SRC):      # 운행 그래프 조각: 새로 만든 것 전부, 공개 쪽에만 남은 옛 조각은 지움
+        for dp, _, fs in os.walk(SERIES_SRC):
+            for f in fs:
+                src_map["data/series/" + os.path.relpath(os.path.join(dp, f), SERIES_SRC).replace(os.sep, "/")] = os.path.join(dp, f)
+    stale = []
+    pub_series = os.path.join(PUBLIC, "data", "series")
+    if os.path.isdir(SERIES_SRC) and os.path.isdir(pub_series):
+        for dp, _, fs in os.walk(pub_series):
+            for f in fs:
+                k = "data/series/" + os.path.relpath(os.path.join(dp, f), pub_series).replace(os.sep, "/")
+                if k not in src_map: stale.append(k)
+    data_changed = [k for k, src in src_map.items() if os.path.exists(src) and not (os.path.exists(os.path.join(PUBLIC, k)) and filecmp.cmp(src, os.path.join(PUBLIC, k), shallow=False))]
     for f in changed:
         bad = BAN.search(open(os.path.join(DASH, f), encoding="utf-8").read())
         if bad:
             raise SystemExit(f"{f}에 공개하면 안 되는 문자열이 있다({bad.group(0)}) — 멈춤")
-    if not changed and not data_changed:
+    if not changed and not data_changed and not stale:
         print("[화면] 바뀐 파일 없음"); return
-    print("[화면] 바뀐 파일:", ", ".join(changed + data_changed))
+    print("[화면] 바뀐 파일:", ", ".join(changed + [k for k in data_changed if not k.startswith("data/series/")]),
+          f"· 그래프 조각 {sum(k.startswith('data/series/') for k in data_changed)}개 바뀜 · 옛 조각 {len(stale)}개 지움")
     if dry:
         return
     for f in changed:
         shutil.copyfile(os.path.join(DASH, f), os.path.join(PUBLIC, f))
     for k in data_changed:
         os.makedirs(os.path.dirname(os.path.join(PUBLIC, k)), exist_ok=True)
-        shutil.copyfile(PUB_DATA[k], os.path.join(PUBLIC, k))
-    git("add", *(changed + data_changed))
-    changed = changed + data_changed
+        shutil.copyfile(src_map[k], os.path.join(PUBLIC, k))
+    for k in stale:
+        os.remove(os.path.join(PUBLIC, k))
+    git("add", "-A", "--", *(changed + [k for k in data_changed if not k.startswith("data/series/")]), *(["data/series"] if any(k.startswith("data/series/") for k in data_changed + stale) else []))
+    changed = changed + [k for k in data_changed if not k.startswith("data/series/")] + (["data/series"] if any(k.startswith("data/series/") for k in data_changed + stale) else [])
     git("commit", "-q", "-m", msg or f"Update dashboard pages ({', '.join(changed)})", env=dict(os.environ, **IDENT))
     who = git("log", "-1", "--format=%ae %ce")
     if any(e != IDENT["GIT_AUTHOR_EMAIL"] for e in who.split()):

@@ -1,0 +1,18 @@
+{
+ "name": "H2 실만 f0.50 seed2",
+ "model": "GRU 1층 64 + 선형",
+ "window_min": 60,
+ "lr": 0.001,
+ "weight_decay": 0.0001,
+ "batch": 512,
+ "steps_per_check": 200,
+ "max_checks": 50,
+ "patience": 6,
+ "hypothesis": "H2",
+ "arm": "실만",
+ "frac": 0.5,
+ "seed": 2,
+ "n_trips": 1598,
+ "n_minutes": 295350,
+ "stop": "실데이터 검증(운행번호 60~80%)"
+}

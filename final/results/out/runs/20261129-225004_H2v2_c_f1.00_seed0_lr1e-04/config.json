@@ -1,0 +1,17 @@
+{
+ "name": "H2v2 c f1.00 seed0 lr1e-04",
+ "model": "GRU 1층 64 + 선형",
+ "window_min": 60,
+ "lr": 0.001,
+ "weight_decay": 0.0001,
+ "batch": 512,
+ "steps_per_check": 200,
+ "max_checks": 50,
+ "patience": 6,
+ "hypothesis": "H2v2",
+ "arm": "(c) 실배경 사전",
+ "frac": 1.0,
+ "seed": 0,
+ "finetune_lr": 0.0001,
+ "n_trips": 3195
+}

@@ -1,0 +1,7 @@
+{
+ "dataset": "data/raw/temperature_3months.csv",
+ "threshold": 0.5978426933288574,
+ "horizon_min": 30,
+ "label": "GRU ① 가상데이터만",
+ "n_trips": 1129
+}

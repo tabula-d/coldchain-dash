@@ -1,0 +1,14 @@
+{
+ "name": "H2v2 사전(b 가상) seed2",
+ "model": "GRU 1층 64 + 선형",
+ "window_min": 60,
+ "lr": 0.001,
+ "weight_decay": 0.0001,
+ "batch": 512,
+ "steps_per_check": 200,
+ "max_checks": 50,
+ "patience": 6,
+ "hypothesis": "H2v2",
+ "arm": "b-사전",
+ "seed": 2
+}

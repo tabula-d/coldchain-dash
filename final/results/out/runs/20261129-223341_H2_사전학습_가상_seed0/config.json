@@ -1,0 +1,16 @@
+{
+ "name": "H2 사전학습(가상) seed0",
+ "model": "GRU 1층 64 + 선형",
+ "window_min": 60,
+ "lr": 0.001,
+ "weight_decay": 0.0001,
+ "batch": 512,
+ "steps_per_check": 200,
+ "max_checks": 50,
+ "patience": 6,
+ "hypothesis": "H2",
+ "arm": "사전학습-가상단계",
+ "seed": 0,
+ "train": "v2.7 train/real-rate",
+ "stop": "v2.7 val/real-rate"
+}

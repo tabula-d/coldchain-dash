@@ -34,6 +34,8 @@ VALID = (-60.0, 100.0)          # 이 밖은 센서 이상값(-8888 등)으로 �
 # 대시보드도 그 운행과, 그 운행을 배경으로 만든 가상 평가 세트(bg_split=eval)를 빼고 보여 준다. DASH_UNSEAL=1이면 다 보인다(봉인 해제 뒤에만).
 SEAL_FRAC = 0.8
 UNSEAL = os.environ.get("DASH_UNSEAL") == "1"
+OPENED = os.path.exists(os.path.join(ROOT, "이도겸", "data", "봉인_열기기록.json"))   # 2026-12-01 평가 구간을 열어 최종 판정함 → 이제 숨길 이유가 없다
+UNSEAL = UNSEAL or OPENED
 # 현행 규칙(결정 기록 J, 회사 서면 회신 11/12): 이탈 기록 1건이라도 있으면 알림, 같은 차량 20분 재알림 제한.
 # 대시보드에는 도착 시각이 없어 측정 시각 기준으로 센다. 차량 번호가 없어 운행 = 차량으로 본다.
 RULE_REALERT_MIN = 20
@@ -89,7 +91,7 @@ def safe_path(p):
 def list_datasets():
     out = []
     if os.path.exists(REAL_CSV):
-        out.append(dict(id=rel(REAL_CSV), name="실운행 3개월" + ("" if UNSEAL else " (운행번호 0~80%, 평가 구간 제외)"), kind="real",
+        out.append(dict(id=rel(REAL_CSV), name="실운행 3개월" + ((" (전체 — 학습·검증·평가 구간)" if OPENED else "") if UNSEAL else " (운행번호 0~80%, 평가 구간 제외)"), kind="real",
                         has_trips=True, mtime=os.path.getmtime(REAL_CSV)))
     seen = set()
     for root in DATA_ROOTS:
@@ -286,14 +288,16 @@ def summarize_trips(df, ev, A=None):
     T["layout"] = [" + ".join([u for u in (a, b) if isinstance(u, str)]) or "미사용" for a, b in zip(T.u1, T.u2)]
     # 결측 감시(최종 결과의 약점 보완): 쓰는 칸마다 '있어야 할 1분 기록' 중 빠지거나 이상값인 비율, 칸 중 큰 값
     exp_min = (g["elapsed_sec"].max() / 60.0).round() + 1
-    miss = []
+    miss, dead = [], []
     for ch in (1, 2):
         used = df[f"ch{ch}_usage"].isin(["냉장", "냉동"])
         ok = used & df[f"ch{ch}_temp"].between(*VALID) & (st != "이상")
         n_ok = ok.groupby(df["trip_id"]).sum()
         has = used.groupby(df["trip_id"]).any()
         miss.append((1 - n_ok / exp_min).clip(0, 1).where(has))
+        dead.append(((n_ok / exp_min) < 0.05) & has)   # 쓰는 칸인데 정상 기록이 5% 미만 = 센서 무응답(드문드문 빠짐과 다른 고장)
     T["miss"] = pd.concat(miss, axis=1).max(axis=1).fillna(0.0).round(4)
+    T["dead"] = pd.concat(dead, axis=1).any(axis=1).astype(int)
     T["n_action"], T["causes"] = 0, ""
     if ev is not None and len(ev):
         e = ev[~ev["type"].isin(["bg_episode", "data_gap", "gap_backfill", "sensor_error"])]
@@ -440,7 +444,7 @@ def dataset_payload(ds_id):
         hours=hours, counts={k: int(counts.get(k, 0)) for k in lab}, labels=lab, ops=ops,
         trips=T[["trip", "status", "layout", "main", "causes", "n_action", "out_frac", "has_err", "dur_h", "n_rec",
                  "last1", "last2", "lo1", "hi1", "lo2", "hi2", "u1", "u2",
-                 "loss", "loss1", "loss2", "loss_always", "n_long", "n_short", "always", "setup", "n_rule", "krw_gen", "krw_sch", "cold_min", "miss"] + extra].to_dict("records"),
+                 "loss", "loss1", "loss2", "loss_always", "n_long", "n_short", "always", "setup", "n_rule", "krw_gen", "krw_sch", "cold_min", "miss", "dead"] + extra].to_dict("records"),
         ev_types=ev_types, side=side_files(D["dir"]) if not real else {},
     )
 

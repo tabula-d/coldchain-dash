@@ -47,7 +47,8 @@ def proposal():
         ids = D.split_ids(raw, L)
         disp, mgr, base, part = [], [], [], {}
         pre = {k: dict(disp=[], mgr=[]) for k in PRESETS}
-        for nm in ("학습", "검증"):
+        opened = os.path.exists(os.path.join(ROOT, "이도겸", "data", "봉인_열기기록.json"))
+        for nm in ("학습", "검증") + (("봉인",) if opened else ()):     # 평가 구간을 연 뒤에는 그 운행에도 제안 경보를 붙인다
             E, G = D.grid_part(L, ids[nm], nm)
             setup = R.setup_alerts(R.setup_signal(ids[nm]), G)
             sA, Es1 = R.score_A_rows(clf, G), R.stable_events(E, G).assign(stable0=True)
@@ -143,8 +144,12 @@ def tables():
 
 
 def risk_scores():
-    t = _csv("E_위험점수_운행_0-80.csv")
-    return {} if t is None else dict(zip(t.trip.astype(int), t.점수.astype(float)))
+    out = {}
+    for f in ("E_위험점수_운행_0-80.csv", "E_위험점수_운행_봉인.csv"):    # 평가 구간은 열기 뒤 같은 함수(indicators.risk_score, 운행별 계산)로 만든 파일
+        t = _csv(f)
+        if t is not None:
+            out.update(dict(zip(t.trip.astype(int), t.점수.astype(float))))
+    return out
 
 
 # ---------------------------------------------------------------- 경로·배차 시뮬레이터(이도겸/routesim, 결정 G)
