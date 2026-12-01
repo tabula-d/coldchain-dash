@@ -264,8 +264,6 @@ try {
   <button data-page="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 7 4-14 3 7h4"/></svg>② 운행 중<br>관제</button>
   <button data-page="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg>③ 운행 후<br>리포트</button>
   <button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>④ 경보<br>설정</button>
-  <div class="ng">근거</div>
-  <button data-page="impact" class="res"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M6 16l4-5 3 3 6-8"/></svg>근거</button>
 </nav>
 <main>
 <header>
@@ -352,13 +350,15 @@ try {
     <div class="flowrow" id="alFlow"></div>
     <div class="kpis" id="alEsc" style="margin-top:10px"></div>
     <div class="note" id="alEscNote"></div></div>
+  <div class="card" id="rankCard" style="padding:0;overflow:hidden">
+    <iframe id="rankF" src="rank.html?embed=1" title="관제 보조 순위" style="display:block;width:100%;height:1200px;border:0;background:transparent" loading="lazy"></iframe></div>
   <div class="card"><h2>알림 기록 <span class="tag">종류·칸·받는 사람·할 일</span></h2>
       <div class="sub">이 데이터 운행 전체의 제안 경보입니다. 줄을 누르면 실시간 관제에서 그 시각으로 재생합니다.</div>
       <div class="toolbar" style="margin-bottom:8px">
         <label class="small muted">종류 <select id="alType"></select></label>
         <label class="small muted">받는 사람 <select id="alWho"><option value="rt">실시간 알림(관제·기사)</option><option value="">전체(관리자 대기열 포함)</option><option value="기사">기사</option><option value="관제">관제</option><option value="관리자">관리자 대기열</option></select></label>
         <input id="alQ" type="number" placeholder="운행번호" style="width:120px"><span id="alCount" class="small muted"></span></div>
-      <div class="scroll" id="alList"></div>
+      <div class="scroll" id="alList" style="max-height:560px"></div>
       <div id="alMore" style="margin-top:6px"></div></div>
   <div class="split2" style="padding:0">
       <div class="card"><h2>알림 종류와 할 일</h2><div class="sub">알림마다 누가 받고 무엇을 하는지 정해 두었습니다. 출발 설정 문제가 있는 칸의 이후 알림은 관제 화면에 띄우지 않고 관리자 대기열로 보냅니다.</div>
@@ -367,9 +367,6 @@ try {
         <div class="chartbox" style="height:220px"><canvas id="alChart"></canvas></div>
         <div style="margin-top:6px"><a class="ev" data-go="impact">근거 · 현행 규칙 대비 경보 수와 포착률 →</a></div></div>
   </div>
-  <div class="card" id="rankCard"><h2>관제 보조 순위 — 경보가 여러 건 와 있을 때 무엇부터</h2>
-    <div class="sub">경보 자체는 바꾸지 않고, 30분 뒤 심각도 예측(GRU-B) 순서와 원인별 할 일을 붙입니다. 30분 예측은 보류해 둔 평가 구간에서 단순 예측보다 정확했습니다(S1 통과).</div>
-    <div class="rank-open"><a class="btn on" href="rank.html" target="_blank" rel="noopener">관제 보조 순위 크게 열기 ↗</a><span class="small muted">새 창에서 경보 묶음별 순위·원인별 할 일·실제 30분 결과('답 보기')를 봅니다. 검증 구간 실데이터 재생입니다.</span></div></div>
 </div></section>
 
 <!-- 운행일지 -->
@@ -709,23 +706,24 @@ const PAGES = {
   rank: {title: "관제 보조 순위", area: "res", who: "고객사 관제 담당", now: "알림이 들어온 순서대로 목록", add: "경보가 여러 건 와 있을 때 30분 뒤 심각도 예측(GRU) 순서와 원인별 할 일. 경보 자체(H1)는 그대로. 검증 구간 실데이터 재생"},
   driver: {title: "기사 앱", area: "op", who: "기사", now: "온도 이탈 메시지 한 가지", add: "알림 종류별 할 일 카드"},
   plan: {title: "출발 전 점검", area: "op", who: "배차 담당·기사", now: "거리·시간 기준 배차와 경로", add: "출발 설정 점검, 추운 날 동결 점검, 배송 유형별 배차·운영 권고"},
-  impact: {title: "도입 효과", area: "res", who: "도입 검토(내부)", now: "현행 규칙", add: "같은 운행에서 현행 대비 경보 수·포착·여유 시간"},
+  impact: {title: "도입 효과(경보 체계 근거)", area: "res", who: "도입 검토(내부)", now: "현행 규칙", add: "같은 운행에서 현행 대비 경보 수·포착·여유 시간"},
   loss: {title: "손실 번역", area: "res", who: "화주 리포트·영업 근거", now: "손실 데이터 없음", add: "공기 ℃·분 → 화물 ℃·분 → 원, 누가 내나"},
-  sim: {title: "배차 시뮬레이션", area: "res", who: "배차 기능 근거", now: "거리·시간 기준 배차", add: "온도 시뮬레이터로 배차 정책 상대 비교"},
+  sim: {title: "배차 시뮬레이션(배차 근거)", area: "res", who: "배차 기능 근거", now: "거리·시간 기준 배차", add: "온도 시뮬레이터로 배차 정책 상대 비교"},
   data: {title: "데이터", area: "res", who: "분석 팀", now: "", add: "실데이터와 가상데이터 구성, 사실감 점검"},
   runs: {title: "모델 학습", area: "res", who: "분석 팀", now: "", add: "실험별 학습 상태, 검증 점수, 평가 구간 상태"},
   truck3d: {title: "탑차 3D", area: "res", who: "설명·교육(기사·화주·발표)", now: "", add: "문 열림·검수 대기 냉동기 끄기·난방·엽채 위치가 칸 안 위치별 화물 온도를 어떻게 바꾸는지(단순 모델) · 실시간 관제의 '3D로 보기'로 실제 운행 재생(센서는 실제, 화물 겉면은 추정)"},
-  trust: {title: "신뢰도", area: "res", who: "도입 검토·분석 팀", now: "", add: "사전 등록 가설 상태, 시뮬레이터 패턴 검증, 독립 검토·재계산, 사전 등록 변경 기록"}};
+  trust: {title: "판정·신뢰도", area: "res", who: "도입 검토·분석 팀", now: "", add: "사전 등록 가설 상태, 시뮬레이터 패턴 검증, 독립 검토·재계산, 사전 등록 변경 기록"}};
 let CUR_PAGE = "live";
 /* 사이드바는 운행 흐름 순서, 같은 묶음 화면은 위쪽 탭으로. 산출물에 해당하는 화면은 맨 위에 표시 */
-const GROUPS = {glance: ["glance"], plan: ["plan"], live: ["live", "alerts", "driver"], log: ["log", "loss"], settings: ["settings"], impact: ["impact", "sim", "trust"], data: ["data", "runs"]};
+const GROUPS = {glance: ["glance", "trust"], plan: ["plan", "sim"], live: ["live", "alerts", "driver"], log: ["log", "loss"], settings: ["settings", "impact"], data: ["data", "runs"]};
 /* 합친 화면은 새 자리로(옛 주소도 열림), 팀용·3D는 메뉴에 없고 주소·버튼으로만 */
 const MOVED = {rank: ["alerts", "rankCard"], metrics: ["log", "logSummary"]};
 let PREV_PAGE = "live";
-const GTITLE = {glance: "한눈에 요약", plan: "① 출발 전 점검", live: "② 운행 중 관제", log: "③ 운행 후 리포트", settings: "④ 경보 설정", impact: "근거", data: "팀용"};
+const GTITLE = {glance: "한눈에 요약", plan: "① 출발 전 점검", live: "② 운행 중 관제", log: "③ 운행 후 리포트", settings: "④ 경보 설정", data: "팀용"};
 const PARENT = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, ps]) => ps.map(x => [x, g])));
 const DELIV = {settings: "경보 로직 명세서 · 임계값 리포트", alerts: "경보 로직 명세서(처리 흐름)", driver: "경보 로직 명세서(할 일 카드)", loss: "손실 시나리오", log: "손실 시나리오(운행 리포트)", impact: "임계값 리포트(근거)"};
 document.addEventListener("click", e => { if (e.target?.id === "t3Back") setPage(PREV_PAGE || "live"); });
+window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.rankH && $("#rankF")) $("#rankF").style.height = Math.ceil(e.data.rankH) + "px"; });   /* 순위 화면 높이에 맞춤(이중 스크롤 없음) */
 function setPage(pg) {
   if (!PAGES[pg]) pg = "glance";
   const mv = MOVED[pg];
@@ -848,7 +846,11 @@ async function loadDatasets() {
     $("#mode").textContent = "";
     if (GH.repo && GH.token) {
       try { await ghLoad(false); } catch (e) { if (/토큰/.test(e.message)) store.set("dash.brand", null); showGhForm(e.message); return; }
-    } else { showGhForm(); return; }
+    } else {                                        /* 토큰이 없으면 공개 저장소에 함께 올린 데이터 묶음(data/dashboard_data.json)을 읽는다 */
+      $("#triplist").innerHTML = `<div class="empty">공개 데이터 묶음을 불러오는 중…</div>`;
+      try { const r = await fetch("data/dashboard_data.json", {cache: "no-cache"}); if (r.ok) { STATIC = await r.json(); STATIC.pub = true; window.DASH_DATA = STATIC; } } catch (e) {}
+      if (!STATIC?.datasets) { STATIC = null; showGhForm(); return; }
+    }
   }
   loadExtra();
   const list = await api("datasets");
@@ -856,7 +858,7 @@ async function loadDatasets() {
   const want = new URLSearchParams(location.search).get("ds");
   const first = list.find(d => d.has_trips && d.id === want) || list.find(d => d.has_trips);
   if (first) { $("#ds").value = first.id; loadDataset(first.id); }
-  $("#mode").textContent = STATIC?.gh ? `데이터 ${STATIC.built} · 학습 ${STATIC.runsBuilt}` : STATIC ? `묶음 파일 · ${STATIC.built}` : "로컬 서버";
+  $("#mode").textContent = STATIC?.gh ? `데이터 ${STATIC.built} · 학습 ${STATIC.runsBuilt}` : STATIC?.pub ? `공개 데이터 묶음 · ${STATIC.built}` : STATIC ? `묶음 파일 · ${STATIC.built}` : "로컬 서버";
   $("#ghLogout").hidden = !STATIC?.gh;
 }
 $("#ds").onchange = e => loadDataset(e.target.value);

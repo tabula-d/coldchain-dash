@@ -31,7 +31,7 @@ button.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{font-weight:600;color:var(--text2);text-align:left;padding:6px 8px;white-space:nowrap;font-size:12px}
-td{padding:7px 8px;border-top:1px solid var(--line);vertical-align:middle}
+td{padding:7px 8px;border-top:1px solid var(--line);vertical-align:middle;word-break:keep-all}
 td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rk{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;font-weight:700;background:var(--line)}
 tr.top .rk{background:var(--accent);color:#fff}
@@ -52,6 +52,7 @@ details p,details li{font-size:12.5px;color:var(--text2)}
 .legend .n{color:var(--text2);font-variant-numeric:tabular-nums}
 svg.sp{display:block}
 @media (max-width:720px){.tiles{grid-template-columns:1fr}.hide-m{display:none}}
+.embed body{background:var(--surface)}.embed main{max-width:none;padding:14px 16px 4px}.embed .card{border-color:var(--line)}
 </style>
 </head>
 <body>
@@ -158,6 +159,7 @@ async function loadRank() {
   const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.port !== "";
   if (local) { const r = await fetch("/api/rank"); if (r.ok) return r.json(); }
   try { if (parent !== window && parent.DASH_DATA?.rank) return parent.DASH_DATA.rank; } catch (e) {}
+  try { const r = await fetch("data/rank.json", {cache: "no-cache"}); if (r.ok) return r.json(); } catch (e) {}   /* 공개 저장소에 함께 올린 자료 */
   const repo = new URLSearchParams(location.search).get("repo") || ls("dash.repo"), token = ls("dash.token");
   if (!repo || !token) throw new Error("대시보드에서 저장소와 토큰을 먼저 넣어 주세요(실데이터라 비공개 저장소에만 있습니다)");
   const r = await fetch(`https://api.github.com/repos/${repo}/contents/rank.json?ref=dash-data`, {headers: {Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json"}, cache: "no-store"});
@@ -187,6 +189,14 @@ loadRank().then(d => {
   $("#reveal").onclick = () => { const s = $("#qcard").classList.toggle("show"); $("#reveal").classList.toggle("on", s); $("#reveal").textContent = s ? "답 숨기기" : "답 보기"; draw(); };
   bundle();
 }).catch(e => { $("#q").innerHTML = `<tr><td colspan="10">자료를 못 불러왔어요: ${esc(e.message || e)}</td></tr>`; });
+</script>
+<script>
+/* 대시보드 알림 화면 안에 들어갈 때: 내용 높이를 부모에 알려 이중 스크롤을 없앤다 */
+if (new URLSearchParams(location.search).get("embed")) {
+  document.documentElement.classList.add("embed");
+  const post = () => { try { parent.postMessage({rankH: document.documentElement.scrollHeight}, location.origin); } catch (e) {} };
+  new ResizeObserver(post).observe(document.body); window.addEventListener("load", post); setTimeout(post, 800);
+}
 </script>
 </body>
 </html>

@@ -24,7 +24,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 DASH = os.path.join(ROOT, "이도겸", "dash")
 PUBLIC = os.path.normpath(os.path.join(ROOT, "..", "coldchain-dash"))
 PAGES = ("index.html", "rank.html", "truck3d.html")
-BUILD_ARGS = ["--real", "--ds", "out/v27_splits/train/real-rate", "--max-trips", "150", "--push"]
+BUILD_ARGS = ["--real", "--ds", "out/v27_splits/train/real-rate", "--max-trips", "150", "--push", "--out", "out/dash/dashboard_data.json"]
+# 공개 화면이 토큰 없이 읽는 데이터(사용자 결정: 저장소 공개 12-01) — 공개 저장소 data/ 에 함께 올림
+PUB_DATA = {"data/dashboard_data.json": os.path.join(ROOT, "out", "dash", "dashboard_data.json"), "data/rank.json": os.path.join(ROOT, "out", "dash", "rank.json")}
 IDENT = {"GIT_AUTHOR_NAME": "tabula-d", "GIT_AUTHOR_EMAIL": "tabula-d@users.noreply.github.com",
          "GIT_COMMITTER_NAME": "tabula-d", "GIT_COMMITTER_EMAIL": "tabula-d@users.noreply.github.com"}
 PUBLIC_REMOTE = "tabula-d/coldchain-dash"
@@ -59,18 +61,23 @@ def pages(dry, msg):
     if git("status", "--porcelain"):
         raise SystemExit("coldchain-dash에 커밋 안 된 변경이 있다 — 먼저 정리하고 다시")
     changed = [f for f in PAGES if not (os.path.exists(os.path.join(PUBLIC, f)) and filecmp.cmp(os.path.join(DASH, f), os.path.join(PUBLIC, f), shallow=False))]
+    data_changed = [k for k, src in PUB_DATA.items() if os.path.exists(src) and not (os.path.exists(os.path.join(PUBLIC, k)) and filecmp.cmp(src, os.path.join(PUBLIC, k), shallow=False))]
     for f in changed:
         bad = BAN.search(open(os.path.join(DASH, f), encoding="utf-8").read())
         if bad:
             raise SystemExit(f"{f}에 공개하면 안 되는 문자열이 있다({bad.group(0)}) — 멈춤")
-    if not changed:
+    if not changed and not data_changed:
         print("[화면] 바뀐 파일 없음"); return
-    print("[화면] 바뀐 파일:", ", ".join(changed))
+    print("[화면] 바뀐 파일:", ", ".join(changed + data_changed))
     if dry:
         return
     for f in changed:
         shutil.copyfile(os.path.join(DASH, f), os.path.join(PUBLIC, f))
-    git("add", *changed)
+    for k in data_changed:
+        os.makedirs(os.path.dirname(os.path.join(PUBLIC, k)), exist_ok=True)
+        shutil.copyfile(PUB_DATA[k], os.path.join(PUBLIC, k))
+    git("add", *(changed + data_changed))
+    changed = changed + data_changed
     git("commit", "-q", "-m", msg or f"Update dashboard pages ({', '.join(changed)})", env=dict(os.environ, **IDENT))
     who = git("log", "-1", "--format=%ae %ce")
     if any(e != IDENT["GIT_AUTHOR_EMAIL"] for e in who.split()):

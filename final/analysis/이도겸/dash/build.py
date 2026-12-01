@@ -185,7 +185,8 @@ def main(argv=None):
         if a.runs_only:
             D = json.load(open(dsp, encoding="utf-8"))
         preds = {r["id"]: S.preds_payload(r["id"]) for r in R["runs"] if r.get("preds")}
-        rank = json.load(open(RANK, encoding="utf-8")) if os.path.exists(RANK) else None
+        rp = rank_files().get("rank.json")                     # 평가 구간 E3 결과를 붙인 것(있으면)
+        rank = json.load(open(rp, encoding="utf-8")) if rp else None
         _dump(dict(D, preds=preds, extra=X, rank=rank, **{k: R[k] for k in ("runs", "run", "exp")}), os.path.join(ROOT, a.out))
         print(f"[저장] {a.out} — 위밋 실운행 값이 들어 있으니 비공개로만 공유")
     if not a.push:
