@@ -47,9 +47,9 @@ tr.top .rk{background:var(--accent);color:#fff}
 .miss{color:var(--text2)}
 
 details p,details li{font-size:12.5px;color:var(--text2)}
-.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:8px}
-.legend div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px}
-.legend .n{color:var(--text2);font-variant-numeric:tabular-nums}
+.legend{margin-top:6px;overflow-x:auto}
+.legend td{vertical-align:top}
+.legend .why{color:var(--text2);font-size:12px;margin-top:3px}
 svg.sp{display:block}
 @media (max-width:720px){.tiles{grid-template-columns:1fr}.hide-m{display:none}}
 .embed body{background:var(--surface)}.embed main{max-width:none;padding:14px 16px 4px}.embed .card{border-color:var(--line)}
@@ -70,15 +70,15 @@ svg.sp{display:block}
       <b style="margin-right:4px">시연: 경보가 동시에 쌓였을 때</b>
       <span class="seg" id="sizes"></span>
       <button class="btn" id="again">다른 상황 뽑기</button>
-      <button class="btn" id="reveal">실제 결과 보기</button>
+      <button class="btn" id="reveal">검증: 30분 뒤 실제 결과 보기</button>
       <span class="note" id="qnote" style="margin:0"></span>
     </div>
-    <div class="note" style="margin:4px 0 8px">검증 구간의 실제 경보 가운데 고른 건수만큼(운행마다 하나) 무작위로 뽑아 '지금 관제 화면에 동시에 와 있다'고 놓고, 30분 뒤 더 심해질 것으로 예측된(GRU-B) 순서로 줄 세운 시연입니다. 위 3줄이 먼저 볼 경보입니다. '실제 결과 보기'를 누르면 30분 뒤 실제로 벗어난 양과 실제 순위가 나오고, '다른 상황 뽑기'는 같은 건수로 다시 뽑습니다.</div>
+    <div class="note" style="margin:4px 0 8px">검증 구간의 실제 경보 가운데 고른 건수만큼(운행마다 하나) 무작위로 뽑아 '지금 관제 화면에 동시에 와 있다'고 놓고, 30분 뒤 더 심해질 것으로 예측된(GRU-B) 순서로 줄 세운 시연입니다. 위 3줄이 먼저 볼 경보입니다. '검증' 버튼을 누르면 30분 뒤 실제로 벗어난 양과 실제 순위가 나옵니다. 실제 관제 화면에는 없는 미래 값이라 처음엔 가려 두고, 예측 순서가 맞았는지 확인할 때만 엽니다. '다른 상황 뽑기'는 같은 건수로 다시 뽑습니다.</div>
     <div class="wrap">
       <table>
         <thead><tr>
           <th>순위</th><th>운행</th><th>칸</th><th class="num">지금</th><th class="num">이탈</th><th class="hide-m">최근 30분(상한 대비)</th>
-          <th class="num">30분 예측</th><th>원인 · 할 일</th><th class="num ans">실제 30분</th><th class="ans">실제 순위</th>
+          <th class="num">30분 예측</th><th>원인 · 할 일</th><th class="num ans">검증: 30분 뒤 실제</th><th class="ans">검증: 실제 순위</th>
         </tr></thead>
         <tbody id="q"></tbody>
       </table>
@@ -86,7 +86,8 @@ svg.sp{display:block}
   </section>
 
   <section class="card">
-    <b>원인 표시 기준</b>
+    <b>원인 표시와 할 일</b>
+    <div class="note" style="margin:2px 0 0">경보가 울린 순간 같은 차의 다른 칸 온도가 함께 올랐는지로 원인을 추정해, 순위 표의 '원인 · 할 일' 칸에 붙입니다. 숫자는 검증 구간 경보 기준입니다.</div>
     <div class="legend" id="legend"></div>
     <div style="margin-top:10px">
       <b style="font-size:13px">어떻게 계산했나</b>
@@ -110,7 +111,7 @@ const CAUSE = {
   frozen_both:   {tag: "두 칸 함께 상승", cls: "b-both", act: "<b>냉동기 작동·시동 상태 먼저 확인</b> 권장."},
   frozen_single: {tag: "이 칸만 상승", cls: "b-plain", act: "이 칸 문 닫힘·설정 온도 확인."},
   frozen_nopeer: {tag: "다른 칸 기록 없음", cls: "b-plain", act: "기본 할 일(문 닫힘·설정 온도 확인)."},
-  chilled:       {tag: "냉장 칸", cls: "b-plain", act: "기본 할 일(문 닫힘·설정 온도 확인). 냉장 칸은 두 칸 패턴과의 관련을 확인하지 못함."},
+  chilled:       {tag: "냉장 칸", cls: "b-plain", act: "기본 할 일(문 닫힘·설정 온도 확인).", note: "냉장 칸은 두 칸이 함께 오른 경우와 긴 이탈의 관련을 확인하지 못했습니다."},
   too_cold:      {tag: "하한 아래", cls: "b-plain", act: "설정 온도 확인. 냉장 칸이면 엽채 동결 주의."},
 };
 let D, size = 12, cur = [], seed = 1;
@@ -137,7 +138,7 @@ function draw() {
       <td class="num">${r.dur}분</td>
       <td class="hide-m">${spark(r.seq, r.seq.some(x => x != null && x > 0))}</td>
       <td class="num"><b>${r.pred.toFixed(0)}</b> ℃·분${r.pred >= D.big ? `<br><span class="badge b-big">큰 이탈 예상</span>` : ""}</td>
-      <td class="act"><span class="badge ${c.cls}">${c.tag}</span> ${c.act}</td>
+      <td class="act"${c.note ? ` title="${c.note.replace(/"/g, "&quot;")}"` : ""}><span class="badge ${c.cls}">${c.tag}</span> ${c.act}</td>
       <td class="num ans">${r.y.toFixed(0)} ℃·분</td>
       <td class="ans ${rk <= 3 ? "hit" : "miss"}">${rk}위${rk <= 3 && i < 3 ? " ✓" : ""}</td>
     </tr>`;
@@ -174,20 +175,20 @@ loadRank().then(d => {
   $("#tnote").textContent = (() => { const df = Math.round((S["GRU-B 예측 순"]["상위3_포착"] - S["지금 이탈 크기 순"]["상위3_포착"]) * 100);
     return `경보 ${d.bundle}건이 동시에 와 있을 때(아래 시연에서 건수를 바꿔도 이 칸은 ${d.bundle}건 기준), 실제로 가장 심해진 3건을 위 3줄에서 몇 건 잡는지입니다. GRU-B가 지금 이탈 크기 순보다 ${Math.abs(df)}%p ${df >= 0 ? "높습니다" : "낮습니다"}(운행 단위 95% ${Math.round(ci[0] * 100)}~${Math.round(ci[1] * 100)}%p).`; })();
   const sgp = v => (v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(1);              // 검증 7: '−' 표기
-  if (d.e1?.chilled_ci) { const t = `(두 칸 동시 − 이 칸만 ${sgp(d.e1.chilled_diff)}%p, 95% ${sgp(d.e1.chilled_ci[0])}~${sgp(d.e1.chilled_ci[1])}%p)`; $("#e1c").textContent = t; CAUSE.chilled.act += ` ${t}`; }
-  if (d.e1) CAUSE.frozen_both.act += ` 냉동 칸에서 긴 이탈이 이 칸만 ${sgp(d.e1.frozen_single)}% → 두 칸 동시 ${sgp(d.e1.frozen_both)}%(차이 95% ${sgp(d.e1.ci[0])}~${sgp(d.e1.ci[1])}%p, 결과를 본 뒤 칸 종류로 나눈 탐색 값)였습니다.`;   /* 실험 감사 9-2·9-3 */
+  if (d.e1?.chilled_ci) { const t = `(두 칸 동시 − 이 칸만 ${sgp(d.e1.chilled_diff)}%p, 95% ${sgp(d.e1.chilled_ci[0])}~${sgp(d.e1.chilled_ci[1])}%p)`; $("#e1c").textContent = t; CAUSE.chilled.note += ` ${t}`; }
+  if (d.e1) CAUSE.frozen_both.note = `냉동 칸 긴 이탈 비율: 이 칸만 오를 때 ${sgp(d.e1.frozen_single)}% → 두 칸이 함께 오를 때 ${sgp(d.e1.frozen_both)}%(차이 95% ${sgp(d.e1.ci[0])}~${sgp(d.e1.ci[1])}%p). 결과를 본 뒤 칸 종류로 나눠 본 탐색 값입니다.`;   /* 실험 감사 9-2·9-3 */
   const nm = {frozen_both: "냉동 · 두 칸 함께 상승", frozen_single: "냉동 · 이 칸만", frozen_nopeer: "냉동 · 다른 칸 없음", chilled: "냉장", too_cold: "하한 아래"};
-  $("#legend").innerHTML = ["frozen_both", "frozen_single", "chilled", "too_cold", "frozen_nopeer"].map(k => {
-    const c = d.by_cause.find(x => x.cause === k); if (!c) return "";
-    return `<div><span class="badge ${CAUSE[k].cls}">${nm[k]}</span><div class="n">경보 ${c.n}건 · 실제 30분 평균 ${c["실제_평균"].toFixed(0)} ℃·분 · 큰 이탈 ${pct(c["큰이탈_비율"])}</div><div>${CAUSE[k].act}</div></div>`;
-  }).join("");
+  $("#legend").innerHTML = `<table><thead><tr><th>원인 표시</th><th class="num">경보 수</th><th class="num">30분 뒤 실제 평균</th><th class="num">큰 이탈 비율</th><th>할 일</th></tr></thead><tbody>` +
+    ["frozen_both", "frozen_single", "chilled", "too_cold", "frozen_nopeer"].map(k => { const c = d.by_cause.find(x => x.cause === k); if (!c) return "";
+      return `<tr><td><span class="badge ${CAUSE[k].cls}">${nm[k]}</span></td><td class="num">${c.n.toLocaleString()}건</td><td class="num">${c["실제_평균"].toFixed(0)} ℃·분</td><td class="num">${pct(c["큰이탈_비율"])}</td><td>${CAUSE[k].act}${CAUSE[k].note ? `<div class="why">${CAUSE[k].note}</div>` : ""}</td></tr>`;
+    }).join("") + `</tbody></table>`;
   if (d.cum30_sealed) { const s = d.cum30_sealed; $("#c30s").textContent = ` 보류해 둔 평가 구간(최종, ${s.운행 ?? "—"}운행)에서는 ${Math.abs(s.MAE_감소).toFixed(1)} ℃·분 ${s.MAE_감소 >= 0 ? "작았습니다" : "컸습니다"}(95% ${s.ci[0].toFixed(1)}~${s.ci[1].toFixed(1)}, S1 ${s.통과 ? "통과" : "미통과"}).`; }
   if (d.cum30) $("#c30").textContent = `${Math.abs(d.cum30.MAE_감소).toFixed(1)} ℃·분 ${d.cum30.MAE_감소 >= 0 ? "작습니다" : "큽니다"}(95% ${d.cum30.ci[0].toFixed(1)}~${d.cum30.ci[1].toFixed(1)})`;
   $("#dn").textContent = `(${d.n.toLocaleString()}건)`; $("#bigv").textContent = d.big; $("#bs").textContent = d.bundle; $("#nb").textContent = d.n_bundles.toLocaleString();
   $("#sizes").innerHTML = [8, 12, 20].map(n => `<button data-n="${n}" class="${n === size ? "on" : ""}">${n}건</button>`).join("");
   $("#sizes").onclick = e => { const n = +e.target.dataset.n; if (!n) return; size = n; [...$("#sizes").children].forEach(b => b.classList.toggle("on", +b.dataset.n === n)); bundle(); };
   $("#again").onclick = bundle;
-  $("#reveal").onclick = () => { const s = $("#qcard").classList.toggle("show"); $("#reveal").classList.toggle("on", s); $("#reveal").textContent = s ? "실제 결과 숨기기" : "실제 결과 보기"; draw(); };
+  $("#reveal").onclick = () => { const s = $("#qcard").classList.toggle("show"); $("#reveal").classList.toggle("on", s); $("#reveal").textContent = s ? "검증 숨기기" : "검증: 30분 뒤 실제 결과 보기"; draw(); };
   bundle();
 }).catch(e => { $("#q").innerHTML = `<tr><td colspan="10">자료를 못 불러왔어요: ${esc(e.message || e)}</td></tr>`; });
 </script>
