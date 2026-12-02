@@ -67,12 +67,13 @@ svg.sp{display:block}
 
   <section class="card" id="qcard">
     <div class="bar">
-      <b style="margin-right:4px">지금 와 있는 경보</b>
+      <b style="margin-right:4px">시연: 경보가 동시에 쌓였을 때</b>
       <span class="seg" id="sizes"></span>
-      <button class="btn" id="again">다른 묶음</button>
-      <button class="btn" id="reveal">답 보기</button>
+      <button class="btn" id="again">다른 상황 뽑기</button>
+      <button class="btn" id="reveal">실제 결과 보기</button>
       <span class="note" id="qnote" style="margin:0"></span>
     </div>
+    <div class="note" style="margin:4px 0 8px">검증 구간의 실제 경보 가운데 고른 건수만큼(운행마다 하나) 무작위로 뽑아 '지금 관제 화면에 동시에 와 있다'고 놓고, 30분 뒤 더 심해질 것으로 예측된(GRU-B) 순서로 줄 세운 시연입니다. 위 3줄이 먼저 볼 경보입니다. '실제 결과 보기'를 누르면 30분 뒤 실제로 벗어난 양과 실제 순위가 나오고, '다른 상황 뽑기'는 같은 건수로 다시 뽑습니다.</div>
     <div class="wrap">
       <table>
         <thead><tr>
@@ -142,7 +143,7 @@ function draw() {
     </tr>`;
   }).join("");
   const top3 = new Set(ytop.slice(0, 3)), got = B.slice(0, 3).filter(r => top3.has(r.id)).length;
-  $("#qnote").textContent = $("#qcard").classList.contains("show") ? `이 묶음: 실제 상위 3건 중 ${got}건을 위 3줄에서 잡음` : "";
+  $("#qnote").textContent = $("#qcard").classList.contains("show") ? `이번 상황: 실제로 가장 심해진 3건 중 ${got}건이 위 3줄에 있음` : "";
 }
 
 function bundle() {
@@ -171,7 +172,7 @@ loadRank().then(d => {
   const T = [["GRU-B 예측 순", "main"], ["지금 이탈 크기 순", ""], ["들어온 순(무작위)", ""]];
   $("#tiles").innerHTML = T.map(([k, c]) => `<div class="tile ${c}"><div class="lab">${esc(k)} · 실제 상위 3건 포착(경보 ${d.bundle}건 묶음 기준)</div><div class="val">${pct(S[k]["상위3_포착"])}<small title="예측이 학습 구간 90% 분위 이상인 '큰 이탈 예상'이 실제 큰 이탈을 잡은 비율">큰 이탈 ${pct(S[k]["큰이탈_포착"])}</small></div></div>`).join("");
   $("#tnote").textContent = (() => { const df = Math.round((S["GRU-B 예측 순"]["상위3_포착"] - S["지금 이탈 크기 순"]["상위3_포착"]) * 100);
-    return `경보 ${d.bundle}건이 동시에 와 있을 때(위 '지금 와 있는 경보'에서 건수를 바꿔도 이 칸은 ${d.bundle}건 기준), 실제로 가장 심해진 3건을 위 3줄에서 몇 건 잡는지입니다. GRU-B가 지금 이탈 크기 순보다 ${Math.abs(df)}%p ${df >= 0 ? "높습니다" : "낮습니다"}(운행 단위 95% ${Math.round(ci[0] * 100)}~${Math.round(ci[1] * 100)}%p).`; })();
+    return `경보 ${d.bundle}건이 동시에 와 있을 때(아래 시연에서 건수를 바꿔도 이 칸은 ${d.bundle}건 기준), 실제로 가장 심해진 3건을 위 3줄에서 몇 건 잡는지입니다. GRU-B가 지금 이탈 크기 순보다 ${Math.abs(df)}%p ${df >= 0 ? "높습니다" : "낮습니다"}(운행 단위 95% ${Math.round(ci[0] * 100)}~${Math.round(ci[1] * 100)}%p).`; })();
   const sgp = v => (v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(1);              // 검증 7: '−' 표기
   if (d.e1?.chilled_ci) { const t = `(두 칸 동시 − 이 칸만 ${sgp(d.e1.chilled_diff)}%p, 95% ${sgp(d.e1.chilled_ci[0])}~${sgp(d.e1.chilled_ci[1])}%p)`; $("#e1c").textContent = t; CAUSE.chilled.act += ` ${t}`; }
   if (d.e1) CAUSE.frozen_both.act += ` 냉동 칸에서 긴 이탈이 이 칸만 ${sgp(d.e1.frozen_single)}% → 두 칸 동시 ${sgp(d.e1.frozen_both)}%(차이 95% ${sgp(d.e1.ci[0])}~${sgp(d.e1.ci[1])}%p, 결과를 본 뒤 칸 종류로 나눈 탐색 값)였습니다.`;   /* 실험 감사 9-2·9-3 */
@@ -186,7 +187,7 @@ loadRank().then(d => {
   $("#sizes").innerHTML = [8, 12, 20].map(n => `<button data-n="${n}" class="${n === size ? "on" : ""}">${n}건</button>`).join("");
   $("#sizes").onclick = e => { const n = +e.target.dataset.n; if (!n) return; size = n; [...$("#sizes").children].forEach(b => b.classList.toggle("on", +b.dataset.n === n)); bundle(); };
   $("#again").onclick = bundle;
-  $("#reveal").onclick = () => { const s = $("#qcard").classList.toggle("show"); $("#reveal").classList.toggle("on", s); $("#reveal").textContent = s ? "답 숨기기" : "답 보기"; draw(); };
+  $("#reveal").onclick = () => { const s = $("#qcard").classList.toggle("show"); $("#reveal").classList.toggle("on", s); $("#reveal").textContent = s ? "실제 결과 숨기기" : "실제 결과 보기"; draw(); };
   bundle();
 }).catch(e => { $("#q").innerHTML = `<tr><td colspan="10">자료를 못 불러왔어요: ${esc(e.message || e)}</td></tr>`; });
 </script>
