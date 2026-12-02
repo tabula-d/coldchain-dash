@@ -107,7 +107,7 @@ tr.future{opacity:.3}
 .optc{position:relative;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
 .optc:hover{border-color:var(--accent)} .optc.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset} .optc .nm{font-size:17px} .optc .aic{align-self:flex-start;font-size:11px;font-weight:600;padding:1px 8px;border-radius:9px;background:var(--new-soft);color:var(--new)} .optc .aic.off{background:var(--bg);color:var(--text2)}
 .optc .on-b{position:absolute;top:10px;right:12px;font-size:11px;font-weight:700;color:var(--accent)} .optc .ol{display:grid;grid-template-columns:62px 1fr;column-gap:8px;margin-top:6px;font-size:13px} .optc .ol span{color:var(--text2);grid-row:span 2} .optc .ol em{font-style:normal;font-size:11px;color:var(--text2)}
-.thadv{margin-top:14px;border-top:1px solid var(--line);padding-top:10px} .thadv>summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--accent)} .knobs label{font-weight:600} .knobs .small{margin:-4px 0 8px}
+.thgrid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px;align-items:start} @media (max-width:1100px){.thgrid{grid-template-columns:minmax(0,1fr)}} .thk{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px} .calc.knobs{flex-direction:column;align-items:flex-start;flex-wrap:nowrap;gap:2px} .calc.knobs label{align-items:flex-start;font-size:13px;color:var(--text)} .knobs select{min-width:170px} .knobs .small{text-align:left} .knobs label{font-weight:600} .knobs .small{margin:-4px 0 8px}
 .rec2{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:16px;align-items:center;margin-top:6px} @media (max-width:1100px){.rec2{grid-template-columns:minmax(0,1fr)}}
 #p-plan [data-pltab][hidden]{display:none!important} .plsum{margin-bottom:10px} .plsum .kpi{cursor:pointer;transition:border-color .15s} .plsum .kpi:hover{border-color:var(--accent)} .plsum .kpi.on{border-color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
 .lr2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start} .lr2 #repCard{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
@@ -437,16 +437,17 @@ try {
     <div class="small" id="thCur" style="margin:8px 0"></div>
     <div class="optc3" id="thPre"></div>
     <div class="small" id="thApplied" style="margin-top:8px"></div>
-    <div class="sec" style="margin-top:14px">고른 설정에서 알림이 켜지는 조건</div><div id="thSpec"></div>
-    <details class="thadv" id="thAdv"><summary>직접 조정해 보기 — 알림 세 가지의 기준을 하나씩 바꾸고 모든 조합과 비교</summary>
-    <div class="lr3">
-      <div class="lr3-l"><div class="calc knobs">
+    <div class="sec" style="margin-top:16px">직접 고르기 — 그래프의 점을 누르거나 오른쪽 기준을 바꾸세요</div>
+    <div class="thgrid">
+      <div><div class="small muted" style="margin-bottom:4px">점 하나 = 기준값 조합 하나. 왼쪽 위일수록 좋음(알림은 적고 긴 이탈은 많이 미리 알림)</div><div class="chartbox" style="height:340px"><canvas id="thChart"></canvas></div></div>
+      <div><div class="calc knobs">
         <label>예고 — 곧 벗어날 것 같을 때 <select id="thA"><option value="">끔</option><option value="0.6">아주 민감</option><option value="0.8">민감</option><option value="1" selected>제안</option><option value="1.25">둔감</option><option value="1.6">아주 둔감</option></select></label><div class="small muted">AI가 '10분 안에 긴 이탈이 시작될 것 같다'고 볼 때 미리 알립니다. 민감할수록 일찍·자주 알립니다.</div>
         <label>지속 — 벗어난 채 이어질 때 <select id="thB"><option value="">끔</option><option value="10">10분</option><option value="15" selected>15분</option><option value="20">20분</option><option value="30">30분</option></select></label><div class="small muted">범위 밖이 이 시간 넘게 이어지면 알립니다. 짧을수록 빨리 알리지만 금방 돌아올 이탈도 알립니다.</div>
         <label>누적 노출 — 벗어난 양이 쌓일 때 <select id="thC"><option value="">끔</option><option value="50">50℃·분</option><option value="100">100℃·분</option><option value="200" selected>200℃·분</option><option value="300">300℃·분</option><option value="500">500℃·분</option></select></label><div class="small muted">벗어난 온도 × 시간이 이만큼 쌓일 때마다 관제에도 알립니다. 작을수록 자주 알립니다.</div></div>
-        <div class="small muted" style="margin-top:8px">직접 바꾼 조합은 이 화면에서만 보입니다. 다른 화면에는 위 세 가지 중 고른 것이 적용됩니다.</div></div>
-      <div class="lr3-r"><div class="kpis" id="thKpis"></div><div class="sec" style="margin-top:10px">모든 조합 — 왼쪽 위일수록 좋음(알림은 적고 미리 알린 비율은 높음). 점을 누르면 그 조합으로</div><div class="chartbox" style="height:280px"><canvas id="thChart"></canvas></div></div>
-    </div></details>
+        <div class="small muted" style="margin-top:4px">세 가지 빠른 선택과 같은 조합을 고르면 모든 화면에 적용됩니다. 그 밖의 조합은 이 화면에서만 계산해 보여 줍니다.</div>
+        <div class="kpis thk" id="thKpis"></div></div>
+    </div>
+    <div class="sec" style="margin-top:14px">고른 설정에서 알림이 켜지는 조건</div><div id="thSpec"></div>
     <div class="note" data-v="res">검증 구간(운행번호 <span data-bind="splitVal">60~80%</span>, <span data-bind="nval">—</span>운행)에서 계산했고, 보류해 둔 평가 구간은 쓰지 않았습니다. 알림 수 = 같은 칸 <span data-bind="mergeMin">10</span>분 병합 뒤 관제 화면에 뜨는 수. 포착 = 긴 이탈 시작 <span data-bind="lead">10</span>분 전부터 시작 뒤 절반 사이에 알림이 있었던 비율(사전 등록 정의). 지속 분은 냉장 기준이며 냉동은 <span data-bind="bdiff">—</span>분 더 깁니다. 출발 설정 점검 뒤 같은 칸 알림은 관리자 대기열로 따로 셉니다.</div>
     <div style="margin-top:6px"><a class="ev" data-go="impact">근거 · 도입 효과(현행 대비) →</a></div></div>
   <div class="card"><h2>경보 규칙 <span class="tag">경보 로직 명세</span></h2>
@@ -1047,7 +1048,7 @@ function applyPreset(p) {
   if (CUR_PAGE === "driver") renderDriver();
   if (CUR_PAGE === "log") renderReport();
   if ($("#thApplied")) $("#thApplied").innerHTML = `관제·알림·기사·리포트 화면에 적용 중: <b>${esc(PRE_NAME[PRESET])}</b>`;
-  setPage(CUR_PAGE);
+  const y = scrollY; setPage(CUR_PAGE); scrollTo(0, y);
 }
 function flags(t) {
   return (t.dead ? ` <span class="badge b-error" title="쓰는 칸인데 정상 1분 기록이 ${fpct(CFG().deadFrac, 0)} 미만 — 온도로 판단할 수 없으니 센서·통신 점검이 먼저">센서 무응답 · 점검</span>` : t.miss >= MISS_LIM ? ` <span class="badge b-stale" title="쓰는 칸의 1분 기록 중 ${fpct(t.miss, 1)}가 빠졌거나 이상값 — 결측이 많으면 제안 체계가 현행보다 먼저 놓치므로 이 차량은 현행 즉시 알림을 함께 켭니다">결측 ${fpct(t.miss, 0)} · 현행 알림 병행</span>` : "") + (t.setup ? ` <span class="badge" style="color:var(--accent)" title="출발 후 ${CFG().setupMin}분 측정이 모두 범위 밖(범위에서 ${CFG().setupGap}℃ 넘게)">설정 점검</span>` : "") +
@@ -1538,7 +1539,6 @@ let thChart = null;
 const thKey = (a, b, c) => `${a ?? ""}|${b ?? ""}|${c ?? ""}`;
 const thNum = v => v === "" || v == null ? null : +v;
 function renderThr() {
-  if ($("#thApplied")) $("#thApplied").innerHTML = `관제·알림·기사·리포트 화면에 적용 중: <b>${esc(PRE_NAME[PRESET])}</b>`;
   const C = DS?.ops?.company || {};
   const G = C.thr_grid || [];
   if (!G.length) { $("#thKpis").innerHTML = `<div class="muted small">기준값 표(기준값_격자_검증.csv)가 없습니다.</div>`; return; }
@@ -1556,7 +1556,7 @@ function renderThr() {
         `<div class="ol"><span>미리 알림</span><b>긴 이탈 100건 중 ${Math.round(100 * R["포착률_등록"])}건</b><em>지금 ${Math.round(100 * cur["포착률_등록"])}건</em></div>` +
         (R["리드_중앙"] != null ? `<div class="ol"><span>먼저 알림</span><b>긴 이탈 확정 ${fint(R["리드_중앙"])}분 전</b><em>중앙값</em></div>` : "") +
         (R["덮음"] != null ? `<div class="ol"><span>대응 여지</span><b>벗어난 양의 ${fpct(R["덮음"])}가 알림 뒤에 쌓임</b><em>클수록 알림 받고 손쓸 시간이 있었음 · 지금 ${fpct(cur["덮음"])}</em></div>` : "") : "") + `</button>`; }).join("");
-  $("#thAdv").open = $("#thAdv").open || !pre;   /* 직접 고른 조합이면 펼쳐 둠 */
+  if ($("#thApplied")) $("#thApplied").innerHTML = `관제·기사 앱·리포트 화면에 적용 중: <b>${esc(PRE_NAME[PRESET])}</b>` + (pre ? "" : ` <span class="muted">· 아래 그래프에서 고른 조합은 이 화면에서만 계산한 것입니다</span>`);
   if (!r || !cur) { $("#thKpis").innerHTML = `<div class="muted small">이 조합은 계산되지 않았습니다.</div>`; return; }
   const d = 1 - r["경보_10h"] / cur["경보_10h"], dp = 100 * (r["포착률_등록"] - cur["포착률_등록"]);
   $("#thKpis").innerHTML = kpi("실시간 알림 · 10시간당", `${f1(cur["경보_10h"])} → <b>${f1(r["경보_10h"])}</b>건`, (d >= 0 ? `현행보다 ${fpct(d)} 적음` : `현행보다 ${fpct(-d)} 많음`) + " · 관제·기사, 검증 구간" + ((C.h1_val || C.h1)?.["감소율_대기열포함"] != null ? ` · 관리자 대기열까지 세면 ${fpct((C.h1_val || C.h1)["감소율_대기열포함"], 1)} 감소(권고안)` : ""), d >= 0 ? "var(--good)" : "var(--bad)") +
@@ -1571,25 +1571,40 @@ function renderThr() {
     <tr><td><b>지속</b></td><td>${on(b, `범위 밖이 냉장 ${b}분·냉동 ${b + 1}분을 넘게 이어지면 이탈당 1회 → 기사, 안 풀리면 관제`)}</td></tr>
     <tr><td><b>누적 노출</b></td><td>${on(c, `한 이탈 안에서 벗어난 양이 ${c}℃·분을 넘을 때마다 → 관제(위험 순위)·기사`)}</td></tr></tbody></table>`;
   const pts = rows.map(x => ({x: x["경보_10h"], y: 100 * x["포착률_등록"], k: thKey(x.a, x.b, x.budget)}));
-  const sel = thKey(a, b, c), preK = Object.values(TH_PRE).map(v => thKey(...v.map(thNum)));
-  if (thChart) thChart.destroy();
-  thChart = new Chart($("#thChart"), {type: "scatter",
+  const sel = thKey(a, b, c), preK = Object.fromEntries(Object.entries(TH_PRE).map(([k, v]) => [thKey(...v.map(thNum)), k]));
+  const DSETS = [pts.filter(p => p.k === sel), pts.filter(p => preK[p.k] && p.k !== sel), [{x: cur["경보_10h"], y: 100 * cur["포착률_등록"], cur: true}], pts.filter(p => p.k !== sel && !preK[p.k])];
+  if (thChart) { DSETS.forEach((d, i) => thChart.data.datasets[i].data = d); thChart.update("none"); return; }
+  const PNAME = {sens: "민감하게", prop: "제안 기본값", calm: "조용히"};
+  const labels = {id: "thLab", afterDatasetsDraw(ch) { const g = ch.ctx; g.save(); g.font = "600 11px Pretendard, 'Malgun Gothic', sans-serif"; g.textBaseline = "bottom";
+    [0, 1, 2].forEach(di => ch.getDatasetMeta(di).data.forEach((el, j) => { const d = ch.data.datasets[di].data[j]; const t = d.cur ? "지금 규칙" : PNAME[preK[d.k]]; if (!t) return;
+      g.fillStyle = d.cur ? css("--bad") : di === 0 ? css("--accent") : css("--new"); g.textAlign = el.x > ch.chartArea.right - 60 ? "right" : "left"; g.fillText(t, el.x + (g.textAlign === "right" ? -8 : 8), el.y - 6); }));
+    g.restore(); }};
+  thChart = new Chart($("#thChart"), {type: "scatter", plugins: [labels],
     data: {datasets: [
-      {label: "고른 조합", data: pts.filter(p => p.k === sel), backgroundColor: css("--accent"), pointRadius: 8, order: 0},
-      {label: `빠른 선택 ${Object.keys(TH_PRE).length}개`, data: pts.filter(p => preK.includes(p.k) && p.k !== sel), backgroundColor: css("--new"), pointRadius: 6, order: 1},
-      {label: "현행 규칙", data: [{x: cur["경보_10h"], y: 100 * cur["포착률_등록"]}], backgroundColor: css("--bad"), pointStyle: "rectRot", pointRadius: 8, order: 0},
-      {label: "다른 조합", data: pts.filter(p => p.k !== sel && !preK.includes(p.k)), backgroundColor: css("--tM") + "88", pointRadius: 3, order: 2}]},
+      {label: "고른 조합", data: DSETS[0], backgroundColor: css("--accent"), pointRadius: 9, pointHoverRadius: 10, order: 0},
+      {label: "빠른 선택", data: DSETS[1], backgroundColor: css("--new"), pointRadius: 7, pointHoverRadius: 8, order: 1},
+      {label: "지금 규칙", data: DSETS[2], backgroundColor: css("--bad"), pointStyle: "rectRot", pointRadius: 8, order: 0},
+      {label: "다른 조합", data: DSETS[3], backgroundColor: css("--tM") + "99", pointRadius: 4, pointHoverRadius: 6, order: 2}]},
     options: {animation: false, maintainAspectRatio: false,
-      scales: {x: {title: {display: true, text: "관제 알림(10시간당, 적을수록 좋음)"}, min: 0}, y: {title: {display: true, text: "긴 이탈을 미리 알린 비율(%)"}}},
-      plugins: {legend: {position: "bottom", labels: {boxWidth: 10, font: {size: 11}}}, tooltip: {callbacks: {label: ctx => `알림 ${ctx.raw.x.toFixed(1)}건 · 미리 알림 ${ctx.raw.y.toFixed(1)}%`}}},
-      onClick: (e, els) => { const el = els.find(x => x.datasetIndex !== 2); if (!el) return; const p = thChart.data.datasets[el.datasetIndex].data[el.index]; if (!p?.k) return;
-        const [ka, kb, kc] = p.k.split("|"); $("#thA").value = ka; $("#thB").value = kb; $("#thC").value = kc; renderThr(); }}});
+      scales: {x: {title: {display: true, text: "알림 수 (10시간당, 왼쪽일수록 적음)"}, min: 0}, y: {title: {display: true, text: "긴 이탈을 미리 알린 비율 (%)"}}},
+      plugins: {legend: {position: "bottom", labels: {boxWidth: 10, font: {size: 11}}}, tooltip: {callbacks: {label: ctx => `${ctx.raw.cur ? "지금 규칙 · " : PNAME[preK[ctx.raw.k]] ? PNAME[preK[ctx.raw.k]] + " · " : ""}알림 ${ctx.raw.x.toFixed(1)}건 · 미리 알림 ${ctx.raw.y.toFixed(1)}%`}}},
+      /* 누른 자리에서 가장 가까운 점(지금 규칙 제외)을 고른다. 그리기 도중에 바꾸지 않도록 다음 틱에 */
+      onClick: e => { let best = null, bd = 14;
+        [0, 1, 3].forEach(di => thChart.getDatasetMeta(di).data.forEach((el, j) => { const dd = Math.hypot(el.x - e.x, el.y - e.y); if (dd < bd) { bd = dd; best = thChart.data.datasets[di].data[j]; } }));
+        if (!best?.k) return; const [ka, kb, kc] = best.k.split("|"); setTimeout(() => { $("#thA").value = ka; $("#thB").value = kb; $("#thC").value = kc; thPicked(); }, 0); },
+      onHover: (e, els) => { e.native.target.style.cursor = els.length ? "pointer" : "default"; }}});
 }
-["#thA", "#thB", "#thC"].forEach(s => $(s).onchange = renderThr);
+/* 그래프·기준 선택: 빠른 선택과 같은 조합이면 모든 화면에 적용, 아니면 이 화면에서만 */
+function thPicked() {
+  renderThr();
+  const pre = Object.entries(TH_PRE).find(([, v]) => v[0] === $("#thA").value && v[1] === $("#thB").value && v[2] === $("#thC").value)?.[0];
+  if (pre && pre !== PRESET) applyPreset(pre);
+}
+["#thA", "#thB", "#thC"].forEach(s => $(s).onchange = thPicked);
 $("#thPre").onclick = e => { const b = e.target.closest("[data-p]"); if (!b) return; const v = TH_PRE[b.dataset.p]; $("#thA").value = v[0]; $("#thB").value = v[1]; $("#thC").value = v[2]; renderThr(); applyPreset(b.dataset.p); };
-$("#thAdv").addEventListener("toggle", () => thChart?.resize());
 let TH_INIT = false;
 function renderSettings() {
+  if (thChart) { thChart.destroy(); thChart = null; }
   if (!TH_INIT && TH_PRE[PRESET] && $("#thA")) { const v = TH_PRE[PRESET]; $("#thA").value = v[0]; $("#thB").value = v[1]; $("#thC").value = v[2]; TH_INIT = true; }
   renderThr();
   if (!DS) return;
