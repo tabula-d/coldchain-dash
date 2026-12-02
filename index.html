@@ -102,7 +102,7 @@ th{font-weight:600;color:var(--text2);text-align:left;background:var(--bg);paddi
 td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums} td.num{white-space:nowrap} tr.grp td{background:var(--bg);padding-top:10px;font-size:12px;border-top:2px solid var(--line)} tr.grp .chip{font-size:11px;margin-left:4px} #mtKrw td{white-space:nowrap}
 tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{background:var(--accent-soft)}
-tr.future{opacity:.3} tr.mark td{background:var(--accent-soft)}
+tr.future{opacity:.3} #p-sim [data-simtab][hidden]{display:none!important} tr.mark td{background:var(--accent-soft)}
 .badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 8px;font-size:12px;border:1px solid currentColor;white-space:nowrap}
 .b-normal{color:var(--ok)} .b-action{color:var(--bad)} .b-error{color:var(--warn)}
 .b-running{color:var(--accent)} .b-done{color:var(--good)} .b-failed{color:var(--bad)} .b-stale{color:var(--warn)} .b-unknown{color:var(--text2)}
@@ -542,7 +542,8 @@ try {
 
 <!-- 배차 시뮬레이션 -->
 <section class="page" id="p-sim"><div class="wrap">
-  <div class="card"><h2>배차에서 온도를 지키는 법 — 세 가지</h2>
+  <div class="tabs" id="simTabs" style="margin:0"><span data-t="sum" class="on">결과 요약</span><span data-t="judge">사전 등록 판정</span><span data-t="day">예시 하루(지도·배차표)</span><span data-t="more">정책 비교 · 회복 시간</span></div>
+  <div class="card" data-simtab="sum"><h2>배차에서 온도를 지키는 법 — 세 가지</h2>
     <div class="sub"><span class="badge b-done">시뮬레이터 v4 확정 실행, 상대 비교</span> 같은 하루 주문을 배차·운영 방식만 바꿔 돌린 차이입니다(유형마다 새 시나리오 <span data-bind="scenMain">1,000</span>개, 새벽·간선 <span data-bind="scenSmall">200</span>개 — 절대 금액 아님). 여름(30℃ 이상)은 추정입니다.</div>
     <div class="hero" id="dpHero"></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px">
@@ -550,16 +551,17 @@ try {
       <span class="seg" id="dpW"><button class="btn on" data-w="돈 손실">돈 손실</button><button class="btn" data-w="℃·분">℃·분</button></span></div>
     <div class="chartbox" style="height:260px;margin-top:8px"><canvas id="dpChart"></canvas></div>
     <div class="note">막대 = 95% 구간, 점 = 추정값. 0보다 위 = 줄어듦(좋음). 막대가 0을 걸치면 차이가 있다고 말할 수 없습니다. '전체' = 식자재·급식·장거리 합친 것. 운영 규칙만·고르기 몫·GRU 대 부스팅은 같은 확정 실행을 다시 본 사후 탐색입니다. <span id="dpThin"></span></div>
-    <div id="dpMoney" style="margin-top:14px"></div></div>
-  <div class="card"><h2>배차 — 같은 날 주문을 방식별로(지도 · 차량별 배차표)</h2>
+    <div class="note" style="margin-top:8px">유형별 판정(통과·미통과)과 가정을 바꿔도 효과가 남는지는 <a class="ev" href="#" data-simgo="judge">사전 등록 판정 탭 →</a></div></div>
+  <div class="card" data-simtab="judge" hidden><div id="dpMoney"></div></div>
+  <div class="card" data-simtab="day" hidden><h2>배차 — 같은 날 주문을 방식별로(지도 · 차량별 배차표)</h2>
     <div class="sub">시뮬레이터 v4 확정 실행의 예시 하루(유형마다 앞쪽 시나리오 <span data-bind="demoN">2</span>개 — 결과를 보고 고르지 않음)를 정책마다 배차한 결과입니다(하루 합계는 확정 결과 파일과 같음). 선 = 차량별 경로(물류센터 → 정차 순서 → 복귀), 숫자 = 정차 순서. 돈 손실은 금액 대신 지수(그날 지금 방식 = 100)로 보입니다. 하루 한 번의 결과라 정책의 좋고 나쁨은 여기서 판단할 수 없습니다 — <span data-bind="scenMain">1,000</span>개 시나리오 결과는 <a class="ev" data-go="plan">출발 전 점검의 '배차·운영 권고' →</a></div>
     <div id="dmBody"><div class="muted small">불러오는 중…</div></div></div>
-  <div class="card"><h2>배송 경로·배차 정책 비교</h2>
+  <div class="card" data-simtab="more" hidden><h2>배송 경로·배차 정책 비교</h2>
     <div class="sub">같은 하루 주문을 정책마다 다르게 배정·순서화해 온도 시뮬레이터로 돌린 결과입니다. 값은 지금의 거리·시간 기준 배차 대비 변화율이며 절대 금액으로 읽지 않습니다.</div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="tabs" id="rtTabs" style="margin:0"></div><span id="rtState" class="small"></span></div>
     <div id="rtTable" style="overflow:auto;margin-top:10px"></div>
     <div id="rtVerdict" style="margin-top:10px"></div></div>
-  <div class="g2">
+  <div class="g2" data-simtab="more" hidden>
     <div class="card"><h2>정차 사이 회복 시간</h2>
       <div class="sub">문을 연 뒤 몇 분을 달려야 온도가 허용 범위로 돌아오는지입니다. 배차할 때 정차 사이 최소 간격으로 씁니다(시뮬레이터 v4의 개선 지침 P4c·손실 인지 배차 P3+가 실제로 쓴 표, 보정한 차량으로 계산). 여름(30℃ 이상)은 추정입니다.</div>
       <div class="calc">
@@ -814,6 +816,11 @@ function setPage(pg) {
   window.scrollTo(0, 0);
 }
 $$("nav button").forEach(b => b.onclick = () => setPage(b.dataset.page));
+/* 배차 시뮬레이션: 결과 요약 · 사전 등록 판정 · 예시 하루 · 정책 비교/회복 시간을 탭으로(한 화면에 다 쌓여 5,600px이던 것) */
+function simTab(k) { $$("#simTabs span").forEach(x => x.classList.toggle("on", x.dataset.t === k)); $$("#p-sim [data-simtab]").forEach(c => c.hidden = c.dataset.simtab !== k);
+  if (k === "day") renderDemo(); window.dispatchEvent(new Event("resize")); window.scrollTo(0, 0); }
+$$("#simTabs span").forEach(t => t.onclick = () => simTab(t.dataset.t));
+document.addEventListener("click", e => { const a = e.target.closest("[data-simgo]"); if (a) { e.preventDefault(); simTab(a.dataset.simgo); } });
 document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); setPage(a.dataset.go); } });
 
 // ---------- 비공개 GitHub 저장소(dash-data 브랜치)에서 읽기 ----------
