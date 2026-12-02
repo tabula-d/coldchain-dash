@@ -552,7 +552,7 @@ try {
     <div class="chartbox" style="height:260px;margin-top:8px"><canvas id="dpChart"></canvas></div>
     <div class="note">막대 = 95% 구간, 점 = 추정값. 0보다 위 = 줄어듦(좋음). 막대가 0을 걸치면 차이가 있다고 말할 수 없습니다. '전체' = 식자재·급식·장거리 합친 것. 운영 규칙만·고르기 몫·GRU 대 부스팅은 같은 확정 실행을 다시 본 사후 탐색입니다. <span id="dpThin"></span></div>
     <div id="dpMoney" style="margin-top:14px"></div></div>
-  <div class="card"><h2>배차 — 같은 날 주문을 방식별로(지도 · 차량별 배차표 · 3D 비교)</h2>
+  <div class="card"><h2>배차 — 같은 날 주문을 방식별로(지도 · 차량별 배차표)</h2>
     <div class="sub">시뮬레이터 v4 확정 실행의 예시 하루(유형마다 앞쪽 시나리오 <span data-bind="demoN">2</span>개 — 결과를 보고 고르지 않음)를 정책마다 배차한 결과입니다(하루 합계는 확정 결과 파일과 같음). 선 = 차량별 경로(물류센터 → 정차 순서 → 복귀), 숫자 = 정차 순서. 돈 손실은 금액 대신 지수(그날 지금 방식 = 100)로 보입니다. 하루 한 번의 결과라 정책의 좋고 나쁨은 여기서 판단할 수 없습니다 — <span data-bind="scenMain">1,000</span>개 시나리오 결과는 <a class="ev" data-go="plan">출발 전 점검의 '배차·운영 권고' →</a></div>
     <div id="dmBody"><div class="muted small">불러오는 중…</div></div></div>
   <div class="card"><h2>배송 경로·배차 정책 비교</h2>
@@ -617,7 +617,7 @@ try {
 <!-- 신뢰도 -->
 
 <section class="page" id="p-truck3d"><div style="width:100%;display:flex;flex-direction:column;min-width:0;padding:0 8px 8px">
-  <div style="padding:6px 0"><button class="btn" id="t3Back">← 이전 화면으로</button> <span class="small muted">탑차 3D는 설명용 단순 모델입니다(실시간 관제의 '3D로 보기'·배차 시뮬레이션의 '두 정책을 3D로'에서 엽니다).</span></div>
+  <div style="padding:6px 0"><button class="btn" id="t3Back">← 이전 화면으로</button> <span class="small muted">탑차 3D는 설명용 단순 모델입니다(실시간 관제의 '3D로 보기'에서 엽니다).</span></div>
   <div id="t3dBar" class="calc" style="margin:0 0 8px;flex-wrap:wrap;gap:8px" hidden><b id="t3dTitle"></b><button class="btn" id="t3dRestart">둘 다 처음부터</button><button class="btn" id="t3dSingle">한 화면으로</button>
     <span class="small muted">왼쪽·오른쪽 = 같은 날 같은 주문, 같은 차량을 두 배차 방식으로. 온도·정차 일정은 시뮬레이터 값, 상자 겉면은 추정.</span></div>
   <div style="display:flex;gap:8px">
@@ -2493,14 +2493,10 @@ function renderDemo() {
     <div class="sec">정책 비교 — 같은 하루 주문 <span style="font-weight:400">(괄호 = 왼쪽 정책 대비, 줄을 누르면 오른쪽 정책으로)</span></div>
     <div style="overflow:auto"><table><thead><tr><th>정책</th><th class="num">출발(조정)</th><th class="num">운행 차량</th><th class="num">km</th><th class="num">CO₂ kg</th>
       <th class="num">돈 손실 지수(지금 방식 = 100)</th><th class="num">℃·분(이 하루)</th><th class="num">긴 이탈</th><th class="num">지각 분 합</th><th class="num">가장 긴 업무 분</th></tr></thead><tbody>${cmpRows}</tbody></table></div>
-    <div class="calc" style="margin-top:12px;gap:8px;flex-wrap:wrap"><b>3D로 비교</b><label>차량<select id="dm3dVeh">${[...new Set([...A.vehicles, ...B.vehicles].map(v => v.veh))].sort((x, y) => { const both = v => A.vehicles.some(q => q.veh === v) && B.vehicles.some(q => q.veh === v); return both(y) - both(x) || x - y; })
-        .map(v => opt(v, `차량 ${v + 1} · 왼쪽 ${A.vehicles.find(x => x.veh === v)?.stops.length ?? 0}곳 · 오른쪽 ${B.vehicles.find(x => x.veh === v)?.stops.length ?? 0}곳`, false)).join("")}</select></label>
-      <button class="btn on" id="dm3d">두 정책을 3D로 나란히 재생</button><span class="small muted">정차마다 문 열림·검수 대기·회복 대기·하역과 하역 순간 화물 판정</span></div>
     <div class="g2" style="margin-top:14px">${[["A", DM.A, A], ["B", DM.B, B]].map(([k, p, P]) => `<div style="min-width:0">
       <div class="pol-head" title="${esc(pn(p))}"><div><b>${esc(short(p))}</b> <span class="muted small">${esc(p)}${k === "A" ? " · 왼쪽" : " · 오른쪽"}</span></div>
         <div class="small muted">출발 ${hm(tsH(P.depart, sc.date))} · 차량 ${P.vehicles.length}대 · ${f1(P.km)} km · 돈 손실 지수 ${idx(P.loss_won)} · ${f1(P.cmin_run)} ℃·분</div></div>
       <div class="dmap" id="dmMap${k}"></div>${dmVehicles(sc, P, dep0)}</div>`).join("")}</div>`;
-  $("#dm3d").onclick = () => open3dPlan(sc, DM.A, DM.B, +$("#dm3dVeh").value);
   $("#dmType").onchange = e => { DM.type = e.target.value; DM.seed = null; renderDemo(); };
   $("#dmScen").onchange = e => { DM.seed = +e.target.value; renderDemo(); };
   $("#dmA").onchange = e => { DM.A = e.target.value; renderDemo(); };
@@ -2560,18 +2556,6 @@ const send3dTo = (k, m) => $("#t3d" + k).contentWindow.postMessage(m, location.o
 const queue3d = (k, m) => { if (T3D[k].ready) send3dTo(k, m); else T3D[k].pending = m; };
 const send3d = m => send3dTo("A", m);
 function single3d() { $("#t3dB").hidden = true; $("#t3dBar").hidden = true; }
-/* 배차 시뮬레이션의 차량 한 대를 두 정책으로 나란히 재생 */
-function open3dPlan(sc, pa, pb, veh) {
-  const msg = (side, p) => { const P = sc.policies[p], v = P?.vehicles.find(x => x.veh === veh), V = sc.vehicles[veh] || {};
-    const base = {type: "plan", compact: true, side, policy: String(polName(p)).replace(/\(.*\)$/, "").trim(), title: `${sc.type_name || sc.type} · ${sc.date}`, veh, kind: sc.kind, amb: sc.amb, lo: V.lo ?? 0, hi: V.hi ?? 10};
-    if (!v) return {...base, stops: [], none: `${base.policy}에서는 차량 ${veh + 1}이 운행하지 않습니다.`};
-    return {...base, stops: v.stops, temp: v.temp, step: 2, inspect: sc.type === "T2" || v.stops.some(s => sc.orders[s.oid]?.school)}; };
-  setPage("truck3d");
-  $("#t3dBar").hidden = false; $("#t3dB").hidden = false;
-  if (!$("#t3dB").getAttribute("src")) $("#t3dB").setAttribute("src", "truck3d.html");
-  $("#t3dTitle").textContent = `배차 비교 3D — ${sc.type_name || sc.type} ${sc.date} · 차량 ${veh + 1}`;
-  queue3d("A", msg("왼쪽", pa)); queue3d("B", msg("오른쪽", pb));
-}
 $("#t3dRestart").onclick = () => ["A", "B"].forEach(k => T3D[k].ready && send3dTo(k, {type: "plan-restart"}));
 $("#t3dSingle").onclick = () => single3d();
 async function open3d(trip) {
