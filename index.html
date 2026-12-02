@@ -558,7 +558,6 @@ try {
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="tabs" id="rtTabs" style="margin:0"></div><span id="rtState" class="small"></span></div>
     <div id="rtTable" style="overflow:auto;margin-top:10px"></div>
     <div id="rtVerdict" style="margin-top:10px"></div></div>
-  <div class="card"><h2>시뮬레이터 패턴 검증</h2><div class="sub">시뮬레이터가 실데이터 패턴(보정에 안 쓴 구간 — 최종은 보류해 둔 평가 구간)을 재현하는지. 통과한 패턴만 결론에 씁니다.</div><div id="patTable" style="overflow:auto"></div></div>
   <div class="g2">
     <div class="card"><h2>정차 사이 회복 시간</h2>
       <div class="sub">문을 연 뒤 몇 분을 달려야 온도가 허용 범위로 돌아오는지입니다. 배차할 때 정차 사이 최소 간격으로 씁니다(시뮬레이터 v4의 개선 지침 P4c·손실 인지 배차 P3+가 실제로 쓴 표, 보정한 차량으로 계산). 여름(30℃ 이상)은 추정입니다.</div>
@@ -1857,7 +1856,7 @@ function renderLossPaths() {
   const top = r => { const k = Object.keys(r.share).sort((a, b) => r.share[b] - r.share[a])[0]; const f = LPATH().find(x => x[0] === k); return `${scopeName(r.type)} → ${f ? f[1] : k} ${fpct(r.share[k])}`; };
   $("#lpNote").textContent = `가장 큰 경로: ${P.map(top).join(" · ")}. ${(() => { const FA = (DS?.ops?.route?.freeze_amb || []).slice().sort((a, b) => (b.dshare || 0) - (a.dshare || 0))[0]; return FA ? `동결 피해의 ${fpct(FA.dshare)}가 외기 ${FA.band} 운행에서 나옵니다(배차·출발 전 화면).` : ""; })()} 몫은 시뮬레이터 안의 상대 크기이며 실제 금액이 아닙니다.`;
 }
-function renderSim() { renderDispatch(); renderRoute(); renderPatterns(); }
+function renderSim() { renderDispatch(); renderRoute(); }
 /* 사전 등록 판정은 돈 손실 기준(H3), H5는 ℃·분. ℃·분만 보면 배차가 이긴 것처럼 읽혀서 같은 자리에 판정을 붙인다 */
 function renderMoney(RT) {
   const S = RT.summary || [], S4 = RT.summary80 || [], V = RT.verdict || {}, el = $("#dpMoney");
@@ -1909,7 +1908,7 @@ function renderMoney(RT) {
           <li>엄격하게 읽으면 경계에 걸립니다. '2개 이상 유형에서 효과'의 p는 2 × ${p.toFixed(4)} = ${(2 * p).toFixed(4)}(${n}p = ${(2 * n * p).toFixed(3)})${HM?.["H3c_p_BCa_범위"] ? `, 같은 자료를 BCa로 계산한 p는 ${HM["H3c_p_BCa_범위"].map(x => (+x).toFixed(4)).join("~")}(${n}p ${HM["7p_BCa_범위"].map(x => (+x).toFixed(3)).join("~")})` : ""}입니다.${FIN("H3c") && h3cSens() ? ` 최종 Holm에서 등록 정의는 ${fp(FIN("H3c").holm_p)}로 통과했지만, 이 p들을 넣으면 ${h3cSens()}로 기준 밖입니다.` : FIN("H3c") ? "" : " 그래서 Holm 통과 여부는 다른 가설의 p에 달립니다."}</li>
           <li>배차 가설은 같은 계열의 세 번째 확정 실행입니다(H3 v2 → H3b v3 → H3c v4). 빼낸 H3b·H5b까지 ${n + 2}개로 세면 ${n + 2}p = ${((n + 2) * p).toFixed(4)}로 겨우 통과하고, BCa p로는 위험합니다.</li></ul>`; })() : ""}</li>` : ""}
       ${V.H5c ? `<li><b>개선 지침 P4c(H5c)</b> ℃·분 감소: ${T3.map(t => `${scopeName(t)} ${pc(m4("P4c 대 P4a", t, "cmin"))}`).join(" · ")} — ${V.H5c["통과_유형수"]}/${Object.keys(V.H5c["유형별_통과"] || {}).length || T3.length}개 유형 통과.</li>` : ""}
-      <li><b>최종 판정</b> 두 보완안 모두 새 시나리오 ${fint(S4.find(r => r["비교"] === "P3+ 대 P1" && r["유형"] === "T2")?.["시나리오"])}개씩(시뮬레이터 v4)으로 확정 판정했습니다. ${FIN("H3c") ? `보류해 둔 평가 구간에서 시뮬레이터 패턴(H3 전제)이 ${FIN("H3c")["전제"] ? "통과해" : "통과하지 못해"} Holm ${HOLM_N() ?? ""}개 보정으로 최종 판정했습니다(H3c ${vstate("H3c")} · Holm ${fp(FIN("H3c").holm_p)}, H5c ${vstate("H5c")} · Holm ${fp(FIN("H5c").holm_p)}).` : "최종 판정은 보류해 둔 평가 구간에서 시뮬레이터 패턴(H3 전제)을 확인한 뒤입니다."}</li>
+      <li><b>최종 판정</b> 두 보완안 모두 새 시나리오 ${fint(S4.find(r => r["비교"] === "P3+ 대 P1" && r["유형"] === "T2")?.["시나리오"])}개씩(시뮬레이터 v4)으로 확정 판정했습니다. ${FIN("H3c") ? `보류해 둔 평가 구간에서 시뮬레이터 패턴(H3 전제)이 ${FIN("H3c")["전제"] ? "통과해" : "통과하지 못해"} Holm ${HOLM_N() ?? ""}개 보정으로 최종 판정했습니다(H3c ${vstate("H3c")} · Holm ${fp(FIN("H3c").holm_p)}, H5c ${vstate("H5c")} · Holm ${fp(FIN("H5c").holm_p)}).${patSummary()}` : "최종 판정은 보류해 둔 평가 구간에서 시뮬레이터 패턴(H3 전제)을 확인한 뒤입니다."}</li>
       ${(() => { const w = (cmp, k) => T3.filter(t => { const c = m4(cmp, t, k); return c && c[2] < 0; }).map(scopeName);
         const a = w("P4b 대 P4a", "cmin"), b = w("P3 대 P1", "loss_won");
         const parts = [a.length ? `P4b는 ${a.join("·")}에서 ℃·분을 유의하게 늘렸습니다` : "", b.length ? `P3는 ${b.join("·")}에서 돈 손실을 유의하게 늘렸습니다` : ""].filter(Boolean);
@@ -1994,9 +1993,10 @@ function renderRoute() {
   const V = RT.verdict;
   $("#rtVerdict").innerHTML = `<div class="note">시뮬레이터 v4 확정 실행(난수 80000번대)의 정책별 평균 차이입니다. 구간은 위 '배차에서 온도를 지키는 법', 판정은 '사전 등록 판정'에 있습니다.</div>`;   // 감사 B-52: 판정 칩 중복 제거
 }
-function renderPatterns() {
-  const PT = DS.ops?.route?.patterns || [];
-  $("#patTable").innerHTML = PT.length ? `<div class="small">${PT.filter(patPass).length} / ${PT.length} 패턴 통과(${esc(((g) => g === "봉인" ? "보류해 둔 평가" : g)(PT.find(r => r["판정구간"])?.["판정구간"] || "검증"))} 구간). <a class="ev" data-go="trust">표 전체는 신뢰도 화면 →</a></div>` : `<div class="muted small">패턴 검증 표가 아직 없습니다.</div>`;
+/* 시뮬레이터 패턴 검증 한 줄 요약(표 전체는 신뢰도 화면에만 둠 — 같은 표가 두 화면에 있던 중복 정리) */
+function patSummary() {
+  const PT = DS?.ops?.route?.patterns || []; if (!PT.length) return "";
+  return ` 전제가 된 시뮬레이터 패턴 검증은 ${PT.filter(patPass).length} / ${PT.length} 통과(${esc(((g) => g === "봉인" ? "보류해 둔 평가" : g)(PT.find(r => r["판정구간"])?.["판정구간"] || "검증"))} 구간) — <a class="ev" data-go="trust">표 전체는 신뢰도 화면 →</a>`;
 }
 /* 패턴 검증 표: v2(실데이터_판정·판정_95구간)와 v1(실데이터_검증·검증_95구간) 열 이름을 모두 읽는다 */
 const patReal = r => r["실데이터_판정"] ?? r["실데이터_검증"];
