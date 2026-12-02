@@ -102,7 +102,7 @@ th{font-weight:600;color:var(--text2);text-align:left;background:var(--bg);paddi
 td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums} td.num{white-space:nowrap} tr.grp td{background:var(--bg);padding-top:10px;font-size:12px;border-top:2px solid var(--line)} tr.grp .chip{font-size:11px;margin-left:4px} #mtKrw td{white-space:nowrap}
 tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{background:var(--accent-soft)}
-tr.future{opacity:.3}
+tr.future{opacity:.3} tr.mark td{background:var(--accent-soft)}
 .badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 8px;font-size:12px;border:1px solid currentColor;white-space:nowrap}
 .b-normal{color:var(--ok)} .b-action{color:var(--bad)} .b-error{color:var(--warn)}
 .b-running{color:var(--accent)} .b-done{color:var(--good)} .b-failed{color:var(--bad)} .b-stale{color:var(--warn)} .b-unknown{color:var(--text2)}
@@ -331,7 +331,6 @@ try {
           <button class="btn" id="toReport">운행 리포트</button><button class="btn" id="to3d" title="이 운행의 냉장 칸 기록으로 탑차 안을 재생">3D로 보기</button><button class="btn" id="toDriver">기사 화면</button></div>
       </div>
       <div class="chips" id="tripKpis"></div>
-      <div class="replay noprint"><button class="btn" id="rplPlay" title="출발부터 다시 재생">▶ 재생</button><input type="range" id="rpl" min="0" max="100" value="100"><span class="lab" id="rplLab"></span></div>
       <div class="legend" id="tripLegend"></div>
       <div class="chartbox"><canvas id="tripChart"></canvas></div>
       <div class="chartbox" id="laneWrap" style="height:120px;margin-top:2px"><canvas id="laneChart"></canvas></div>
@@ -1038,7 +1037,7 @@ function renderTrips() {
 async function openTrip(trip, at) {          // 다른 화면에서 운행을 열 때(at = 그 시각부터 재생)
   setPage("live");
   await showTrip(trip);
-  if (at != null) setNow(Math.min(+$("#rpl").max, at + 5));
+  if (at != null) setNow(at);
 }
 
 // 운행 그래프 플러그인
@@ -1056,17 +1055,17 @@ const spanPlugin = {
     });
   }
 };
-// 운행 재생: NOW(출발 후 분) 오른쪽을 흐리게 덮고 세로선을 긋는다
-let NOW = null, playTimer = null;
+// 표시 시각: 알림 기록·따라가기에서 넘어올 때 그 시각에 세로 점선만 긋는다(그래프는 늘 운행 전체를 보여 줌)
+let NOW = null;
 const nowPlugin = {
   id: "now",
   afterDatasetsDraw(c) {
     if (NOW == null) return;
     const {ctx, chartArea: A, scales: {x}} = c;
-    const px = x.getPixelForValue(NOW); if (px >= A.right) return;
-    const p0 = Math.max(px, A.left);
-    ctx.save(); ctx.fillStyle = "rgba(255,255,255,.78)"; ctx.fillRect(p0, A.top, A.right - p0, A.bottom - A.top);
-    ctx.strokeStyle = css("--text"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p0, A.top); ctx.lineTo(p0, A.bottom); ctx.stroke(); ctx.restore();
+    const px = x.getPixelForValue(NOW); if (px < A.left || px > A.right) return;
+    ctx.save(); ctx.strokeStyle = css("--accent"); ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(px, A.top); ctx.lineTo(px, A.bottom); ctx.stroke();
+    if (c === tripChart) { ctx.setLineDash([]); ctx.fillStyle = css("--accent"); ctx.font = "600 11px system-ui, sans-serif"; const t = `출발 후 ${Math.round(NOW)}분`, w = ctx.measureText(t).width; ctx.fillText(t, Math.min(px + 4, A.right - w), A.top + 12); }
+    ctx.restore();
   }
 };
 const RULE_REALERT_MIN = 20;
@@ -1134,31 +1133,16 @@ async function getTrip(trip) {
   CUR = {trip, ds: DS.id, S};
   return S;
 }
-function stopPlay() { clearInterval(playTimer); playTimer = null; $("#rplPlay").textContent = "▶ 재생"; }
 function setNow(v) {
-  const max = +$("#rpl").max;
-  $("#rpl").value = v;
-  NOW = v >= max ? null : v;
+  NOW = v == null ? null : v;
   [tripChart, laneChart, cumChart, scoreChart].forEach(c => c && c.draw());
-  const rows = $$("#tripAlerts tr[data-t]");
-  rows.forEach(tr => tr.classList.toggle("future", NOW != null && +tr.dataset.t > NOW));
-  $$("#tripAlerts td.esc").forEach(td => { td.innerHTML = escLabel(td.dataset.st, +td.dataset.t2); });
-  const n = rows.filter(tr => NOW == null || +tr.dataset.t <= NOW).length;
-  $("#rplLab").textContent = NOW == null ? `운행 끝까지 · 알림 ${rows.length}건` : `출발 후 ${Math.round(NOW)}분 · 그때까지 알림 ${n}건`;
+  $$("#tripAlerts tr[data-t]").forEach(tr => tr.classList.toggle("mark", NOW != null && Math.abs(+tr.dataset.t - NOW) < 0.5));
 }
-$("#rpl").oninput = e => { stopPlay(); setNow(+e.target.value); };
-$("#rplPlay").onclick = () => {
-  if (playTimer) { stopPlay(); return; }
-  const max = +$("#rpl").max; let v = NOW == null ? 0 : NOW;
-  const step = Math.max(1, max / 240);
-  $("#rplPlay").textContent = "❚❚ 멈춤";
-  playTimer = setInterval(() => { v += step; if (v >= max) { setNow(max); stopPlay(); return; } setNow(v); }, 50);
-};
 $("#toReport").onclick = () => { if (selTrip != null) { $("#repTrip").value = selTrip; setPage("log"); } };
 $("#toDriver").onclick = () => { if (selTrip != null) { $("#drTrip").value = selTrip; setPage("driver"); } };
 let LIVE_TRIP = null;   /* 관제 그래프에 지금 보이는 운행 */
 async function showTrip(trip) {
-  selTrip = trip; LIVE_TRIP = trip; stopPlay();
+  selTrip = trip; LIVE_TRIP = trip;
   $$("tr.pick[data-trip]").forEach(tr => tr.classList.toggle("sel", +tr.dataset.trip === trip));
   const meta = DS.trips.find(t => t.trip === trip) || {};
   $("#tripTitle").textContent = `운행 ${trip}`;
@@ -1167,7 +1151,7 @@ async function showTrip(trip) {
   let S;
   try { S = await getTrip(trip); } catch (e) {
     [tripChart, laneChart, cumChart, scoreChart].forEach(c => c && c.destroy()); tripChart = laneChart = cumChart = scoreChart = null;
-    $("#tripKpis").innerHTML = ""; $("#tripLegend").innerHTML = ""; $("#laneLegend").innerHTML = ""; $("#rplLab").textContent = "";
+    $("#tripKpis").innerHTML = ""; $("#tripLegend").innerHTML = ""; $("#laneLegend").innerHTML = "";
     $("#tripAlerts").innerHTML = $("#tripEvents").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   const cols = {1: css("--s1"), 2: css("--s2")};
   const chs = Object.keys(S.ch), ds = [];
@@ -1255,8 +1239,7 @@ async function showTrip(trip) {
       plugins: {legend: {display: false}}}});
   renderTripAlerts(S, rule, prop, mgr, showRule);
   renderTripEvents(S);
-  const tmax = Math.ceil(xs.max);
-  $("#rpl").max = tmax; setNow(tmax);
+  setNow(null);
   if (CUR_PAGE === "driver") renderDriver();
   if (CUR_PAGE === "log") renderReport();
 }
@@ -1269,8 +1252,7 @@ function escState(S, a) {          /* 기사에게 먼저 간 알림: ESC_LIVE�
   const v = c.temp[lo], L = Array.isArray(c.lo) ? c.lo[lo] : c.lo, H = Array.isArray(c.hi) ? c.hi[lo] : c.hi;
   return v == null ? null : v < L || v > H ? "up" : "ok";
 }
-const escLabel = (st, t2) => NOW != null && NOW < t2 && st !== "end" ? `<span class="esc-wait">기사 확인 중 · ${Math.ceil(t2 - NOW)}분 남음</span>`
-  : st === "ok" ? `<span class="esc-ok">기사 선에서 해결</span>` : st === "up" ? `<span class="esc-up">관제로 올림</span>` : `<span class="muted">운행 끝</span>`;
+const escLabel = (st, t2) => st === "ok" ? `<span class="esc-ok">기사 선에서 해결</span>` : st === "up" ? `<span class="esc-up">관제로 올림</span>` : `<span class="muted">운행 끝</span>`;
 function renderTripAlerts(S, rule, prop, mgr, showRule) {
   const rows = [];
   if (prop) { prop.forEach(a => rows.push({t: a.t, ch: a.ch, kind: "제안", typ: a.typ})); mgr.forEach(a => rows.push({t: a.t, ch: a.ch, kind: "관리자", typ: a.typ})); }
@@ -2622,14 +2604,14 @@ const TOUR_STEPS = [
     return s ? `운행 <b>${C.t.trip}</b>. 출발 후 ${CFG().setupMin}분 동안 ${s.ch}채널 ${esc(s.usage)} 칸이 허용 ${f1(s.lo)}~${f1(s.hi)}℃ 밖(<b>${f1(s.med)}℃</b>)에 머물렀습니다. 냉동기 설정·모드가 화물과 안 맞는 경우가 대부분으로 추정되므로, 출발 ${CFG().setupMin}분에 <b>설정 점검 알림</b>이 관리자·기사에게 갑니다. 이 칸의 이후 알림은 관제 화면이 아니라 관리자 대기열로 갑니다.`
       : `운행 <b>${C.t.trip}</b>(${esc(C.t.layout)}, ${f1(C.t.dur_h)}시간). 출발 ${CFG().setupMin}분 설정 점검에서는 문제가 없었습니다. 전체 ${fint(DS.n_trips)}운행 중 <b>${fint(DS.ops.n_setup_trips)}</b>운행이 이 점검에 걸립니다.`; }},
   {title: "② 운행 중 — 알림은 기사에게 먼저", async run(C) {
-    await openTrip(C.t.trip, C.al.t - 5); hl(nearRow(C.al.t));
+    await openTrip(C.t.trip, C.al.t); hl(nearRow(C.al.t));
     const c = card(C.al.typ);
     return `출발 후 <b>${fint(C.al.t)}분</b>, ${C.al.ch}채널에서 <b>${esc(tname(C.al.typ))}</b> 알림. 지금 서비스처럼 '범위를 벗어났습니다' 한 줄이 아니라, 기사 휴대폰에 할 일 카드가 갑니다: <b>${esc(plain(c?.["할 일(카드 문구)"] || ""))}</b>`; }},
   {get title() { return `② 처리 — ${CFG().escMin}분 안에 안 풀리면 관제로`; }, async run(C) {
-    if (CUR_PAGE !== "live" || selTrip !== C.t.trip) await openTrip(C.t.trip, C.al.t + 6); setNow(Math.min(+$("#rpl").max, C.al.t + 11)); const r = nearRow(C.al.t); hl(r?.querySelector("td.esc") || r);
+    if (CUR_PAGE !== "live" || selTrip !== C.t.trip) await openTrip(C.t.trip, C.al.t); setNow(C.al.t + CFG().escMin); const r = nearRow(C.al.t); hl(r?.querySelector("td.esc") || r);
     return `알림 ${CFG().escMin}분 뒤에도 온도가 범위 밖이라 <b>관제 화면으로 올라갔습니다</b>. 관제는 이렇게 올라온 알림과 누적 노출 알림만 봅니다. 데이터 전체로 보면 기사 선에서 끝나는 알림이 ${(() => { const E = DS?.ops?.alerts?.esc || [], a = E.filter(x => x === 1).length, b = E.filter(x => x === 2).length; return a + b ? fpct(a / (a + b)) : "일부"; })()}라, 관제가 실제로 봐야 하는 알림이 그만큼 줄어듭니다.`; }},
   {title: "② 현행 규칙과 비교", async run(C) {
-    setPage("live"); $("#cmpSel").value = "rule"; CMP = "rule"; await showTrip(C.t.trip); setNow(+$("#rpl").max); hl($("#tripChart").closest(".card"));
+    setPage("live"); $("#cmpSel").value = "rule"; CMP = "rule"; await showTrip(C.t.trip); setNow(null); hl($("#tripChart").closest(".card"));
     return `같은 운행을 현행 규칙(범위 밖 기록이면 바로 알림, 같은 차량 ${CFG().realert}분 재알림)으로 돌리면 알림 <b>${fint(C.t.n_rule)}건</b>, 제안 방식은 <b>${fint(nProp(C.t))}건</b>입니다. 회색 표시가 현행 규칙의 알림입니다. 알림 수는 줄이고, 오래 이어지는 위험한 이탈은 놓치지 않는 것이 목표입니다.`; }},
   {title: "③ 운행 후 — 손실로 보고", async run(C) {
     $("#cmpSel").value = ""; CMP = "";
