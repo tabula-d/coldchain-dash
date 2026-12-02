@@ -2103,9 +2103,11 @@ function tagSources() {
   $$(".card > h2").forEach(h => { if (h.querySelector(".src")) return; const tx = h.textContent.trim(), m = CARD_SRC.find(([p]) => tx.startsWith(p)); if (m) h.insertAdjacentHTML("beforeend", srcB(...m[1])); });
 }
 /* ---------- 한눈에: 요청에 대한 우리 답(최종 결과 기준) ---------- */
+/* 실운행 데이터의 결과(최종 판정·기준값 표 등). 위 '데이터'에서 가상데이터를 골라도 홈의 결정 카드는 실운행 결과로 */
+const REAL_OPS = () => { if (DS?.real) return DS.ops || {}; const r = STATIC && Object.values(STATIC.ds || {}).find(d => d?.real); return r?.ops || DS?.ops || {}; };
 function answerBlock() {
   /* 홈 맨 위: 이 시안이 받치는 결정 세 가지 — 질문 → 권고 → 받치는 숫자 → 확신 정도 → 남은 위험. 숫자는 모두 데이터에서 계산 */
-  const o = DS?.ops || {}, C = o.company || {}, RT = o.route || {}, h1 = C.h1?._구간 === "봉인" ? C.h1 : null, ab = RT.ablation || {};
+  const o = REAL_OPS(), C = o.company || {}, RT = o.route || {}, h1 = C.h1?._구간 === "봉인" ? C.h1 : null, ab = RT.ablation || {};
   const need = RT.posthoc?.H1_검정력?.표?.find(r => r["효과_가정"] === "평가 구간 효과" && String(r["유의수준"]).startsWith("H1 하나만"));
   const pct = (v, d = 1) => v == null ? "—" : `${(100 * v).toFixed(d)}%`;
   const G = C.thr_grid || [], cur = G.find(r => r["현행"]);
@@ -2126,7 +2128,7 @@ function answerBlock() {
     : [cur && pP && `실시간 알림 10시간당 <b>${f1(cur["경보_10h"])} → ${f1(pP["경보_10h"])}</b>건`, cur && pP && `긴 이탈 포착 ${fpct(cur["포착률_등록"])} → ${fpct(pP["포착률_등록"])}`];
   const c3 = cur ? [`<span class="muted">현행</span> 알림 ${f1(cur["경보_10h"])}건 · 포착 ${fpct(cur["포착률_등록"])}`,
     ...["sens", "prop", "calm"].map(k => { const r = pre(k); return r && `<b>${esc(PRE_NAME[k])}</b> 알림 ${f1(r["경보_10h"])}건 · 포착 ${fpct(r["포착률_등록"])}`; })] : [];
-  return `<div class="hsec">결정할 것 세 가지 — 권고와 근거</div><div class="dec3">` +
+  return `<div class="hsec">결정할 것 세 가지 — 권고와 근거${DS && !DS.real ? ` <span class="small muted" style="font-weight:400">· 위에서 고른 데이터와 관계없이 실운행 최종 결과</span>` : ""}</div><div class="dec3">` +
     dc("①", "경보 체계를 바꿀까?", "바꾼다 — 기록이 빠지는 차량은 현행 알림도 함께", c1,
       h1 ? `${srcB("final")} <span class="small muted">H1 ${vstate("H1")}</span>` : srcB("val"),
       `포착이 '5%p 이내로 비슷'하다는 건 보정 뒤 입증 못 함${m10b != null && m10p != null ? `. 기록 10%가 빠지면 포착 ${fpct(m10b)}(현행) 대 ${fpct(m10p)}(제안)` : ""}`, "settings", "impact") +
