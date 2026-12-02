@@ -890,7 +890,7 @@ document.addEventListener("dragover", e => e.preventDefault());
 document.addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) openBundle(f); });
 
 // ---------- 데이터셋 ----------
-let DS = null, filt = null, groupBy = "risk", selTrip = null, CMP = "";
+let DS = null, filt = null, groupBy = "risk", selTrip = null, CMP = "", LAYOUT_SEL = null;
 let tripChart = null, laneChart = null, cumChart = null, scoreChart = null, repChart = null, PREDS = {}, CUR = null, CARDS = [];
 async function loadDatasets() {
   loadBrand();
@@ -1011,13 +1011,17 @@ function renderTrips() {
   const tbl = (rs, ranked) => head + rs.slice(0, LIMIT).map((t, i) => tripRow(t, ranked ? i + 1 : 0)).join("") + `</tbody></table>` +
     (rs.length > LIMIT ? `<div class="small muted" style="padding:6px">앞 ${LIMIT}개만 보임 — 검색이나 상태로 좁히세요</div>` : "");
   if (!rows.length) { $("#triplist").innerHTML = `<div class="empty">맞는 운행이 없습니다</div>`; return; }
-  if (groupBy === "risk") $("#triplist").innerHTML = `<div class="small muted" style="margin-bottom:6px">${DS.trips.some(t => t.risk != null) ? "위험 점수(이탈 ℃·분 100당 1점 + 긴 이탈 1건당 1점 + 설정 문제 칸 1점) 높은 순" : "이탈 ℃·분 큰 순"}</div>` + tbl(rankTrips(rows), true);
+  if (groupBy === "risk") $("#triplist").innerHTML = `<div class="small muted" style="margin-bottom:6px">${DS.trips.some(t => t.risk != null) ? "위험 점수 높은 순 — 운행 중 이탈 ℃·분 100당 1점 + 긴 이탈 1건당 1점 + 설정 문제 칸 1점(오른쪽 이탈 ℃·분 칸은 종료 직전 이탈까지 더한 값)" : "이탈 ℃·분 큰 순"}</div>` + tbl(rankTrips(rows), true);
   else if (groupBy === "none") $("#triplist").innerHTML = tbl(rows, false);
   else {
+    /* 칸 배치별: 배치를 위쪽 칩으로 고르고 그 배치 운행만 위험 순으로(예전엔 묶음을 줄줄이 이어 붙여 뒤 배치를 보려면 한참 내려야 했음) */
     const g = new Map();
     rows.forEach(t => { const k = t.layout || "—"; if (!g.has(k)) g.set(k, []); g.get(k).push(t); });
-    $("#triplist").innerHTML = [...g.entries()].sort((a, b) => b[1].length - a[1].length).map(([k, rs], i) =>
-      `<div class="group"><div class="gh">${esc(k)}<span class="muted small">${rs.length}개</span></div>${tbl(rs, false)}</div>`).join("");
+    const G = [...g.entries()].sort((a, b) => b[1].length - a[1].length);
+    if (!g.has(LAYOUT_SEL)) LAYOUT_SEL = G[0][0];
+    $("#triplist").innerHTML = `<div class="small muted" style="margin-bottom:6px">칸 배치를 고르면 그 배치의 운행만 위험 점수 높은 순으로 보입니다(점수 = 운행 중 이탈 ℃·분 100당 1점 + 긴 이탈 1건당 1점 + 설정 문제 칸 1점)</div><div class="fchips" id="layChips" style="margin-bottom:8px">` +
+      G.map(([k, rs]) => `<button data-l="${esc(k)}" class="${k === LAYOUT_SEL ? "on" : ""}">${esc(k)} <span class="muted">${fint(rs.length)}</span></button>`).join("") + `</div>` + tbl(rankTrips(g.get(LAYOUT_SEL)), true);
+    $$("#layChips button").forEach(b => b.onclick = () => { LAYOUT_SEL = b.dataset.l; renderTrips(); });
   }
   $$("#triplist tr.pick").forEach(tr => tr.onclick = async () => {
     await showTrip(+tr.dataset.trip);
