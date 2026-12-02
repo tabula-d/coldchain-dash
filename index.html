@@ -631,12 +631,9 @@ try {
   <div class="card"><h2>시뮬레이터 패턴 검증</h2>
     <div class="sub">시뮬레이터가 실데이터 패턴을 재현하는지 칸·패턴별로 봅니다. 통과 = 시뮬레이터 값이 실데이터 95% 구간 안, 또는 실데이터 대비 ±30% 안(사전 등록 6절). 구간 밖이면서 ±30%로 통과한 줄은 '여유 작음'으로 표시합니다.</div>
     <div id="trPat" style="overflow:auto"></div></div>
-  <div class="card"><h2>독립 검토·재계산 기록</h2>
-    <div class="sub">다른 사람·다른 코드로 결과를 다시 확인한 기록입니다.</div>
-    <div id="trNotes" style="overflow:auto"></div></div>
-  <div class="card"><h2>사전 등록 변경 기록</h2>
-    <div class="sub">사전 등록 문서를 고칠 때마다 남긴 기록입니다. 사후 = 결과를 본 뒤 바꾼 것. 사후 변경으로 새로 정한 가설(H3c·H5c)은 새 난수로 다시 확정 실행했지만 사후 설계라는 한계가 남습니다. 사전 = 해당 결과를 보기 전에 바꾼 것. 기록 = 결과와 무관한 기록·점검.</div>
-    <div id="trChanges" style="overflow:auto"></div></div>
+  <div class="card"><h2>검토·변경 기록</h2>
+    <div class="sub">결과를 보고 규칙을 바꾸지 않았는지 확인할 수 있게 남긴 기록입니다. 대시보드에는 건수만 두고, 전체 내용은 원문 문서에 있습니다.</div>
+    <div id="trRec"></div></div>
 </div></section>
 </main>
 </div>
@@ -2598,7 +2595,7 @@ const trGroup = rows => { const G = [["실데이터 가설", "보류해 둔 평�
   return out; };
 function renderTrust() {
   const T = EXTRA?.trust, none = m => `<div class="muted small">${m}</div>`;
-  if (!T) { const m = EXTRA_ERR ? esc(EXTRA_ERR) : "불러오는 중…"; ["#trHyp", "#trPat", "#trNotes", "#trChanges"].forEach(s => $(s).innerHTML = none(m)); $("#trHypState").innerHTML = ""; return; }
+  if (!T) { const m = EXTRA_ERR ? esc(EXTRA_ERR) : "불러오는 중…"; ["#trHyp", "#trPat", "#trRec"].forEach(s => $(s).innerHTML = none(m)); $("#trHypState").innerHTML = ""; return; }
   const H = T.hyp;
   $("#trHypState").innerHTML = H ? (H.final ? `<span class="badge b-done">최종 판정</span>` : `<span class="badge b-stale">최종 판정 전</span>`) : "";
   $("#trHyp").innerHTML = H?.rows?.length ? `<table><thead><tr><th>가설</th><th>내용(사전 등록 원문)</th><th>자료</th><th>${H.final ? "근거" : "지금 있는 근거(최종 판정 아님)"}</th><th class="num">p</th><th class="num">Holm 조정 p</th><th>판정</th></tr></thead><tbody>` +
@@ -2607,17 +2604,15 @@ function renderTrust() {
     `</tbody></table>` + `<div class="note">Holm 보정 묶음: ${esc((H.holm_plan || []).join(" · "))} (${(H.holm_plan || []).length}개, 사전 등록 변경 기록의 마지막 정의). H3c·H5c는 결과를 본 뒤 새로 정한 보완안 가설(변경 13-1·19)로, 원래 H3·H5의 결과(${["H3", "H5"].map(h => { const v = DS?.ops?.route?.verdict?.[h]; return v || FIN(h) ? `${h} ${vstate(h)}` : h; }).join(" · ")})는 그대로 둡니다. H3b·H5b는 모순이 있던 시뮬레이터 v3 결과라 보고만 합니다.</div>` + (H.holm_note ? `<div class="note">${esc(H.holm_note)}</div>` : "") : none(EXTRA.errors?.prereg ? `사전 등록 문서를 읽지 못했습니다(${esc(EXTRA.errors.prereg)})` : "사전 등록 문서가 없습니다.");
   const PT = T.patterns?.rows || [];
   $("#trPat").innerHTML = PT.length ? patTable(PT) : none(EXTRA.errors?.patterns ? `패턴 검증 표를 읽지 못했습니다(${esc(EXTRA.errors.patterns)})` : "패턴 검증 표가 아직 없습니다.");
-  const NT = T.notes?.records || [];
-  $("#trNotes").innerHTML = NT.length ? `<table><thead><tr><th>종류</th><th>날짜</th><th>대상</th><th>방법</th><th>결과</th><th>일치</th><th>근거</th></tr></thead><tbody>` +
-    NT.map(r => `<tr><td><b>${esc(r.kind)}</b>${r.round ? ` ${esc(r.round)}차` : ""}</td><td class="small">${esc(r.date)}</td><td>${esc(r.target)}</td><td class="small">${esc(r.how)}</td><td>${esc(r.result)}</td>
-      <td>${r.match === true ? `<span class="badge b-done">일치</span>` : r.match === false ? `<span class="badge b-failed">불일치</span>` : `<span class="muted">—</span>`}</td><td class="small muted">${esc(r.source)}</td></tr>`).join("") + `</tbody></table>`
-    : none(EXTRA.errors?.notes ? `검토 기록을 읽지 못했습니다(${esc(EXTRA.errors.notes)})` : "검토 기록(trust_notes.json)이 없습니다.");
-  const CG = T.changes || [];
-  $("#trChanges").innerHTML = CG.length ? `<div class="chips" style="margin:0 0 8px"><span class="chip">전체<b>${CG.length}</b></span><span class="chip">사전<b>${CG.filter(c => c.tag === "사전").length}</b></span><span class="chip hot">사후<b>${CG.filter(c => c.tag === "사후").length}</b></span></div>` +
-    `<table><thead><tr><th class="num">변경</th><th>날짜</th><th>무엇을 바꿨나</th><th>시점</th><th>구분</th></tr></thead><tbody>` +
-    CG.map(c => `<tr><td class="num">${c.n}</td><td class="small" style="white-space:nowrap">${esc(c.date)}</td><td><b>${esc(c.title)}</b>${c.why ? `<div class="small muted">${esc(c.why)}</div>` : ""}</td>
-      <td class="small">${esc(c.note)}</td><td>${c.tag ? `<span class="badge ${c.tag === "사후" ? "b-stale" : c.tag === "사전" ? "b-done" : "b-unknown"}" style="white-space:nowrap">${esc(c.tag)}</span>` : "—"}</td></tr>`).join("") + `</tbody></table>`
-    : none("변경 기록이 없습니다.");
+  /* 검토·변경 기록: 표 대신 건수 요약과 원문 링크(공개 저장소). 기록 원문은 문서에서 읽는 그대로라 화면에서 고치지 않는다 */
+  const NT = T.notes?.records || [], CG = T.changes || [];
+  const GHB = "https://github.com/tabula-d/coldchain-dash/blob/main/final/analysis/이도겸/";
+  const doc = (f, t) => `<a class="ev" href="${encodeURI(GHB + f)}" target="_blank" rel="noopener">${t} →</a>`;
+  const cnt = (a, f) => a.filter(f).length;
+  $("#trRec").innerHTML = `<table><tbody>` +
+    `<tr><td><b>사전 등록 변경</b></td><td class="num">${fint(CG.length)}건</td><td class="small">사전 ${cnt(CG, c => c.tag === "사전")} · <b>사후 ${cnt(CG, c => c.tag === "사후")}</b> · 기록 ${cnt(CG, c => c.tag && c.tag !== "사전" && c.tag !== "사후")} — 사후 = 결과를 본 뒤 바꾼 것. 사후에 새로 정한 가설(H3c·H5c)은 새 난수로 다시 확정 실행했지만 사후 설계라는 한계가 남습니다.</td><td>${doc("사전등록_2026-11-29.md", "사전 등록 문서(변경 기록 포함)")}</td></tr>` +
+    `<tr><td><b>독립 검토·재계산</b></td><td class="num">${fint(NT.length)}건</td><td class="small">결과 일치 ${cnt(NT, r => r.match === true)} · 불일치 ${cnt(NT, r => r.match === false)} · 해당 없음 ${cnt(NT, r => r.match !== true && r.match !== false)} — 다른 사람·다른 코드로 결과를 다시 확인한 기록</td><td>${doc("결과종합_2026-12-01.md", "결과 종합 문서")}</td></tr>` +
+    `</tbody></table>`;
 }
 
 // ---------- 한 운행 따라가기(안내) ----------
