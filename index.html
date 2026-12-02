@@ -100,7 +100,7 @@ a.ev:hover{text-decoration:underline}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th{font-weight:600;color:var(--text2);text-align:left;background:var(--bg);padding:6px 8px}
 td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums} td.num{white-space:nowrap} #mtKrw td{white-space:nowrap}
 tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{background:var(--accent-soft)}
 tr.future{opacity:.3}
 .badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 8px;font-size:12px;border:1px solid currentColor;white-space:nowrap}
@@ -744,7 +744,7 @@ function setPage(pg) {
   $$(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + pg));
   const P = PAGES[pg], sub = GROUPS[g] || [pg];
   $("#purpose").innerHTML = (sub.length > 1 ? `<div class="subtabs">${sub.map(x => `<button data-go="${x}" class="${x === pg ? "on" : ""}">${esc(PAGES[x].title)}</button>`).join("")}</div>` : "") +
-    `<h1>${esc(GTITLE[g] || P.title)}${sub.length > 1 ? ` <span style="font-weight:500;color:var(--text2);font-size:16px">· ${esc(P.title)}</span>` : ""}</h1>` +
+    `<h1>${esc(GTITLE[g] || P.title)}</h1>` +
     (DELIV[pg] ? `<span class="deliv">산출물 · ${esc(DELIV[pg])}</span>` : "") +
     "";
   if (history.replaceState) history.replaceState(null, "", location.pathname + location.search + "#" + pg);
@@ -1147,10 +1147,11 @@ async function showTrip(trip) {
   const grid = css("--line"), tc = css("--text2");
   if (tripChart) tripChart.destroy();
   NOW = null;
+  const X0 = S.t[0], X1 = S.t[S.t.length - 1];   /* 온도·알림 줄·누적 그래프가 같은 시간축을 쓰도록 고정(처음 그릴 때 폭에 따라 눈금이 달라지던 문제) */
   tripChart = new Chart($("#tripChart"), {
     type: "line", data: {datasets: ds}, plugins: [spanPlugin, nowPlugin],
     options: {animation: false, maintainAspectRatio: false, normalized: true, interaction: {mode: "index", intersect: false},
-      scales: {x: {type: "linear", title: {display: true, text: "출발 후 경과(분)", color: tc}, grid: {color: grid}, ticks: {color: tc}},
+      scales: {x: {type: "linear", min: X0, max: X1, title: {display: true, text: "출발 후 경과(분)", color: tc}, grid: {color: grid}, ticks: {color: tc}},
                y: {title: {display: true, text: "℃", color: tc}, grid: {color: grid}, ticks: {color: tc}, afterFit: a => { a.width = Y_AXIS_W; }}},
       plugins: {legend: {display: false}, spans: {spans},
         tooltip: {filter: i => !i.dataset._band, callbacks: {
@@ -1170,7 +1171,7 @@ async function showTrip(trip) {
     col: e.precool || e.censored ? LONG_COL.grey : e.long ? LONG_COL.long : LONG_COL.short}))}));
   if (laneChart) laneChart.destroy();
   $("#laneWrap").style.height = `${26 * lanes.length + 30}px`;
-  const xs = tripChart.scales.x;
+  const xs = {min: X0, max: X1};
   laneChart = new Chart($("#laneChart"), {type: "line", data: {labels: lanes.map(l => l.label), datasets: []}, plugins: [lanePlugin, nowPlugin],
     options: {animation: false, maintainAspectRatio: false, events: [],
       scales: {x: {type: "linear", min: xs.min, max: xs.max, grid: {display: false}, ticks: {color: tc}},
@@ -1378,7 +1379,7 @@ $("#repLive").onclick = () => { const t = +$("#repTrip").value; if (t) openTrip(
 // ========== 온도 지표 ==========
 function renderMetrics() {
   const I = DS.ops?.company?.indicators || [];
-  $("#mtInd").innerHTML = I.length ? table(Object.keys(I[0]), I.map(r => Object.values(r).map((v, j) => j === 0 ? plain(v) : typeof v === "number" && v <= 1 && v >= 0 && /비율|몫|률/.test(Object.keys(I[0])[j]) ? fpct(v, 1) : v)), 1)
+  $("#mtInd").innerHTML = I.length ? table(Object.keys(I[0]), I.map(r => { const lab = String(Object.values(r)[0]); return Object.values(r).map((v, j) => j === 0 ? plain(v) : typeof v === "number" && v <= 1 && v >= 0 && /비율|몫|률/.test(lab) ? fpct(v, 1) : v); }), 1)
     : `<div class="muted small">실운행 데이터에서 보입니다.</div>`;
   const g = new Map();
   DS.trips.forEach(t => { const k = t.layout || "—"; if (!g.has(k)) g.set(k, []); g.get(k).push(t); });
@@ -1395,7 +1396,7 @@ function renderMetrics() {
       return `<tr${/하나라도/.test(it) ? ` style="font-weight:600"` : ""}><td class="small">${esc(it)}</td><td class="num">${fpct(tot ? n / tot : null, 1)}</td><td class="num">${fint(n)}</td></tr>`; }).join("") + `</tbody></table>`
     : `<div class="muted small">실운행 데이터에서 보입니다.</div>`;
   const T = DS.ops?.company?.krw100 || [];
-  $("#mtKrw").innerHTML = T.length ? table(["용도", "거래처 유형", "원/100운행(번역표 합계 — 시작 전 이탈·범위 안 노출 포함)", "90% 구간"], T.map(r => [r["용도"], r["시나리오"], fwon(r["원_100운행"]), `${fwon(r["원_100운행_5"])} ~ ${fwon(r["원_100운행_95"])}`]), 2)
+  $("#mtKrw").innerHTML = T.length ? table(["용도", "거래처", "원/100운행", "90% 구간"], T.map(r => [r["용도"], r["시나리오"], fwon(r["원_100운행"]), `${fwon(r["원_100운행_5"])} ~ ${fwon(r["원_100운행_95"])}`]), 2)
     : `<div class="muted small">손실 번역 표가 없습니다.</div>`;
 }
 
@@ -1665,7 +1666,7 @@ function renderRecommender() {
   if (dpRecChart) { dpRecChart.destroy(); dpRecChart = null; }
   if (!A) { $("#dpRecTable").innerHTML = `<div class="muted small">유형별 권고 자료(ablation_v4.json)가 없습니다.</div>`; return; }
   const TY = ["T1", "T2", "T3"].filter(t => A[t]);
-  const ci = v => v ? `${sg(100 * v[0])}% <span class="muted small">(${sg(100 * v[1])} ~ ${sg(100 * v[2])})</span>` : "—";
+  const ci = v => v ? `${sg(100 * v[0])}%<div class="muted small">${sg(100 * v[1])} ~ ${sg(100 * v[2])}</div>` : "—";
   const col = v => !v ? "" : v[1] > 0 ? "color:var(--good)" : v[2] < 0 ? "color:var(--bad)" : "";
   const p4c = t => { const r = S.find(x => x["유형"] === t && x["비교"] === "P4c 대 P4a"); return r ? {v: r["loss_won_감소율"], c: r["cmin_감소율"], sig: r["loss_won_하"] > 0 ? 1 : r["loss_won_상"] < 0 ? -1 : 0} : null; };
   const rec = t => { const a = A[t], fix = a["P1_대비"]["P3+fix"], sel = a["고르기_몫(P3+fix_대비)"]["P3+"], pp = a["P1_대비"]["P3+"];
@@ -1678,11 +1679,11 @@ function renderRecommender() {
       {label: "손실 인지 배차(P3+, 운영 규칙 포함)", data: TY.map(t => 100 * A[t]["P1_대비"]["P3+"][0]), backgroundColor: css("--accent")}]},
     options: {animation: false, maintainAspectRatio: false, indexAxis: "y", scales: {x: {title: {display: true, text: "지금 방식 대비 돈 손실 감소(%)"}}},
       plugins: {legend: {position: "bottom", labels: {boxWidth: 12, font: {size: 11}}}, tooltip: {callbacks: {label: ctx => `${ctx.dataset.label}: ${sg(ctx.raw)}%`}}}}});
-  $("#dpRecTable").innerHTML = `<table><thead><tr><th>유형</th><th class="num">운영 규칙만</th><th class="num">P3+</th><th class="num">배차안 고르기가 더한 몫</th><th class="num">회복 대기 지침 P4c — 현장 관행 대비 돈 손실(℃·분·판정)</th><th>권고</th></tr></thead><tbody>` +
+  $("#dpRecTable").innerHTML = `<table><thead><tr><th>유형</th><th class="num">운영 규칙만</th><th class="num">P3+</th><th class="num">배차안 고르기가 더한 몫</th><th class="num">회복 대기 지침(P4c)<div class="muted small" style="font-weight:400">현장 관행 대비</div></th><th>권고</th></tr></thead><tbody>` +
     TY.map(t => { const a = A[t], q = p4c(t);
       return `<tr><td>${esc(scopeName(t))}</td><td class="num" style="${col(a["P1_대비"]["P3+fix"])}">${ci(a["P1_대비"]["P3+fix"])}</td><td class="num" style="${col(a["P1_대비"]["P3+"])}">${ci(a["P1_대비"]["P3+"])}</td>
-        <td class="num" style="${col(a["고르기_몫(P3+fix_대비)"]["P3+"])}">${ci(a["고르기_몫(P3+fix_대비)"]["P3+"])}</td><td class="num" style="${q ? (q.sig > 0 ? "color:var(--good)" : q.sig < 0 ? "color:var(--bad)" : "") : ""}">${q ? `${sg(100 * q.v)}%${q.sig === 0 ? ` <span class="muted small">(구간 0 포함)</span>` : ""} <span class="muted small">· ℃·분 ${sg(100 * q.c)}%</span>` : "—"}</td><td class="small">${rec(t)}</td></tr>`; }).join("") +
-    `</tbody></table>` + moreBox("읽는 법·단서", `<div class="note">돈 손실 감소율 %(괄호 95% 구간, 시나리오 단위 부트스트랩 백분위 — 판정 표·강건성 표와는 부트스트랩 난수·방법이 달라 구간 끝이 조금 다릅니다). 초록 = 구간 하한 > 0, 빨강 = 상한 < 0. P3+ 판정(H3c)은 ${vstate("H3c")}이고, 운영 규칙만·고르기 몫으로 나눈 것은 같은 확정 실행을 다시 본 사후 탐색입니다(판정 아님). 손실 예측 모델은 GRU와 부스팅의 차이를 확인하지 못했습니다(외식 ${ci(A.T1?.["P3+_대_P3+gb"])}). 회복 대기 지침(P4c, ${vstate("H5c")})은 현장 관행 대비로 따로 시험했고 P3+와 함께 쓴 효과는 시험하지 않았습니다. 새벽·간선은 표본이 작아(200개) 권고에서 뺐습니다. 예전(v2) 추천기는 ℃·분 기준이고 대리 모델이 기준에 못 미쳐 쓰지 않습니다.</div>`) + `<div style="margin-top:6px"><a class="ev" data-go="sim">판정 보기 →</a></div>`;
+        <td class="num" style="${col(a["고르기_몫(P3+fix_대비)"]["P3+"])}">${ci(a["고르기_몫(P3+fix_대비)"]["P3+"])}</td><td class="num" style="${q ? (q.sig > 0 ? "color:var(--good)" : q.sig < 0 ? "color:var(--bad)" : "") : ""}">${q ? `${sg(100 * q.v)}%<div class="muted small">℃·분 ${sg(100 * q.c)}%${q.sig === 0 ? " · 구간 0 포함" : ""}</div>` : "—"}</td><td class="small">${rec(t)}</td></tr>`; }).join("") +
+    `</tbody></table>` + moreBox("읽는 법·단서", `<div class="note">돈 손실 감소율 %(괄호 95% 구간, 시나리오 단위 부트스트랩 백분위 — 판정 표·강건성 표와는 부트스트랩 난수·방법이 달라 구간 끝이 조금 다릅니다). 초록 = 구간 하한 > 0, 빨강 = 상한 < 0. P3+ 판정(H3c)은 ${vstate("H3c")}이고, 운영 규칙만·고르기 몫으로 나눈 것은 같은 확정 실행을 다시 본 사후 탐색입니다(판정 아님). 손실 예측 모델은 GRU와 부스팅의 차이를 확인하지 못했습니다(외식 ${(v => v ? `${sg(100 * v[0])}% (${sg(100 * v[1])} ~ ${sg(100 * v[2])})` : "—")(A.T1?.["P3+_대_P3+gb"])}). 회복 대기 지침(P4c, ${vstate("H5c")})은 현장 관행 대비로 따로 시험했고 P3+와 함께 쓴 효과는 시험하지 않았습니다. 새벽·간선은 표본이 작아(200개) 권고에서 뺐습니다. 예전(v2) 추천기는 ℃·분 기준이고 대리 모델이 기준에 못 미쳐 쓰지 않습니다.</div>`) + `<div style="margin-top:6px"><a class="ev" data-go="sim">판정 보기 →</a></div>`;
 }
 function renderRiseGrid() {
   const R = DS?.ops?.route?.recovery_rise || [];
@@ -2500,7 +2501,7 @@ function renderTrust() {
   const H = T.hyp;
   $("#trHypState").innerHTML = H ? (H.final ? `<span class="badge b-done">최종 판정</span>` : `<span class="badge b-stale">최종 판정 전</span>`) : "";
   $("#trHyp").innerHTML = H?.rows?.length ? `<table><thead><tr><th>가설</th><th>내용(사전 등록 원문)</th><th>자료</th><th>${H.final ? "근거" : "지금 있는 근거(최종 판정 아님)"}</th><th class="num">p</th><th class="num">Holm 조정 p</th><th>판정</th></tr></thead><tbody>` +
-    H.rows.map(r => `<tr><td><b>${esc(r.id)}</b></td><td>${esc(r.title)}${r.verdict === "미통과" ? ` <span class="muted small">(원문 — 입증 못 함)</span>` : ""}</td><td class="small">${esc(r.scope)}</td><td class="small">${r.evidence ? esc(r.evidence) : `<span class="muted">결과 파일 없음</span>`}</td>
+    H.rows.map(r => `<tr><td style="white-space:nowrap"><b>${esc(r.id)}</b></td><td>${esc(r.title)}${r.verdict === "미통과" ? ` <span class="muted small">(원문 — 입증 못 함)</span>` : ""}</td><td class="small">${esc(r.scope)}</td><td class="small">${r.evidence ? esc(r.evidence) : `<span class="muted">결과 파일 없음</span>`}</td>
       <td class="num">${fp(r.p)}</td><td class="num">${fp(r.holm_p)}</td><td><span class="badge ${VERD[r.verdict] || "b-unknown"}">${esc(r.verdict)}</span>${r.in_holm_plan === false ? ` <span class="small muted">Holm 대상 아님</span>` : ""}</td></tr>`).join("") +
     `</tbody></table>` + `<div class="note">Holm 보정 묶음: ${esc((H.holm_plan || []).join(" · "))} (${(H.holm_plan || []).length}개, 사전 등록 변경 기록의 마지막 정의). H3c·H5c는 결과를 본 뒤 새로 정한 보완안 가설(변경 13-1·19)로, 원래 H3·H5의 결과(${["H3", "H5"].map(h => { const v = DS?.ops?.route?.verdict?.[h]; return v || FIN(h) ? `${h} ${vstate(h)}` : h; }).join(" · ")})는 그대로 둡니다. H3b·H5b는 모순이 있던 시뮬레이터 v3 결과라 보고만 합니다.</div>` + (H.holm_note ? `<div class="note">${esc(H.holm_note)}</div>` : "") : none(EXTRA.errors?.prereg ? `사전 등록 문서를 읽지 못했습니다(${esc(EXTRA.errors.prereg)})` : "사전 등록 문서가 없습니다.");
   const PT = T.patterns?.rows || [];
