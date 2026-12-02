@@ -903,16 +903,17 @@ async function loadDatasets() {
   if (!STATIC && SERVER) { try { await api("datasets"); } catch (e) { fail = "팀 PC 서버가 응답하지 않음"; } }
   if (!STATIC && (!SERVER || fail)) {
     $("#mode").textContent = "";
-    if (GH.repo && GH.token && !fail) {
+    /* 공개 저장소의 데이터 묶음을 먼저 읽는다(core.json = 첫 화면용으로 나눈 묶음, 없으면 통째 파일). 팀 토큰이 있어도 같은 배포에서 만든 같은 데이터라 이쪽이 훨씬 빠름
+       — 비공개 저장소의 datasets.json(약 30MB)을 GitHub API로 받으면 캐시 없이 수 초~수십 초. 공개 묶음을 못 받을 때만 토큰으로 비공개 저장소를 읽는다(로고는 loadBrand가 토큰으로 따로) */
+    $("#triplist").innerHTML = `<div class="empty">데이터를 불러오는 중…</div>`;
+    for (const u of ["data/core.json", "data/dashboard_data.json"]) {
+      try { const r = await fetch(u, {cache: "no-cache"}); if (r.ok) { STATIC = await r.json(); STATIC.pub = true; window.DASH_DATA = STATIC; break; } } catch (e) {}
+    }
+    if (!STATIC?.datasets && GH.repo && GH.token && !fail) {
+      STATIC = null;
       try { await ghLoad(false); } catch (e) { if (/토큰/.test(e.message)) store.set("dash.brand", null); fail = e.message; STATIC = null; }
     }
-    if (!STATIC) {                                  /* 토큰이 없거나 연결이 실패하면 공개 저장소에 함께 올린 데이터 묶음(data/dashboard_data.json)을 읽는다 */
-      $("#triplist").innerHTML = `<div class="empty">공개 데이터 묶음을 불러오는 중…</div>`;
-      for (const u of ["data/core.json", "data/dashboard_data.json"]) {   /* core.json = 첫 화면용으로 나눈 묶음(나머지는 필요할 때), 없으면 통째 파일 */
-        try { const r = await fetch(u, {cache: "no-cache"}); if (r.ok) { STATIC = await r.json(); STATIC.pub = true; window.DASH_DATA = STATIC; break; } } catch (e) {}
-      }
-      if (!STATIC?.datasets) { STATIC = null; showGhForm(fail); return; }
-    }
+    if (!STATIC?.datasets) { STATIC = null; showGhForm(fail); return; }
   }
   loadExtra();
   const list = await api("datasets");
