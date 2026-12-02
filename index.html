@@ -216,6 +216,9 @@ input[type=range].big{width:100%;padding:0}
 .veh{border:1px solid var(--line);border-radius:10px;margin-top:8px;overflow:hidden}
 .veh>.vh{padding:8px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;border-bottom:1px solid var(--line)}
 .veh table{font-size:12px}
+.vtab{font-size:12px} .vtab td, .vtab th{padding-top:5px;padding-bottom:5px} .vtab tr.sel td{background:var(--accent-soft)} .vtab .gcell{width:46%;min-width:180px}
+.gt{position:relative;height:22px} .gt .gl{position:absolute;top:9px;height:4px;border-radius:2px;opacity:.35} .gt .gm{position:absolute;top:2px;transform:translateX(-50%);min-width:16px;height:16px;padding:0 2px;border-radius:8px;color:#fff;font-size:10px;line-height:16px;text-align:center;font-weight:600;box-shadow:0 0 0 1.5px var(--surface)} .gt .gm.dep{border-radius:3px}
+.gt.gax{height:16px} .gtk{position:absolute;top:0;transform:translateX(-50%);font-size:10px;color:var(--text2);font-weight:400;white-space:nowrap}
 .pol-head{margin-bottom:8px;min-width:0}
 .pol-head b{font-size:15px}
 .pol-head div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2543,6 +2546,7 @@ function renderDemo() {
   const opt = (v, t, sel) => `<option value="${esc(v)}" ${sel ? "selected" : ""}>${esc(t)}</option>`;
   const polOpts = cur => pols.map(p => opt(p, `${short(p)}${p === recP ? " · 유형별 권고" : ""}`, p === cur)).join("");
   const A = sc.policies[DM.A], B = sc.policies[DM.B];
+  const tEnd = Math.max(...[A, B].flatMap(P => P.vehicles.map(v => vEnd(sc, P, v))), dep0 + 1);
   const cmpRows = pols.map(p => { const P = sc.policies[p], used = P.vehicles.length;
     const adj = Math.round(60 * (tsH(P.depart, sc.date) - dep0));
     return `<tr class="pick ${p === DM.A ? "pa" : p === DM.B ? "pb" : ""}" data-p="${esc(p)}"><td><b>${esc(short(p))}</b> <span class="muted small">${esc(p)}</span>${p === recP ? ` <span class="badge b-done" title="배차·운영 권고 카드의 유형별 권고(1,000개 시나리오 결과). 이 하루 하나의 결과로 고른 것이 아님">유형별 권고</span>` : ""}${p === DM.A ? ` <span class="small muted">왼쪽</span>` : p === DM.B ? ` <span class="small muted">오른쪽</span>` : ""}</td>
@@ -2563,18 +2567,53 @@ function renderDemo() {
     <div class="g2" style="margin-top:14px">${[["A", DM.A, A], ["B", DM.B, B]].map(([k, p, P]) => `<div style="min-width:0">
       <div class="pol-head" title="${esc(pn(p))}"><div><b>${esc(short(p))}</b> <span class="muted small">${esc(p)}${k === "A" ? " · 왼쪽" : " · 오른쪽"}</span></div>
         <div class="small muted">출발 ${hm(tsH(P.depart, sc.date))} · 차량 ${P.vehicles.length}대 · ${f1(P.km)} km · 돈 손실 지수 ${idx(P.loss_won)} · ${f1(P.cmin_run)} ℃·분</div></div>
-      <div class="dmap" id="dmMap${k}"></div><div class="sec" style="margin-top:8px">차량별 배차표</div><div class="scroll" style="max-height:340px">${dmVehicles(sc, P, dep0)}</div></div>`).join("")}</div>`;
+      <div class="dmap" id="dmMap${k}"></div><div class="sec" style="margin-top:8px">차량별 배차표 <span class="small muted" style="font-weight:400">· 줄이나 지도의 경로를 누르면 그 차량의 정차별 시간표가 나오고 경로가 강조됩니다</span></div>${dmVehicles(sc, P, dep0, k, tEnd)}<div id="vdet${k}"></div></div>`).join("")}</div>`;
   $("#dmType").onchange = e => { DM.type = e.target.value; DM.seed = null; DM.B = null; DM.Bset = false; renderDemo(); };
   $("#dmScen").onchange = e => { DM.seed = +e.target.value; renderDemo(); };
   $("#dmA").onchange = e => { DM.A = e.target.value; renderDemo(); };
   $("#dmB").onchange = e => { DM.B = e.target.value; DM.Bset = true; renderDemo(); };
   $$("#dmBody tr.pick").forEach(tr => tr.onclick = () => { if (tr.dataset.p !== DM.A) { DM.B = tr.dataset.p; DM.Bset = true; renderDemo(); } });
-  DM_MAPS.A = dmMap("dmMapA", sc, A, dep0);
-  DM_MAPS.B = dmMap("dmMapB", sc, B, dep0);
+  DM_MAPS.A = dmMap("dmMapA", sc, A, dep0, "A");
+  DM_MAPS.B = dmMap("dmMapB", sc, B, dep0, "B");
+  DM_DET = {A: {sc, P: A, dep0}, B: {sc, P: B, dep0}};
+  $$("#dmBody tr.vrow").forEach(tr => tr.onclick = () => selVeh(tr.dataset.side, +tr.dataset.v));
 }
-function dmVehicles(sc, P, dep0) {
+/* 차량 한 대가 센터로 돌아오는 시각(마지막 정차 도착 + 하역) */
+const vEnd = (sc, P, v) => { const d = tsH(P.depart, sc.date), l = v.stops[v.stops.length - 1]; return l ? d + (l.arrive + (l.service || 0)) / 60 : d; };
+let DM_DET = {};
+/* 차량별 배차표: 차량마다 한 줄(정차·km·출발~복귀·지각·손실 몫 + 시간 막대). 양쪽이 같은 시간 눈금 */
+function dmVehicles(sc, P, dep0, side, tEnd) {
+  const d = tsH(P.depart, sc.date), span = Math.max(tEnd - dep0, 0.5), X = t => (100 * (t - dep0) / span).toFixed(2);
+  const ticks = []; for (let h = Math.ceil(dep0); h <= tEnd; h++) ticks.push(`<span class="gtk" style="left:${X(h)}%${X(h) < 6 ? ";transform:none" : X(h) > 94 ? ";transform:translateX(-100%)" : ""}">${hm(h)}</span>`);
+  const rows = P.vehicles.map(v => {
+    const V = sc.vehicles[v.veh] || {}, col = VCOL[v.veh % VCOL.length], end = vEnd(sc, P, v);
+    let nLate = 0;
+    const marks = v.stops.map((s, j) => { const o = sc.orders[s.oid] || {}, at = d + s.arrive / 60, w = o.window;
+      const wEnd = w ? w[1] + (w[1] < dep0 - 1 ? 24 : 0) : null, late = !s.depot && wEnd != null && at > wEnd; if (late) nLate++;
+      return `<span class="gm${s.depot ? " dep" : ""}" style="left:${X(at)}%;background:${late ? "var(--bad)" : s.depot ? "var(--tM)" : col}" title="${j + 1}번째 · ${s.depot ? "물류센터(재상차)" : `배송지 #${s.oid + 1}`} · 도착 ${hm(at)}${w ? ` · 시간창 ${hm(w[0])}~${hm(w[1])}` : ""}${late ? " · 지각" : ""}">${j + 1}</span>`; }).join("");
+    return `<tr class="pick vrow" data-side="${side}" data-v="${v.veh}"><td style="white-space:nowrap"><span class="vsw" style="background:${col}"></span><b>차량 ${v.veh + 1}</b> <span class="muted small">${esc(V.size || "")}</span></td>
+      <td class="num">${v.stops.filter(s => !s.depot).length}곳</td><td class="num">${f1(v.km)}</td><td class="num" style="white-space:nowrap">${hm(d)}~${hm(end)}</td>
+      <td class="num" ${nLate ? 'style="color:var(--bad);font-weight:600"' : ""}>${nLate ? nLate + "곳" : "—"}</td><td class="num">${P.loss_won > 0 ? fpct(v.loss_won / P.loss_won) : "—"}</td>
+      <td class="gcell"><div class="gt"><span class="gl" style="left:${X(d)}%;width:${(100 * (end - d) / span).toFixed(2)}%;background:${col}"></span>${marks}</div></td></tr>`;
+  }).join("");
+  return `<div style="overflow:auto"><table class="vtab"><thead><tr><th>차량</th><th class="num">정차</th><th class="num">km</th><th class="num">출발~복귀</th><th class="num">지각</th><th class="num">손실 몫</th>` +
+    `<th class="gcell"><div class="gt gax">${ticks.join("")}</div></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+/* 고른 차량의 정차별 시간표 + 지도에서 그 경로만 진하게 */
+function selVeh(side, veh) {
+  const D = DM_DET[side]; if (!D) return;
+  const box = $("#vdet" + side), cur = box.dataset.v;
+  const off = cur !== undefined && +cur === veh;
+  $$(`#dmBody tr.vrow[data-side="${side}"]`).forEach(tr => tr.classList.toggle("sel", !off && +tr.dataset.v === veh));
+  const m = DM_MAPS[side];
+  if (m?._vl) Object.entries(m._vl).forEach(([k, ls]) => ls.forEach(l => { const on = off || +k === veh;
+    if (l.setStyle) l.setStyle({opacity: on ? .9 : .12, weight: !off && on ? 6 : 4}); else l.setOpacity(on ? 1 : .25); if (!off && on && l.bringToFront) l.bringToFront(); }));
+  if (off) { box.innerHTML = ""; delete box.dataset.v; return; }
+  const v = D.P.vehicles.find(x => x.veh === veh); if (!v) return;
+  box.dataset.v = veh; box.innerHTML = vehDetail(D.sc, D.P, D.dep0, v);
+}
+function vehDetail(sc, P, dep0, v) {
   const d = tsH(P.depart, sc.date), adj = Math.round(60 * (d - dep0));
-  return P.vehicles.map(v => {
     const V = sc.vehicles[v.veh] || {}, col = VCOL[v.veh % VCOL.length];
     const rows = v.stops.map((s, j) => { const o = sc.orders[s.oid] || {}, at = d + s.arrive / 60, w = o.window;
       const wEnd = w ? w[1] + (w[1] < dep0 - 1 ? 24 : 0) : null, late = wEnd != null && at > wEnd;
@@ -2587,24 +2626,23 @@ function dmVehicles(sc, P, dep0) {
       <span class="small muted">${f1(v.cmin_run)} ℃·분${v.n_long_run ? ` · 긴 이탈 ${v.n_long_run}` : ""}</span></div>
       <div class="small" style="padding:0 10px 6px">출발 ${hm(d)}${adj ? ` (기본 ${hm(dep0)}에서 ${adj > 0 ? "+" : "−"}${Math.abs(adj)}분 조정)` : " (조정 없음)"} · 상차 ${f1(v.load_min)}분 · 냉각 여유 ${V.margin != null ? f1(V.margin) + "배" : "—"}${V.degraded ? " · 성능 저하 차량" : ""}${V.combo ? " · 겸용 차" : ""}</div>
       <div style="overflow:auto"><table><thead><tr><th class="num">순서</th><th>정차</th><th class="num">도착 예정</th><th class="num">시간창</th><th class="num">대기열 분</th><th class="num">하역 분</th><th class="num">회복 대기 분</th><th class="num">문 연 분</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
-  }).join("");
 }
-function dmMap(id, sc, P, dep0) {
+function dmMap(id, sc, P, dep0, side) {
   const el = document.getElementById(id);
   if (typeof L === "undefined") { el.innerHTML = `<div class="empty">지도 라이브러리를 불러오지 못했습니다(인터넷 연결 확인)</div>`; return null; }
   const m = L.map(el, {scrollWheelZoom: false});
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 18, attribution: "&copy; OpenStreetMap"}).addTo(m);
-  const dep = [sc.depot.lat, sc.depot.lon], pts = [dep], d = tsH(P.depart, sc.date);
+  const dep = [sc.depot.lat, sc.depot.lon], pts = [dep], d = tsH(P.depart, sc.date); m._vl = {};
   P.vehicles.forEach(v => {
-    const col = VCOL[v.veh % VCOL.length];
-    if (v.geometry?.length) { L.polyline(v.geometry, {color: col, weight: 4, opacity: .85}).addTo(m).bindTooltip(`차량 ${v.veh + 1} · ${f1(v.km)} km`); v.geometry.forEach(p => pts.push(p)); }
+    const col = VCOL[v.veh % VCOL.length], VL = m._vl[v.veh] = [];
+    if (v.geometry?.length) { const pl = L.polyline(v.geometry, {color: col, weight: 4, opacity: .85}).addTo(m).bindTooltip(`차량 ${v.veh + 1} · ${f1(v.km)} km · 누르면 배차표`); pl.on("click", () => selVeh(side, v.veh)); VL.push(pl); v.geometry.forEach(p => pts.push(p)); }
     v.stops.forEach((s, j) => {
       if (s.depot) return;
       const o = sc.orders[s.oid];
       if (!o) return;
       pts.push([o.lat, o.lon]);
-      L.marker([o.lat, o.lon], {icon: L.divIcon({className: "", html: `<div class="pin" style="background:${col}">${j + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11]})})
-        .addTo(m).bindTooltip(`차량 ${v.veh + 1} · ${j + 1}번째 · 배송지 #${s.oid + 1} · 도착 ${hm(d + s.arrive / 60)}`);
+      VL.push(L.marker([o.lat, o.lon], {icon: L.divIcon({className: "", html: `<div class="pin" style="background:${col}">${j + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11]})})
+        .on("click", () => selVeh(side, v.veh)).addTo(m).bindTooltip(`차량 ${v.veh + 1} · ${j + 1}번째 · 배송지 #${s.oid + 1} · 도착 ${hm(d + s.arrive / 60)}`));
     });
   });
   L.marker(dep, {icon: L.divIcon({className: "", html: `<div class="pin depot">센터</div>`, iconSize: [40, 20], iconAnchor: [20, 10]}), zIndexOffset: 1000}).addTo(m).bindTooltip("물류센터(출발·복귀)");
