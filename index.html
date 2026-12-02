@@ -498,7 +498,7 @@ try {
   <div class="sec" style="margin-top:18px">경보 설정의 세부 근거</div>
   <div class="split2" style="padding:0">
     <div class="card"><h2>누적 노출 문턱 바꿔 보기 <span class="tag">임계값 리포트</span></h2>
-      <div class="sub">누적 노출 알림 하나만 따로 돌린 값입니다(검증 구간). 문턱을 낮추면 더 많이 잡지만 알림도 늘어납니다. 제안 체계는 <span data-bind="budget3">—</span>℃·분을 씁니다.</div>
+      <div class="sub">누적 노출 알림 하나만 따로 돌린 값입니다(검증 구간). 문턱을 낮추면 더 많이 잡지만 알림도 늘어납니다. 아래 곡선은 모든 문턱의 결과를 미리 계산한 것이라 그대로이고, 슬라이더로 고른 문턱이 점선과 큰 점으로 표시되며 숫자 카드가 그 문턱 값으로 바뀝니다. 제안 체계는 <span data-bind="budget3">—</span>℃·분을 씁니다.</div>
       <input type="range" class="big" id="bgR" min="0" max="10" value="10">
       <div class="kpis" id="bgK" style="margin-top:10px"></div>
       <div class="chartbox" style="height:240px;margin-top:10px"><canvas id="bgChart"></canvas></div></div>
@@ -677,16 +677,20 @@ const WAY = w => /^기준선/.test(w) ? `현행 규칙(같은 차량 ${CFG().rea
 const PATTERN = {P1_slope: "운행이 길수록 긴 이탈이 늘어나는 정도", P2_long_100h: "100시간당 긴 이탈 수", P2_short_100h: "100시간당 짧은 이탈 수",
   P3_below: "짧은 이탈 중 하한 아래 비율", P4_half_min: "문 닫은 뒤 절반 회복 시간(분)", P5_early_ratio: "출발 30분 새 이탈 빈도(운송 중 대비)", P6_top10: "상위 10% 구간의 손실 몫", get P7_freeze03() { return `${cT(CFG().freeze)}℃ 아래 분 비율(엽채 동결, 보고만)`; }};
 
+/* 공개 묶음은 나눠져 있다(core.json + parts). 첫 화면에 없는 자료는 처음 쓸 때 받고 기억한다 */
+const PARTS = {};
+const getPart = url => PARTS[url] ||= fetch(url, {cache: "no-cache"}).then(r => { if (!r.ok) throw new Error(`자료 파일을 읽지 못했습니다(${r.status})`); return r.json(); }).catch(e => { delete PARTS[url]; throw e; });
 async function api(path, params = {}) {
   if (STATIC) {
     if (path === "datasets") return STATIC.datasets;
-    if (path === "dataset") return STATIC.ds[params.id];
+    if (path === "dataset") { if (!STATIC.ds[params.id] && STATIC.parts?.ds?.[params.id]) STATIC.ds[params.id] = await getPart(STATIC.parts.ds[params.id]); return STATIC.ds[params.id]; }
     if (path === "trip") { const s = STATIC.series?.[params.id]?.[params.trip] || await seriesChunk(params.id, +params.trip); if (!s) throw new Error("이 판에는 이 운행의 그래프가 없습니다(그래프가 있는 운행은 목록에서 진하게 보입니다)"); return s; }
     if (path === "runs") return STATIC.runs;
-    if (path === "run") return STATIC.run[params.id];
+    if (path === "run") { if (!STATIC.run && STATIC.parts?.run) STATIC.run = await getPart(STATIC.parts.run); return STATIC.run?.[params.id]; }
     if (path === "experiments") return STATIC.exp || [];
     if (path === "preds") {
       if (STATIC.gh) return ghGet(`preds__${params.id}.json`);
+      if (!STATIC.preds && STATIC.parts?.preds) STATIC.preds = await getPart(STATIC.parts.preds);
       if (STATIC.preds?.[params.id]) return STATIC.preds[params.id];
       throw new Error("이 판에는 모델 예측이 없습니다");
     }
@@ -801,6 +805,7 @@ function setPage(pg) {
   if (pg === "sim") renderDemo();
   if (DS) {
     if (pg === "driver") renderDriver();
+    if (pg === "live" && selTrip && selTrip !== LIVE_TRIP) showTrip(selTrip);
     if (pg === "log") { renderLog(); renderReport(); }
     if (pg === "plan") renderRecommender();
     if (pg === "impact") { drawFleet(); renderSettingsEvidence(); }
@@ -906,7 +911,9 @@ async function loadDatasets() {
     }
     if (!STATIC) {                                  /* 토큰이 없거나 연결이 실패하면 공개 저장소에 함께 올린 데이터 묶음(data/dashboard_data.json)을 읽는다 */
       $("#triplist").innerHTML = `<div class="empty">공개 데이터 묶음을 불러오는 중…</div>`;
-      try { const r = await fetch("data/dashboard_data.json", {cache: "no-cache"}); if (r.ok) { STATIC = await r.json(); STATIC.pub = true; window.DASH_DATA = STATIC; } } catch (e) {}
+      for (const u of ["data/core.json", "data/dashboard_data.json"]) {   /* core.json = 첫 화면용으로 나눈 묶음(나머지는 필요할 때), 없으면 통째 파일 */
+        try { const r = await fetch(u, {cache: "no-cache"}); if (r.ok) { STATIC = await r.json(); STATIC.pub = true; window.DASH_DATA = STATIC; break; } } catch (e) {}
+      }
       if (!STATIC?.datasets) { STATIC = null; showGhForm(fail); return; }
     }
   }
@@ -932,7 +939,7 @@ async function loadDataset(id) {
   $("#dsinfo").textContent = `운행 ${DS.n_trips.toLocaleString()}개 · ${Math.round(DS.hours).toLocaleString()}시간`;
   fillBinds(); renderLiveTop(); renderCounters(); renderTrips(); renderData(); renderPlan(); renderImpact(); renderNext(); refreshPresetChip(); renderDriverCards(); renderMetrics(); renderSim();
   if (CUR_PAGE === "trust" && typeof renderTrust === "function") renderTrust();     // 감사 B-34: 데이터셋을 받은 뒤 판정 문구를 다시 채움
-  ({alerts: renderAlerts, settings: renderSettings, log: renderLog, loss: () => { renderLossChain(); renderLossPaths(); }})[CUR_PAGE]?.();
+  ({impact: () => { drawFleet(); renderSettingsEvidence(); }, driver: renderDriver, alerts: renderAlerts, settings: () => { renderSettings(); renderAlertFlow(); }, log: renderLog, loss: () => { renderLossChain(); renderLossPaths(); }})[CUR_PAGE]?.();
   try { RUNS_ALL = await api("runs"); fillCmp(RUNS_ALL); } catch (e) { fillCmp([]); }
   renderGlance();
   const wantTrip = +new URLSearchParams(location.search).get("trip");
@@ -1151,8 +1158,9 @@ $("#rplPlay").onclick = () => {
 };
 $("#toReport").onclick = () => { if (selTrip != null) { $("#repTrip").value = selTrip; setPage("log"); } };
 $("#toDriver").onclick = () => { if (selTrip != null) { $("#drTrip").value = selTrip; setPage("driver"); } };
+let LIVE_TRIP = null;   /* 관제 그래프에 지금 보이는 운행 */
 async function showTrip(trip) {
-  selTrip = trip; stopPlay();
+  selTrip = trip; LIVE_TRIP = trip; stopPlay();
   $$("tr.pick[data-trip]").forEach(tr => tr.classList.toggle("sel", +tr.dataset.trip === trip));
   const meta = DS.trips.find(t => t.trip === trip) || {};
   $("#tripTitle").textContent = `운행 ${trip}`;
@@ -1538,7 +1546,7 @@ function renderSettingsEvidence() {
       const r = B[+sl.value];
       $("#bgK").innerHTML = kpi("문턱", `${fint(r.b)}℃·분`, r.b === (P.budget3?.chilled ?? 200) ? "제안 체계 값" : "") + kpi("10시간당 알림", f1(r.n), "이 경보 하나만") +
         kpi("긴 이탈 포착(확정 전까지)", fpct(r.cap), "확정 전에 울린 비율 — H1 정의보다 넓음") + kpi("여유(중앙)", `${fint(r.lead)}분`, "긴 이탈 확정까지") + kpi("덮음", fpct(r.cov), "경보 뒤 쌓인 ℃·분 몫(조치로 줄일 수 있었던 최대)");
-      if (bgChart) { bgChart.options.plugins.pick.i = +sl.value; bgChart.draw(); }
+      if (bgChart) { const i = +sl.value; bgChart.options.plugins.pick.i = i; bgChart.data.datasets.forEach(ds => { ds.pointRadius = B.map((_, k) => k === i ? 7 : 3); }); bgChart.update("none"); }
     };
     if (bgChart) bgChart.destroy();
     const pickPlugin = {id: "pick", afterDatasetsDraw(c, _a, o) { const m = c.getDatasetMeta(0).data[o.i]; if (!m) return; const {ctx, chartArea: A} = c;
@@ -1570,7 +1578,8 @@ async function renderDriver() {
   if (!FB_LOADED) { FB_LOADED = true; await loadFb(); }
   if (!DS) return;
   renderFb();
-  const trip = +$("#drTrip").value || selTrip; if (!trip) return;
+  const trip = selTrip || +$("#drTrip").value; if (!trip) return;
+  $("#drTrip").value = trip;
   const meta = DS.trips.find(t => t.trip === trip) || {};
   $("#drHead").textContent = `운행 ${trip}`;
   $("#drSub").textContent = `${meta.layout ?? ""} · ${f1(meta.dur_h)}시간`;
