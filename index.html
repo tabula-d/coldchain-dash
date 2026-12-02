@@ -1705,6 +1705,7 @@ function renderPlan() {
     (su.length > 300 ? `<div class="small muted" style="padding:6px">앞 300개만 보임</div>` : "") : `<div class="empty">없음</div>`;
   $$("#planSetup tr.pick").forEach(tr => tr.onclick = () => openTrip(+tr.dataset.trip, +tr.dataset.t));
   renderCold(); renderRecovery(); drawFleet(); renderRecommender(); renderRiseGrid();
+  renderDemo();   /* 권고 배지·기본 오른쪽 방식은 데이터(ops.route)에 달려 있어 데이터가 늦게 와도 다시 그림 */
 }
 function renderRecovery() {
   const R = DS.ops?.route?.recovery || [];
@@ -2488,7 +2489,7 @@ const VCOL = ["#2f6fe4", "#f47230", "#0aac23", "#7c5cff", "#dc3c3d", "#00a3a3", 
 const DM_ORDER = ["P1", "P3", "P3+fix", "P3+", "P4a", "P4c"];   /* 시뮬레이터 v4 확정 실행 예시 */
 const recPolicy = t => { const a = DS?.ops?.route?.ablation?.[t]; if (!a) return null; const sel = a["고르기_몫(P3+fix_대비)"]["P3+"], pp = a["P1_대비"]["P3+"], fix = a["P1_대비"]["P3+fix"];
   return sel[1] > 0 && pp[1] > 0 ? "P3+" : fix[1] > 0 ? "P3+fix" : "P1"; };   /* 유형별 권고 카드와 같은 규칙 */
-const DM = {type: null, seed: null, A: "P1", B: null}, DM_MAPS = {};   /* B = null이면 그 유형의 권고 방식으로 */
+const DM = {type: null, seed: null, A: "P1", B: null, Bset: false}, DM_MAPS = {};   /* 사용자가 오른쪽을 직접 고르기 전(Bset false)에는 그 유형의 권고 방식 */
 const tsH = (s, day) => (new Date(String(s).replace(" ", "T")) - new Date(day + "T00:00:00")) / 36e5;     /* 시나리오 날짜 0시부터 시간 */
 const hm = h => { const m = Math.round(h * 60), d = Math.floor(m / 1440), r = ((m % 1440) + 1440) % 1440; return `${d > 0 ? "다음 날 " : ""}${String(Math.floor(r / 60)).padStart(2, "0")}:${String(r % 60).padStart(2, "0")}`; };
 const riskCol = p => p == null ? css("--tM") : p >= .5 ? css("--bad") : p >= .2 ? css("--warn") : css("--good");
@@ -2512,7 +2513,7 @@ function renderDemo() {
   const pols = DM_ORDER.filter(p => sc.policies[p]).concat(Object.keys(sc.policies).filter(p => !DM_ORDER.includes(p)));
   if (!pols.includes(DM.A)) DM.A = pols.includes("P1") ? "P1" : pols[0];
   const recP = recPolicy(sc.type);
-  if (!pols.includes(DM.B)) DM.B = recP && recP !== DM.A && pols.includes(recP) ? recP : pols.includes("P3+") ? "P3+" : pols[pols.length - 1];
+  if (!DM.Bset || !pols.includes(DM.B)) DM.B = recP && recP !== DM.A && pols.includes(recP) ? recP : pols.includes("P3+") ? "P3+" : pols[pols.length - 1];
   const pn = p => polName(p);       /* 다른 화면과 같은 이름(시뮬레이터 파일 속 이름 대신) */
   const short = p => String(pn(p)).replace(/\(.*\)$/, "").trim();
   const dep0 = tsH(sc.depart, sc.date);
@@ -2540,11 +2541,11 @@ function renderDemo() {
       <div class="pol-head" title="${esc(pn(p))}"><div><b>${esc(short(p))}</b> <span class="muted small">${esc(p)}${k === "A" ? " · 왼쪽" : " · 오른쪽"}</span></div>
         <div class="small muted">출발 ${hm(tsH(P.depart, sc.date))} · 차량 ${P.vehicles.length}대 · ${f1(P.km)} km · 돈 손실 지수 ${idx(P.loss_won)} · ${f1(P.cmin_run)} ℃·분</div></div>
       <div class="dmap" id="dmMap${k}"></div>${dmVehicles(sc, P, dep0)}</div>`).join("")}</div>`;
-  $("#dmType").onchange = e => { DM.type = e.target.value; DM.seed = null; DM.B = null; renderDemo(); };
+  $("#dmType").onchange = e => { DM.type = e.target.value; DM.seed = null; DM.B = null; DM.Bset = false; renderDemo(); };
   $("#dmScen").onchange = e => { DM.seed = +e.target.value; renderDemo(); };
   $("#dmA").onchange = e => { DM.A = e.target.value; renderDemo(); };
-  $("#dmB").onchange = e => { DM.B = e.target.value; renderDemo(); };
-  $$("#dmBody tr.pick").forEach(tr => tr.onclick = () => { if (tr.dataset.p !== DM.A) { DM.B = tr.dataset.p; renderDemo(); } });
+  $("#dmB").onchange = e => { DM.B = e.target.value; DM.Bset = true; renderDemo(); };
+  $$("#dmBody tr.pick").forEach(tr => tr.onclick = () => { if (tr.dataset.p !== DM.A) { DM.B = tr.dataset.p; DM.Bset = true; renderDemo(); } });
   DM_MAPS.A = dmMap("dmMapA", sc, A, dep0);
   DM_MAPS.B = dmMap("dmMapB", sc, B, dep0);
 }
