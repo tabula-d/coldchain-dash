@@ -352,7 +352,9 @@ try {
 <!-- 알림 관리 -->
 <section class="page" id="p-alerts"><div class="wrap">
   <div class="kpis" id="alTop"></div>
-  <div class="card"><h2>알림 기록</h2>
+  <div class="card"><h2>알림 기록과 종류별 수</h2>
+    <div class="tabs" id="alTabs"><span data-t="log" class="on">알림 기록</span><span data-t="count">종류별 알림 수</span></div>
+    <div id="alPaneLog">
       <div class="sub">이 데이터의 모든 운행에서 제안 체계가 낸 알림입니다. 줄을 누르면 실시간 관제에서 그 시각부터 재생합니다.</div>
       <div class="toolbar" style="margin-bottom:8px">
         <label class="small muted">종류 <select id="alType"></select></label>
@@ -360,11 +362,11 @@ try {
         <input id="alQ" type="number" placeholder="운행번호" style="width:120px"><span id="alCount" class="small muted"></span></div>
       <div class="scroll" id="alList" style="max-height:560px"></div>
       <div id="alMore" style="margin-top:6px"></div></div>
+    <div id="alPaneCount" hidden><div class="sub">10시간당 알림 수 · 이 데이터 기준</div>
+      <div class="chartbox" style="height:220px"><canvas id="alChart"></canvas></div>
+      <div style="margin-top:6px"><a class="ev" data-go="impact">근거 · 현행 규칙 대비 경보 수와 포착률 →</a></div></div></div>
   <div class="card" id="rankCard" style="padding:0;overflow:hidden">
     <iframe id="rankF" src="rank.html?embed=1" title="관제 보조 순위" style="display:block;width:100%;height:1200px;border:0;background:transparent" loading="lazy"></iframe></div>
-  <div class="card"><h2>종류별 알림 수</h2><div class="sub">10시간당 알림 수 · 이 데이터 기준</div>
-    <div class="chartbox" style="height:220px"><canvas id="alChart"></canvas></div>
-    <div style="margin-top:6px"><a class="ev" data-go="impact">근거 · 현행 규칙 대비 경보 수와 포착률 →</a></div></div>
 </div></section>
 
 <!-- 운행일지 -->
@@ -382,7 +384,7 @@ try {
     <div class="toolbar noprint" style="margin-bottom:14px"><label class="small muted">운행번호 <input id="repTrip" type="number" style="width:120px"></label>
       <label class="small muted">거래처 유형 <select id="repScen"><option value="gen">일반 거래처</option><option value="sch">검수형 급식</option></select></label>
       <button class="btn" id="repPrint">인쇄 · PDF</button><button class="btn" id="repLive">관제에서 보기</button>
-      <a class="ev" data-go="loss">근거 · 손실 번역(공기 → 화물 → 원) →</a></div>
+      <a class="ev" data-go="loss">근거 · 손실 금액 환산(공기 → 화물 → 원) →</a></div>
     <div id="repBody"><div class="empty">위 목록에서 운행을 고르세요</div></div>
   </div>
   <div class="sec" id="logSummary" style="margin-top:18px">운행 후 요약 지표</div>
@@ -399,7 +401,7 @@ try {
     <div class="card"><h2>100운행당 손실 어림</h2>
       <div class="sub">벗어난 공기 ℃·분을 화물 손실 금액으로 바꾼 값입니다(운행당 화물 <span data-bind="cargo">—</span> 기준, 괄호 = 가정 8개를 함께 바꿔 본 90% 범위).</div>
       <div id="mtKrw" style="overflow:auto"></div>
-      <div style="margin-top:8px"><a class="ev" data-go="loss">근거 · 손실 번역 3단계와 누가 내나 →</a></div></div>
+      <div style="margin-top:8px"><a class="ev" data-go="loss">근거 · 손실 금액 환산 3단계와 누가 내나 →</a></div></div>
   </div>
 </div></section>
 
@@ -517,14 +519,14 @@ try {
       <div class="chartbox" style="height:260px;margin-top:8px"><canvas id="fleetChart"></canvas></div></div>
 </div></section>
 
-<!-- 손실 번역 -->
+<!-- 손실 금액 환산 -->
 <section class="page" id="p-loss"><div class="wrap">
-  <div class="card"><h2>손실 번역: 공기 ℃·분 → 화물 ℃·분 → 원, 누가 내나</h2>
-    <div class="sub">실데이터 운행번호 <span data-bind="splitPre">0~80%</span>(운행 <span data-bind="ntrip_chain">—</span>개 — 번역표 기준, 기록 없는 운행 포함) 전체를 묶음별로 금액으로 바꾼 값입니다. 금액은 운행당 화물 <span data-bind="cargo">—</span> 기준, 괄호는 가정 8개를 함께 바꿔 본 90% 범위입니다.</div>
+  <div class="card"><h2>손실 금액 환산: 공기 ℃·분 → 화물 ℃·분 → 원, 누가 내나</h2>
+    <div class="sub">실데이터 운행번호 <span data-bind="splitPre">0~80%</span>(운행 <span data-bind="ntrip_chain">—</span>개 — 환산표 기준, 기록 없는 운행 포함) 전체를 묶음별로 금액으로 바꾼 값입니다. 금액은 운행당 화물 <span data-bind="cargo">—</span> 기준, 괄호는 가정 8개를 함께 바꿔 본 90% 범위입니다.</div>
     <div class="calc" style="margin-bottom:10px"><span class="seg" id="lcUse"><button class="btn on" data-u="냉장">냉장</button><button class="btn" data-u="냉동">냉동</button></span>
       <label>거래처 유형<select id="lcScen"><option value="gen">일반 거래처</option><option value="sch">검수형 급식</option></select></label></div>
     <div class="kpis" id="lcFlow"></div>
-    <div class="sec">묶음별 번역</div>
+    <div class="sec">묶음별 환산</div>
     <div id="lcTable" style="overflow:auto"></div>
     <div class="sec">누가 내나(원/100운행, 손실로 세는 묶음만)</div>
     <div class="chartbox" style="height:260px"><canvas id="lcChart"></canvas></div>
@@ -746,7 +748,7 @@ const PAGES = {
   driver: {title: "기사 앱", area: "op", who: "기사", now: "온도 이탈 메시지 한 가지", add: "알림 종류별 할 일 카드"},
   plan: {title: "출발 전 점검", area: "op", who: "배차 담당·기사", now: "거리·시간 기준 배차와 경로", add: "출발 설정 점검, 추운 날 동결 점검, 배송 유형별 배차·운영 권고"},
   impact: {title: "도입 효과(경보 체계 근거)", area: "res", who: "도입 검토(내부)", now: "현행 규칙", add: "같은 운행에서 현행 대비 경보 수·포착·여유 시간(최종·검증), 다음 단계(파일럿), 새 데이터 올리기, 관제 인원 계획"},
-  loss: {title: "손실 번역", area: "res", who: "화주 리포트·영업 근거", now: "손실 데이터 없음", add: "공기 ℃·분 → 화물 ℃·분 → 원, 누가 내나"},
+  loss: {title: "손실 금액 환산", area: "res", who: "화주 리포트·영업 근거", now: "손실 데이터 없음", add: "공기 ℃·분 → 화물 ℃·분 → 원, 누가 내나"},
   sim: {title: "배차 시뮬레이션(배차 근거)", area: "res", who: "배차 기능 근거", now: "거리·시간 기준 배차", add: "온도 시뮬레이터로 배차 정책 상대 비교"},
   data: {title: "데이터", area: "res", who: "분석 팀", now: "", add: "실데이터와 가상데이터 구성, 사실감 점검"},
   runs: {title: "모델 학습", area: "res", who: "분석 팀", now: "", add: "실험별 학습 상태, 검증 점수, 평가 구간 상태"},
@@ -1363,6 +1365,8 @@ function renderAlerts() {
       plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => `${f1(c.raw)}건 / 10시간`}}}}});
 }
 ["#alType", "#alWho"].forEach(s => $(s).onchange = () => { AL_N = 200; renderAlerts(); });
+$$("#alTabs span").forEach(t => t.onclick = () => { const c = t.dataset.t === "count"; $$("#alTabs span").forEach(x => x.classList.toggle("on", x === t));
+  $("#alPaneLog").hidden = c; $("#alPaneCount").hidden = !c; if (c && alChart) alChart.resize(); });
 $("#alQ").oninput = () => { AL_N = 200; renderAlerts(); };
 
 // ========== 운행일지 + 운행 리포트 ==========
@@ -1408,7 +1412,7 @@ async function renderReport() {
     <div class="sec">이탈별 내역</div>` +
     (ev.length ? table(["칸", "구분", "시각(분)", "길이(분)", "공기 ℃·분", "추정 손실"], ev.map(e => [`${e.ch}채널 ${KIND[e.kind] || ""}`, GRP[e.grp] || e.grp, `${e.start_m}~${e.end_m}`, e.length,
       Math.round(e.dev_cm), fwon(sc === "gen" ? e.krw_gen : e.krw_sch)]), 2) : `<div class="muted small">손실로 세는 이탈이 없습니다.</div>`) +
-    `<div class="note">손실 어림 = 이탈의 공기 ℃·분 × 묶음별 번역 계수(원/공기 1,000℃·분, 평균 상자·운행당 화물 ${fman(DS?.ops?.roles?.cargo_won)} 기준). 검수형 급식은 허용 범위 안 공기에서도 검수 한계(육류 5℃) 때문에 손실이 생기는데, 그 몫은 이 리포트(이탈분)에 들어 있지 않습니다.</div>`;
+    `<div class="note">손실 어림 = 이탈의 공기 ℃·분 × 묶음별 환산 계수(원/공기 1,000℃·분, 평균 상자·운행당 화물 ${fman(DS?.ops?.roles?.cargo_won)} 기준). 검수형 급식은 허용 범위 안 공기에서도 검수 한계(육류 5℃) 때문에 손실이 생기는데, 그 몫은 이 리포트(이탈분)에 들어 있지 않습니다.</div>`;
   const cols = {1: css("--s1"), 2: css("--s2")};
   if (repChart) repChart.destroy();
   repChart = new Chart($("#repChart"), {type: "line", data: {datasets: Object.keys(S.ch).flatMap(ch => { const c = S.ch[ch];
@@ -1445,7 +1449,7 @@ function renderMetrics() {
     : `<div class="muted small">실운행 데이터에서 보입니다.</div>`;
   const T = DS.ops?.company?.krw100 || [];
   $("#mtKrw").innerHTML = T.length ? table(["용도", "거래처", "원/100운행", "90% 구간"], T.map(r => [r["용도"], r["시나리오"], fwon(r["원_100운행"]), `${fwon(r["원_100운행_5"])} ~ ${fwon(r["원_100운행_95"])}`]), 2)
-    : `<div class="muted small">손실 번역 표가 없습니다.</div>`;
+    : `<div class="muted small">손실 금액 환산 표가 없습니다.</div>`;
 }
 
 // ========== 경보 설정 ==========
@@ -1781,7 +1785,7 @@ function renderImpact() {
   $("#imTypes").innerHTML = T.length ? table(["알림 종류", "10시간당"], T.map(r => [tname(Object.keys(TYPE).find(t => String(r["경보유형"]).startsWith(t)) || r["경보유형"]), r["경보_10h"]]), 1) : "";
 }
 
-// ========== 연구: 손실 번역 ==========
+// ========== 연구: 손실 금액 환산 ==========
 let lcChart = null, LC_USE = "냉장";
 const fman = v => v == null ? "—" : Math.abs(v) >= 1e4 ? (Math.abs(v) >= 1e7 ? Math.round(v / 1e4).toLocaleString("ko-KR") : (v / 1e4).toFixed(1)) + "만 원" : fint(v) + "원";
 const PAYER = [["부담_공급사(화주)_100운행", "공급사(화주)", "--accent"], ["부담_운송인(클레임)_100운행", "운송인(클레임)", "--t3"], ["부담_수령처_100운행", "수령처", "--tC"], ["부담_수령처(숨은 손실)_100운행", "수령처(숨은 손실)", "--tM"]];
@@ -1795,14 +1799,14 @@ function schoolPoolNote() {
   const pol = n => Q.filter(r => String(r["정책"]).startsWith(n) && String(r["시나리오"]).startsWith("검수형") && r["칸"] === "급식형");
   const ch = n => { const R = pol(n); const m = R.find(r => r["상자반응_배수"] === 1); if (!m) return "";
     const v = R.map(r => r["현행 대비 변화_pct"]); return `${sg(m["현행 대비 변화_pct"])}% (상자 반응 0.5~2배: ${sg(Math.min(...v))} ~ ${sg(Math.max(...v))}%, ${m["운행당_절감_원"] >= 0 ? `운행당 절감 ${fint(m["운행당_절감_원"])}원` : `운행당 손실 ${fint(-m["운행당_절감_원"])}원 증가`})`; };
-  return `<br><b>급식형 칸만 보면</b>: 위 값은 냉장 칸 전체를 급식 기준으로 본 <b>상한</b>입니다. 품목 모델로 칸 운행마다 직접 계산하면 냉장 칸 전체 손실률 ${all["손실률_평균"].toFixed(1)}%, 칸 운행당 약 ${fman(all["운행당_원"])}입니다(칸 하나에 화물 전체를 실은 가정. 위 표는 운행당 화물을 칸 수로 나누고, 묶음별 번역 계수로 어림하며, 내내 범위 밖 칸을 따로 빼서 값이 다릅니다).
+  return `<br><b>급식형 칸만 보면</b>: 위 값은 냉장 칸 전체를 급식 기준으로 본 <b>상한</b>입니다. 품목 모델로 칸 운행마다 직접 계산하면 냉장 칸 전체 손실률 ${all["손실률_평균"].toFixed(1)}%, 칸 운행당 약 ${fman(all["운행당_원"])}입니다(칸 하나에 화물 전체를 실은 가정. 위 표는 운행당 화물을 칸 수로 나누고, 묶음별 환산 계수로 어림하며, 내내 범위 밖 칸을 따로 빼서 값이 다릅니다).
     급식 납품 칸은 육류·생선을 5℃ 이하로 넘겨야 해서(교육부 학교급식 위생관리 지침서 CCP1) 설정을 낮게 운영한다고 보고, 실데이터에서 설정이 ${esc(bandOf(sch["묶음"]))}인 칸(냉장 칸의 ${fpct(sch["칸몫"])}, ${fint(sch["칸운행"])}칸 운행)만 보면
     손실률 ${sch["손실률_평균"].toFixed(2)}%, 칸 운행당 약 ${fman(sch["운행당_원"])}입니다. 이 칸에서 정책별 손실 변화(현행 대비, − = 줄어듦): ③ 민감 품목 안쪽 적재 ${ch("③")} · ② 민감 품목 먼저 배송 ${ch("②")} · ④ 둘 다 ${ch("④")}.
     거래처 종류는 실데이터에 없으므로 '설정이 낮은 칸 = 급식 칸'은 가정입니다. 칸을 온도로 골라 비교한 값이라 설정을 낮춘 인과 효과는 아닙니다. → 가설로서의 권고: 급식 노선에는 설정이 낮은 차를 배정하고 출발 전 설정을 확인하는 것이 먼저이며, 현장 시험으로 확인해야 합니다.`;
 }
 function renderLossChain() {
   const C = DS?.ops?.roles?.chain || [];
-  if (!C.length) { $("#lcTable").innerHTML = `<div class="muted small">손실 번역 표가 없습니다.</div>`; $("#lcFlow").innerHTML = $("#lcAlways").innerHTML = ""; return; }
+  if (!C.length) { $("#lcTable").innerHTML = `<div class="muted small">손실 금액 환산 표가 없습니다.</div>`; $("#lcFlow").innerHTML = $("#lcAlways").innerHTML = ""; return; }
   const scen = $("#lcScen").value === "sch" ? "검수형 급식" : "일반 거래처";
   $$("#lcUse button").forEach(b => b.classList.toggle("on", b.dataset.u === LC_USE));
   const rows = C.filter(r => r["용도"] === LC_USE && r["시나리오"] === scen);
@@ -2084,7 +2088,7 @@ const srcDesc = k => typeof SRC[k][2] === "function" ? SRC[k][2]() : SRC[k][2];
 const srcB = (...ks) => ks.map(k => `<span class="src ${SRC[k][1]}" data-k="${k}" title="${esc(srcDesc(k))}">${SRC[k][0]}</span>`).join("");
 const CARD_SRC = [["출발 직후 설정 점검 대상", ["real"]], ["추운 날 동결 점검", ["real", "sim"]], ["배차·운영 권고", ["sim"]], ["배차 — 같은 날 주문", ["sim"]],
   ["정차 사이 회복 시간", ["sim"]], ["오른 폭으로 보는 회복 시간", ["sim"]], ["관제 인원 계획", ["val"]], ["현행 규칙 대비 제안 경보 체계", ["final", "val"]],
-  ["손실 번역", ["real", "assume"]], ["돈이 어디서 나가나", ["sim", "assume"]], ["배차에서 온도를 지키는 법", ["sim"]], ["배송 경로·배차 정책 비교", ["sim"]],
+  ["손실 금액 환산", ["real", "assume"]], ["돈이 어디서 나가나", ["sim", "assume"]], ["배차에서 온도를 지키는 법", ["sim"]], ["배송 경로·배차 정책 비교", ["sim"]],
   ["시뮬레이터 패턴 검증", ["final"]], ["사전 등록 가설", ["final"]], ["경보 규칙", ["val"]], ["기준값 시뮬레이터", ["val"]], ["누적 노출 문턱", ["val"]],
   ["운행일지", ["real", "assume"]], ["100운행당 손실 어림", ["real", "assume"]], ["지표 바꾸기", ["real"]], ["칸 배치별 품질", ["real"]], ["기록 품질", ["real"]],
   ["관제 보조 순위", ["val", "final"]], ["새 데이터 올리기", ["plan"]], ["다음 단계", ["plan"]], ["알림 처리 흐름", ["real"]], ["알림 기록", ["real"]]];
@@ -2328,7 +2332,7 @@ const h1Where = h => h?._구간 === "봉인" ? "최종 판정 · 보류해 둔 �
 /* 고객사 이름은 공개 코드에 두지 않는다: 토큰으로 받은 brand.json(org)이 있으면 그것, 없으면 '고객사' */
 const ORG = () => { try { return JSON.parse(localStorage.getItem("dash.brand") || "null")?.B?.org || "고객사"; } catch (e) { return "고객사"; } };
 /* 결과에 따라 바뀌는 값은 문장에 박지 않고 데이터에서 읽는다(정적 HTML의 data-bind 자리 채우기) */
-/* 감사 B-12: 번역표 '합계' 줄에는 '시작 전 이탈(손실 아님)'과 '범위 안 노출(숨은 손실)'이 들어 있다 — 이탈 손실과 나눠 쓴다 */
+/* 감사 B-12: 환산표 '합계' 줄에는 '시작 전 이탈(손실 아님)'과 '범위 안 노출(숨은 손실)'이 들어 있다 — 이탈 손실과 나눠 쓴다 */
 const chainLoss = (C, u, sc) => { const R = (C || []).filter(r => r["용도"] === u && r["시나리오"] === sc && !String(r["묶음"]).startsWith("합계"));
   const v = re => R.filter(r => re.test(r["묶음"])).reduce((x, r) => x + (r["원_100운행"] || 0), 0), all = R.reduce((x, r) => x + (r["원_100운행"] || 0), 0);
   const pre = v(/손실 아님/), inr = v(/범위 안/); return R.length ? {loss: all - pre - inr, pre, inr} : null; };
@@ -2366,7 +2370,7 @@ function fillBinds() {
 }
 /* 홈 비교 표의 줄: 운영 화면은 운행 흐름 순서, 근거 화면은 뒤에 */
 const VS_ROWS = [["plan", "① 출발 전 점검"], ["live", "② 실시간 관제"], ["alerts", "② 알림 기록·처리"], ["driver", "② 기사 앱"], ["log", "③ 운행일지·리포트"], ["settings", "④ 경보 설정"],
-  ["impact", "근거 · 도입 효과"], ["loss", "근거 · 손실 번역"], ["sim", "근거 · 배차 시뮬레이션"]];
+  ["impact", "근거 · 도입 효과"], ["loss", "근거 · 손실 금액 환산"], ["sim", "근거 · 배차 시뮬레이션"]];
 function renderGlance() {
   fillBinds();
   const el = $("#home");
@@ -2390,7 +2394,7 @@ function renderGlance() {
       [
        E && E.length && `${CFG().escMin}분 뒤 범위로 돌아옴 <b>${fpct(e1 / Math.max(e1 + e2, 1))}</b> <span class="small muted">(${realScope()})</span>`,
       ]],
-    ["log", "③", "운행 후 리포트", "관리자·화주 응대", "운행마다 벗어난 양을 화물 손실과 원으로 바꿔 보고하고, 손실 번역 화면에서 누가 부담하는지 나눠 봅니다.",
+    ["log", "③", "운행 후 리포트", "관리자·화주 응대", "운행마다 벗어난 양을 화물 손실과 원으로 바꿔 보고하고, 손실 금액 환산 화면에서 누가 부담하는지 나눠 봅니다.",
       [gc != null && gf != null && `일반 거래처 이탈 손실 운행당 <b>${fman((gc + gf) / 100)}</b> <span class="small muted">(범위 안 노출은 따로)</span>`, SP ? `급식형 칸(설정 ${esc(bandOf(SP["묶음"]))}) 칸 운행당 <b>${fman(SP["운행당_원"])}</b>` : null,
        SA && `<span class="small muted">냉장 칸 전체를 급식 기준으로 보면 칸 운행당 최대 ${fman(SA["운행당_원"])}(상한) · 칸 하나에 화물 전체를 실은 가정</span>`]],
     ["settings", "④", "경보 설정", "고객사 관리자", "고객사마다 알림 민감도를 고르고, 바꾸면 알림 수·포착이 어떻게 변하는지 바로 봅니다.",
@@ -2400,7 +2404,7 @@ function renderGlance() {
     ["경보 로직 명세서", "알림 네 종류의 켜지는 조건·문턱·받는 사람·할 일, 기사 → 관제 처리 흐름", [["settings", "④ 경보 규칙·처리 흐름"], ["driver", "② 기사 할 일 카드"]], "시안 완료"],
     ["임계값 리포트", "기준값을 바꿀 때 알림 수·포착·대응 여유가 어떻게 바뀌는지, 현행 대비", [["settings", "④ 기준값 시뮬레이터"], ["impact", "근거 · 도입 효과"]],
       h1?._구간 === "봉인" ? "최종 판정 반영" : "검증 구간 값 · 최종 판정 대기"],
-    ["손실 시나리오", "공기 ℃·분 → 화물 ℃·분 → 원, 거래처 유형별·손실 경로별, 누가 내나", [["loss", "③ 손실 번역"], ["log", "③ 운행 리포트"]], "실데이터(회사 설명 3개월, 날짜 없음) · 가정 단가"],
+    ["손실 시나리오", "공기 ℃·분 → 화물 ℃·분 → 원, 거래처 유형별·손실 경로별, 누가 내나", [["loss", "③ 손실 금액 환산"], ["log", "③ 운행 리포트"]], "실데이터(회사 설명 3개월, 날짜 없음) · 가정 단가"],
   ];
   const lim = [
     FIN("H1") && h1?._구간 === "봉인" ? `보류해 둔 평가 구간(운행번호 ${SPLIT().seal})을 열어 최종 판정했습니다. 경보 체계(H1)는 평가 구간에서 경보 ${fpct(h1["경보감소율"], 1)} 감소(95% ${fpct(h1["감소율_하"], 1)}~${fpct(h1["감소율_상"], 1)}), 포착 차이 ${pp1(h1["포착차이"])}%p(95% ${pp1(h1["포착차이_하"])}~${pp1(h1["포착차이_상"])}%p)로 자기 기준을 ${h1["통과"] ? "충족" : "충족하지 못"}했고, ${HOLM_N() ? `Holm ${HOLM_N()}개` : "Holm"} 보정 뒤 p ${fp(FIN("H1").holm_p)}로 ${vstate("H1")}입니다. 경보 감소는 확실하지만 '포착 손실 5%p 이내'는 보정 뒤 입증하지 못했습니다. 위 알림 숫자도 평가 구간 값입니다(검증 구간 값은 도입 효과 화면 아래쪽).`
@@ -2639,7 +2643,7 @@ const TOUR_STEPS = [
   {title: "③ 운행 후 — 손실로 보고", async run(C) {
     $("#cmpSel").value = ""; CMP = "";
     setPage("log"); $("#repTrip").value = C.t.trip; selTrip = C.t.trip; await renderReport(); hl($("#repCard"));
-    return `운행이 끝나면 이 운행이 범위를 얼마나, 얼마나 오래 벗어났는지(<b>${fint(C.t.loss)} ℃·분</b>)를 화물 손실로 바꿔 <b>약 ${fwon(C.t.krw_gen)}</b>(일반 거래처 기준)으로 보고합니다. 리포트는 화주에게 인쇄·PDF로 줄 수 있고, 누가 부담하는지는 손실 번역 화면에서 나눠 봅니다.`; }},
+    return `운행이 끝나면 이 운행이 범위를 얼마나, 얼마나 오래 벗어났는지(<b>${fint(C.t.loss)} ℃·분</b>)를 화물 손실로 바꿔 <b>약 ${fwon(C.t.krw_gen)}</b>(일반 거래처 기준)으로 보고합니다. 리포트는 화주에게 인쇄·PDF로 줄 수 있고, 누가 부담하는지는 손실 금액 환산 화면에서 나눠 봅니다.`; }},
   {title: "④ 경보 설정 — 고객사마다 민감도", async run(C) {
     setPage("settings"); const v = TH_PRE.sens; $("#thA").value = v[0]; $("#thB").value = v[1]; $("#thC").value = v[2]; renderThr(); hl($("#thKpis").closest(".card"));
     const G = DS.ops.company?.thr_grid || [], f = (a, b, c) => G.find(r => !r["현행"] && r.a === a && r.b === b && r.budget === c), P = f(1, 15, 200), S = f(0.8, 10, 100), cur = G.find(r => r["현행"]);
