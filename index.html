@@ -100,7 +100,7 @@ a.ev:hover{text-decoration:underline}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th{font-weight:600;color:var(--text2);text-align:left;background:var(--bg);padding:6px 8px}
 td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums} td.num{white-space:nowrap} #mtKrw td{white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums} td.num{white-space:nowrap} tr.grp td{background:var(--bg);padding-top:10px;font-size:12px;border-top:2px solid var(--line)} tr.grp .chip{font-size:11px;margin-left:4px} #mtKrw td{white-space:nowrap}
 tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{background:var(--accent-soft)}
 tr.future{opacity:.3}
 .badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 8px;font-size:12px;border:1px solid currentColor;white-space:nowrap}
@@ -1888,12 +1888,18 @@ function renderMoney(RT) {
     .filter(([k]) => T3.some(t => rv(k, t)));
   const TL = RT.tail_v4?.["확정 80000"]?.T2;
   const HM = RT.h3c_method;
-  el.innerHTML = `<div class="sec">사전 등록 판정</div><div class="chips" style="margin:0 0 8px">${chipH.map(h => `<span class="chip ${vpass(h) ? "info" : "hot"}">${h} ${esc(VNAME[h] || "")}<b>${vtxt(h)}</b></span>`).join(" ")}</div>
-    <div class="sec">판정 표 — 유형별 ℃·분·돈 손실 감소율과 판정 기준</div><div>
-    <table><thead><tr><th>유형</th><th>비교</th><th class="num">℃·분 감소율</th><th class="num">돈 손실 감소율</th><th>판정 기준</th><th>유형 판정</th></tr></thead><tbody>` +
-    rows.map(({r, h, rep}) => { const ok = rep ? undefined : V[h]?.["유형별_통과"]?.[r["유형"]];
-      return `<tr><td>${esc(scopeName(r["유형"]))}</td><td class="small">${esc(CMP_NAME[r["비교"]] || r["비교"])}</td><td class="num">${cell(rate(r, "cmin"))}</td><td class="num">${cell(rate(r, "loss_won"))}</td>
-        <td class="small">${h.startsWith("H3") ? "돈 손실" : "℃·분"} · ${rep ? "보고만(시뮬레이터 v4, Holm 밖)" : h.endsWith("c") ? "확정(시뮬레이터 v4)" : "처음 가설(v2)"}</td><td>${rep ? `<span class="badge b-unknown">보고만</span>` : ok == null ? "—" : ok ? `<span class="badge b-done">통과</span>` : `<span class="badge b-failed">미통과</span>`}</td></tr>`; }).join("") + `</tbody></table>
+  el.innerHTML = `<div class="sec">사전 등록 판정 — 유형별 ℃·분·돈 손실 감소율</div><div>
+    <table><thead><tr><th>비교</th><th>유형</th><th class="num">℃·분 감소율</th><th class="num">돈 손실 감소율</th><th>판정 지표</th><th>유형 판정</th></tr></thead><tbody>` +
+    /* 버전·성격별로 묶음: 보완안(v4, 최종) → 처음 가설(v2) → 참고(처음 비교를 v4로 다시 본 것). 같은 비교는 칸을 합쳐 한 번만 */
+    (() => { const GR = [["보완안 — 최종 판정", "시뮬레이터 v4 확정 실행 · Holm 묶음 안", x => !x.rep && x.h.endsWith("c")],
+        ["처음 가설 — 결과는 그대로 둠", "시뮬레이터 v2 · Holm 묶음 안", x => !x.rep && !x.h.endsWith("c")],
+        ["참고 — 처음 비교를 v4로 다시 본 것", "시뮬레이터 v4 · 보고만(Holm 밖, 판정 아님)", x => x.rep]];
+      return GR.map(([t, d, f]) => { const g = rows.filter(f); if (!g.length) return ""; const hs = [...new Set(g.map(x => x.h))].sort();
+        return `<tr class="grp"><td colspan="6"><b>${t}</b> <span class="muted">· ${d}</span>${g[0].rep ? "" : hs.filter(h => V[h]).map(h => ` <span class="chip ${vpass(h) ? "info" : "hot"}">${h} · <b>${vtxt(h)}</b></span>`).join("")}</td></tr>` +
+          hs.map(h => { const hr = g.filter(x => x.h === h).sort((a, b) => T3.indexOf(a.r["유형"]) - T3.indexOf(b.r["유형"]));
+            return hr.map(({r, rep}, k) => { const ok = rep ? undefined : V[h]?.["유형별_통과"]?.[r["유형"]];
+              return `<tr>${k === 0 ? `<td rowspan="${hr.length}" class="small">${rep ? "" : `<b>${h}</b> `}${esc(CMP_NAME[r["비교"]] || r["비교"])}</td>` : ""}<td>${esc(scopeName(r["유형"]))}</td><td class="num">${cell(rate(r, "cmin"))}</td><td class="num">${cell(rate(r, "loss_won"))}</td>
+                <td class="small">${h.startsWith("H3") ? "돈 손실" : "℃·분"}</td><td>${rep ? `<span class="badge b-unknown">보고만</span>` : ok == null ? "—" : ok ? `<span class="badge b-done">통과</span>` : `<span class="badge b-failed">미통과</span>`}</td></tr>`; }).join(""); }).join(""); }).join(""); })() + `</tbody></table>
     <div class="note"><ul style="margin:2px 0 0 16px;padding:0;line-height:1.6">
       <li>괄호 = 시나리오 짝 부트스트랩 95% 구간(등록한 백분위 방법). 0보다 크면 감소(좋음).</li>
       <li><b>처음 가설</b>(결과는 그대로 둡니다): ${vword("H3", "H3 온도 위험만 보는 배차(돈 손실)")} ${vword("H5", "H5 지침식 회복 대기(℃·분)")}${(() => { const w = rows.filter(({r, h, rep}) => h === "H5" && !rep && r["cmin_상"] != null && rate(r, "cmin")?.[2] < 0).map(({r}) => scopeName(r["유형"])); return w.length ? ` H5는 ${w.join("·")}에서 오히려 ℃·분이 늘었습니다.` : ""; })()}</li>
@@ -2566,13 +2572,20 @@ $("#to3d").onclick = () => open3d(selTrip);
 // ---------- 신뢰도 ----------
 const fp = p => p == null ? "—" : Math.abs(p - 1 / 2001) < 1e-9 ? "≤ 1/2001" : p < 0.001 ? "< 0.001" : p < 0.1 ? (+p).toFixed(4) : (+p).toFixed(3);
 const VERD = {"통과": "b-done", "미통과": "b-failed", "대기": "b-unknown"};
+/* 신뢰도 가설 표를 성격·버전별로 묶음: 실데이터 → 배차 보완안(v4, 최종) → 배차 처음 가설(v2) → v3 보고만 */
+const trGroup = rows => { const G = [["실데이터 가설", "보류해 둔 평가 구간에서 판정", id => !/^H[35]/.test(id)], ["배차 보완안 — 최종 판정", "시뮬레이터 v4 확정 실행", id => /^H[35]c$/.test(id)],
+    ["배차 처음 가설 — 결과는 그대로 둠", "시뮬레이터 v2", id => /^H[35]$/.test(id)], ["참고 — 모순이 있던 시뮬레이터 v3", "보고만, 판정 아님", id => /^H[35]b$/.test(id)]];
+  const used = new Set(), out = [];
+  G.forEach(([t, d, f]) => { const g = rows.filter(r => !used.has(r) && f(String(r.id))); if (!g.length) return; g.forEach(r => used.add(r)); out.push({_grp: t, _d: d}, ...g); });
+  const rest = rows.filter(r => !used.has(r)); if (rest.length) out.push({_grp: "기타", _d: ""}, ...rest);
+  return out; };
 function renderTrust() {
   const T = EXTRA?.trust, none = m => `<div class="muted small">${m}</div>`;
   if (!T) { const m = EXTRA_ERR ? esc(EXTRA_ERR) : "불러오는 중…"; ["#trHyp", "#trPat", "#trNotes", "#trChanges"].forEach(s => $(s).innerHTML = none(m)); $("#trHypState").innerHTML = ""; return; }
   const H = T.hyp;
   $("#trHypState").innerHTML = H ? (H.final ? `<span class="badge b-done">최종 판정</span>` : `<span class="badge b-stale">최종 판정 전</span>`) : "";
   $("#trHyp").innerHTML = H?.rows?.length ? `<table><thead><tr><th>가설</th><th>내용(사전 등록 원문)</th><th>자료</th><th>${H.final ? "근거" : "지금 있는 근거(최종 판정 아님)"}</th><th class="num">p</th><th class="num">Holm 조정 p</th><th>판정</th></tr></thead><tbody>` +
-    H.rows.map(r => `<tr><td style="white-space:nowrap"><b>${esc(r.id)}</b></td><td>${esc(r.title)}${r.verdict === "미통과" ? ` <span class="muted small">(원문 — 입증 못 함)</span>` : ""}</td><td class="small">${esc(r.scope)}</td><td class="small">${r.evidence ? esc(r.evidence) : `<span class="muted">결과 파일 없음</span>`}</td>
+    trGroup(H.rows).map(r => r._grp ? `<tr class="grp"><td colspan="7"><b>${r._grp}</b> <span class="muted">· ${r._d}</span></td></tr>` : `<tr><td style="white-space:nowrap"><b>${esc(r.id)}</b></td><td>${esc(r.title)}${r.verdict === "미통과" ? ` <span class="muted small">(원문 — 입증 못 함)</span>` : ""}</td><td class="small">${esc(r.scope)}</td><td class="small">${r.evidence ? esc(r.evidence) : `<span class="muted">결과 파일 없음</span>`}</td>
       <td class="num">${fp(r.p)}</td><td class="num">${fp(r.holm_p)}</td><td><span class="badge ${VERD[r.verdict] || "b-unknown"}">${esc(r.verdict)}</span>${r.in_holm_plan === false ? ` <span class="small muted">Holm 대상 아님</span>` : ""}</td></tr>`).join("") +
     `</tbody></table>` + `<div class="note">Holm 보정 묶음: ${esc((H.holm_plan || []).join(" · "))} (${(H.holm_plan || []).length}개, 사전 등록 변경 기록의 마지막 정의). H3c·H5c는 결과를 본 뒤 새로 정한 보완안 가설(변경 13-1·19)로, 원래 H3·H5의 결과(${["H3", "H5"].map(h => { const v = DS?.ops?.route?.verdict?.[h]; return v || FIN(h) ? `${h} ${vstate(h)}` : h; }).join(" · ")})는 그대로 둡니다. H3b·H5b는 모순이 있던 시뮬레이터 v3 결과라 보고만 합니다.</div>` + (H.holm_note ? `<div class="note">${esc(H.holm_note)}</div>` : "") : none(EXTRA.errors?.prereg ? `사전 등록 문서를 읽지 못했습니다(${esc(EXTRA.errors.prereg)})` : "사전 등록 문서가 없습니다.");
   const PT = T.patterns?.rows || [];
