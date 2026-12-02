@@ -103,6 +103,8 @@ td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums} td.num{white-space:nowrap} tr.grp td{background:var(--bg);padding-top:10px;font-size:12px;border-top:2px solid var(--line)} tr.grp .chip{font-size:11px;margin-left:4px} #mtKrw td{white-space:nowrap}
 tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{background:var(--accent-soft)}
 tr.future{opacity:.3}
+.rec2{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:16px;align-items:center;margin-top:6px} @media (max-width:1100px){.rec2{grid-template-columns:minmax(0,1fr)}}
+#p-plan [data-pltab][hidden]{display:none!important} .plsum{margin-bottom:10px} .plsum .kpi{cursor:pointer;transition:border-color .15s} .plsum .kpi:hover{border-color:var(--accent)} .plsum .kpi.on{border-color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
 .lr2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start} .lr2 #repCard{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
 .lr2 #lgList{max-height:calc(100vh - 330px)!important} .lr2 #lgList th:nth-child(3), .lr2 #lgList td:nth-child(3), .lr2 #lgList th:nth-child(5), .lr2 #lgList td:nth-child(5), .lr2 #lgList th:nth-child(7), .lr2 #lgList td:nth-child(7){display:none} .lr2 #lgList th, .lr2 #lgList td:not(:last-child){white-space:nowrap}
 .lr3{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start;margin-top:8px} .lr3-l .calc{flex-direction:column;align-items:flex-start}
@@ -477,21 +479,23 @@ try {
 
 <!-- 배차·출발 전 -->
 <section class="page" id="p-plan"><div class="wrap">
-  <div class="card"><h2>배차·운영 권고 — 배송 유형별</h2>
+  <div class="kpis plsum" id="plSum"></div>
+  <div class="tabs" id="plTabs" style="margin:0"><span data-t="disp" class="on">배차 권고 · 지도</span><span data-t="setup">출발 설정 점검</span><span data-t="cold">추운 날 동결 점검</span></div>
+  <div class="card" data-pltab="disp"><h2>배차·운영 권고 — 배송 유형별</h2>
       <div class="sub">유형마다 효과가 확인된 방법 중 가장 단순한 것을 권합니다. 막대는 지금 방식 대비 돈 손실 감소율입니다(시뮬레이터 v4, 유형마다 새 시나리오 <span data-bind="scenMain">1,000</span>개, 시뮬레이터 안의 상대 비교). '운영 규칙만' = 배차는 그대로 두고 공통 운영 수단(문 한 번에 열기·도착 전 예냉·대기 중 냉동기 유지·출발 설정 바로잡기·차량·적재 배정 규칙)만 쓰는 것입니다.</div>
-      <div class="chartbox" style="height:240px"><canvas id="dpRec"></canvas></div>
-      <div id="dpRecTable" style="overflow:auto;margin-top:8px"></div>
+      <div class="rec2"><div class="chartbox" style="height:250px"><canvas id="dpRec"></canvas></div>
+      <div id="dpRecTable" style="overflow:auto"></div></div>
       <div style="margin-top:8px"><a class="ev" data-go="sim">근거 · 배차 시뮬레이션(상대 비교) →</a></div></div>
-  <div class="card" id="dmCard"><h2>배차 — 같은 날 주문을 방식별로(지도 · 차량별 배차표)</h2>
+  <div class="card" id="dmCard" data-pltab="disp"><h2>배차 — 같은 날 주문을 방식별로(지도 · 차량별 배차표)</h2>
     <div class="sub">배송 유형과 하루를 고르면 같은 주문을 <b>지금 방식(왼쪽)</b>과 <b>다른 방식(오른쪽, 처음엔 이 유형의 권고)</b>으로 배차해, 차량마다 어디를 어떤 순서로 도는지와 온도·손실이 어떻게 달라지는지 보여 줍니다. 선 = 차량별 경로(물류센터 → 정차 순서 → 복귀), 숫자 = 정차 순서, 위 표의 줄을 누르면 오른쪽 방식이 바뀝니다. 하루 예시라 손실은 날마다 달라질 수 있고, 방식 선택은 위 '배차·운영 권고'(1,000개 시나리오)를 따릅니다.</div>
     <div class="note" data-v="res" style="margin:2px 0 8px">시뮬레이터 v4 확정 실행의 예시 하루(유형마다 앞쪽 시나리오 <span data-bind="demoN">2</span>개 — 결과를 보고 고르지 않음)를 정책마다 배차한 결과입니다(하루 합계는 확정 결과 파일과 같음). 선 = 차량별 경로(물류센터 → 정차 순서 → 복귀), 숫자 = 정차 순서. 돈 손실은 금액 대신 지수(그날 지금 방식 = 100)로 보입니다. 하루 한 번의 결과라 방식의 좋고 나쁨은 여기서 판단하지 않습니다 — <span data-bind="scenMain">1,000</span>개 시나리오 결과는 위 '배차·운영 권고'.</div>
     <div id="dmBody"><div class="muted small">불러오는 중…</div></div></div>
-  <div class="card"><h2>출발 직후 설정 점검 대상</h2>
+  <div class="card" id="setupCard" data-pltab="setup" hidden><h2>출발 직후 설정 점검 대상</h2>
     <div class="sub">출발 후 <span data-bind="setupMin">30</span>분 동안 기록이 모두 허용 범위 밖이고, 범위에서 <span data-bind="setupGap">2</span>℃ 넘게 떨어진 칸입니다. 대부분 냉동기 설정온도나 운전 모드가 화물과 맞지 않는 경우로 보입니다(데이터에 모드 기록은 없음). 출발 전에 바로잡으면 운행 내내 범위 밖인 상황을 막을 수 있습니다. 줄을 누르면 관제에서 열립니다.</div>
     <div class="kpis" id="planSetupKpis"></div>
     <div class="scroll" id="planSetup" style="margin-top:10px;max-height:300px"></div>
     <div style="margin-top:8px"><a class="ev" data-go="setupPerf">근거 · 출발 설정 점검 성능 →</a></div></div>
-  <div class="card"><h2>추운 날 동결 점검 — 냉장 칸</h2>
+  <div class="card" id="coldCard" data-pltab="cold" hidden><h2>추운 날 동결 점검 — 냉장 칸</h2>
     <div class="sub">냉장 화물, 특히 엽채(상추·시금치)는 <span data-bind="freeze">−0.3</span>℃ 아래에서 겉잎이 얼어 상품 가치를 잃습니다. 과열보다 눈에 덜 띄지만 시뮬레이터에서는 <span data-bind="freezeTxt">냉장 배송 돈 손실의 큰 몫이 여기서 나왔습니다</span>. 출발 전에는 외기 예보로, 운행 중에는 '너무 차가움' 알림으로 잡습니다.</div>
     <div class="kpis" id="coldKpis"></div>
     <div class="g2 svc1" style="margin-top:10px">
@@ -555,7 +559,7 @@ try {
     <div class="chartbox" style="height:260px"><canvas id="lpChart"></canvas></div>
     <div id="lpTable" style="overflow:auto;margin-top:8px"></div>
     <div class="note" id="lpNote"></div>
-    <div style="margin-top:6px"><a class="ev" data-go="plan">운영 · 추운 날 동결 점검 →</a> <a class="ev" data-go="sim">근거 · 배차 판정 →</a></div></div>
+    <div style="margin-top:6px"><a class="ev" data-go="coldCheck">운영 · 추운 날 동결 점검 →</a> <a class="ev" data-go="sim">근거 · 배차 판정 →</a></div></div>
 </div></section>
 
 <!-- 배차 시뮬레이션 -->
@@ -775,7 +779,7 @@ let CUR_PAGE = "live";
 /* 사이드바는 운행 흐름 순서, 같은 묶음 화면은 위쪽 탭으로. 산출물에 해당하는 화면은 맨 위에 표시 */
 const GROUPS = {glance: ["glance"], plan: ["plan"], live: ["live"], driver: ["driver"], log: ["log"], settings: ["settings"], impact: ["impact", "sim", "loss", "trust"], data: ["data", "runs"]};
 /* 합친 화면은 새 자리로(옛 주소도 열림), 팀용·3D는 메뉴에 없고 주소·버튼으로만 */
-const MOVED = {alerts: ["live", "alertSec"], rank: ["live", "rankCard"], metrics: ["log", "logSummary"], setupPerf: ["impact", "setupPerfCard"]};
+const MOVED = {setupCheck: ["plan", "setupCard"], coldCheck: ["plan", "coldCard"], alerts: ["live", "alertSec"], rank: ["live", "rankCard"], metrics: ["log", "logSummary"], setupPerf: ["impact", "setupPerfCard"]};
 let PREV_PAGE = "live";
 const GTITLE = {glance: "한눈에 요약", plan: "출발 전·배차", live: "관제", driver: "기사 앱", log: "리포트", settings: "경보 설정", impact: "근거", data: "팀용"};
 /* 서비스 시안 / 전체 보기. 서비스 시안은 근거 화면(도입 효과·배차 시뮬레이션·손실 금액 환산·신뢰도)을 하위 탭에서 빼고 연구 단서를 숨긴다 */
@@ -809,7 +813,7 @@ function setPage(pg) {
   if (!PAGES[pg] && !MOVED[pg]) pg = "glance";
   if (isSvc() && RES_PAGES.has(pg)) setView("all", true);   /* 근거 화면을 열면 전체 보기로 */
   const mv = MOVED[pg];
-  if (mv) { pg = mv[0]; setTimeout(() => document.getElementById(mv[1])?.scrollIntoView({behavior: "smooth", block: "start"}), 150); }
+  if (mv) { pg = mv[0]; const tb = document.getElementById(mv[1])?.closest("[data-pltab]"); if (tb) PL_TAB = tb.dataset.pltab; else setTimeout(() => document.getElementById(mv[1])?.scrollIntoView({behavior: "smooth", block: "start"}), 150); }
   if (pg !== CUR_PAGE && CUR_PAGE !== "truck3d") PREV_PAGE = CUR_PAGE;
   CUR_PAGE = pg;
   const g = PARENT[pg] || pg;
@@ -827,7 +831,7 @@ function setPage(pg) {
   if (pg === "impact") { renderNext(); renderUpload(); }
   tagSources(); refreshPresetChip(); fillBinds();
   if (pg === "trust") renderTrust();
-  if (pg === "plan") { if (DM_MAPS.A) Object.values(DM_MAPS).forEach(m => m?.invalidateSize()); else renderDemo(); }
+  if (pg === "plan") planTab(PL_TAB);
   if (DS) {
     if (pg === "driver") renderDriver();
     if (pg === "live" && selTrip && selTrip !== LIVE_TRIP) showTrip(selTrip);
@@ -850,6 +854,7 @@ $("#rankF")?.addEventListener("load", () => { try { $("#rankF").contentWindow.po
 function simTab(k) { $$("#simTabs span").forEach(x => x.classList.toggle("on", x.dataset.t === k)); $$("#p-sim [data-simtab]").forEach(c => c.hidden = c.dataset.simtab !== k);
   window.dispatchEvent(new Event("resize")); window.scrollTo(0, 0); }
 $$("#simTabs span").forEach(t => t.onclick = () => simTab(t.dataset.t));
+$$("#plTabs span").forEach(t => t.onclick = () => planTab(t.dataset.t));
 document.addEventListener("click", e => { const a = e.target.closest("[data-simgo]"); if (a) { e.preventDefault(); simTab(a.dataset.simgo); } });
 document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); setPage(a.dataset.go); } });
 
@@ -1198,6 +1203,24 @@ function stepTrip(dir, actOnly) {
   const ids = DS.trips.filter(t => hasSeries(t.trip) && (!actOnly || t.status === "action")).map(t => t.trip).sort((a, b) => a - b);
   const cur = selTrip || 0, nx = dir > 0 ? ids.find(t => t > cur) : [...ids].reverse().find(t => t < cur);
   if (nx != null) pickTrip(nx);
+}
+/* 출발 전·배차: 위 요약 띠(일마다 숫자 하나) + 탭 세 개(배차 권고·지도 / 출발 설정 점검 / 동결 점검) */
+let PL_TAB = "disp";
+function planTab(k) {
+  PL_TAB = k; $$("#plTabs span").forEach(x => x.classList.toggle("on", x.dataset.t === k)); $$("#plSum .kpi").forEach(x => x.classList.toggle("on", x.dataset.t === k));
+  $$("#p-plan [data-pltab]").forEach(c => c.hidden = c.dataset.pltab !== k);
+  if (k === "disp") { if (DM_MAPS.A) Object.values(DM_MAPS).forEach(m => m?.invalidateSize()); else renderDemo(); }
+}
+function renderPlanSum() {
+  const o = DS?.ops || {}, C = o.cold, TY = ["T1", "T2", "T3"].filter(t => o.route?.ablation?.[t]);
+  const nm = p => p === "P1" ? "지금 방식 유지" : String(polName(p)).replace(/\(.*\)$/, "").trim();
+  const recs = TY.map(t => { const r = recPolicy(t); return `${esc(String(scopeName(t)).replace(/\(.*\)$/, "").trim())} <b>${r ? esc(nm(r)) : "—"}</b>`; }).join(" · ");
+  const tile = (t, h) => h.replace('<div class="kpi">', `<div class="kpi" data-t="${t}" role="button" tabindex="0">`);
+  $("#plSum").innerHTML =
+    tile("disp", kpi("배차 권고 · 배송 유형별", TY.length ? "유형마다 다르게" : "—", recs)) +
+    tile("setup", kpi("출발 설정 점검 대상", o.n_setup_trips != null ? `${fint(o.n_setup_trips)}운행` : "—", `출발 ${CFG().setupMin}분 기록이 모두 범위 밖 → 설정온도·모드 확인`)) +
+    tile("cold", kpi("추운 날 동결 점검 대상", C ? `${fint(C.n_03_10)}칸` : "—", C ? `냉장 칸이 ${cT(CFG().freeze)}℃ 아래 10분 넘게 · −5℃ 아래 ${fint(C.n_deep)}칸` : "냉장 칸 기록 없음"));
+  $$("#plSum .kpi").forEach(x => { x.onclick = () => planTab(x.dataset.t); x.onkeydown = e => { if (e.key === "Enter") planTab(x.dataset.t); }; x.classList.toggle("on", x.dataset.t === PL_TAB); });
 }
 let LIVE_TRIP = null;   /* 관제 그래프에 지금 보이는 운행 */
 async function showTrip(trip) {
@@ -1704,7 +1727,7 @@ function renderPlan() {
       <td class="small">${s.med > s.hi ? "냉동기 설정온도·모드 확인" : "설정온도 올리기(냉장인데 냉동 모드?)"}</td></tr>`).join("") + `</tbody></table>` +
     (su.length > 300 ? `<div class="small muted" style="padding:6px">앞 300개만 보임</div>` : "") : `<div class="empty">없음</div>`;
   $$("#planSetup tr.pick").forEach(tr => tr.onclick = () => openTrip(+tr.dataset.trip, +tr.dataset.t));
-  renderCold(); renderRecovery(); drawFleet(); renderRecommender(); renderRiseGrid();
+  renderCold(); renderRecovery(); drawFleet(); renderRecommender(); renderRiseGrid(); renderPlanSum();
   renderDemo();   /* 권고 배지·기본 오른쪽 방식은 데이터(ops.route)에 달려 있어 데이터가 늦게 와도 다시 그림 */
 }
 function renderRecovery() {
@@ -2503,7 +2526,7 @@ function renderDemo() {
     box.innerHTML = `<div class="muted small">${EXTRA_ERR ? esc(EXTRA_ERR) : EXTRA?.errors?.demo ? `배차 예시를 읽지 못했습니다(${esc(EXTRA.errors.demo)})` : EXTRA ? "배차 예시 파일(out/routesim/dash_demo.json)이 아직 없습니다." : "불러오는 중…"}</div>`;
     return;
   }
-  if (CUR_PAGE !== "plan") return;          /* 지도는 화면이 보일 때 그린다(숨은 칸에서는 크기가 0) */
+  if (CUR_PAGE !== "plan" || PL_TAB !== "disp") return;          /* 지도는 보일 때 그린다(숨은 칸에서는 크기가 0) */
   const types = [...new Map(D.scenarios.map(s => [s.type, s.type_name || s.type])).entries()].sort((a, b) => a[0].localeCompare(b[0]));
   if (!types.some(([t]) => t === DM.type)) DM.type = types[0][0];
   const list = D.scenarios.filter(s => s.type === DM.type);
@@ -2540,7 +2563,7 @@ function renderDemo() {
     <div class="g2" style="margin-top:14px">${[["A", DM.A, A], ["B", DM.B, B]].map(([k, p, P]) => `<div style="min-width:0">
       <div class="pol-head" title="${esc(pn(p))}"><div><b>${esc(short(p))}</b> <span class="muted small">${esc(p)}${k === "A" ? " · 왼쪽" : " · 오른쪽"}</span></div>
         <div class="small muted">출발 ${hm(tsH(P.depart, sc.date))} · 차량 ${P.vehicles.length}대 · ${f1(P.km)} km · 돈 손실 지수 ${idx(P.loss_won)} · ${f1(P.cmin_run)} ℃·분</div></div>
-      <div class="dmap" id="dmMap${k}"></div>${dmVehicles(sc, P, dep0)}</div>`).join("")}</div>`;
+      <div class="dmap" id="dmMap${k}"></div><div class="sec" style="margin-top:8px">차량별 배차표</div><div class="scroll" style="max-height:340px">${dmVehicles(sc, P, dep0)}</div></div>`).join("")}</div>`;
   $("#dmType").onchange = e => { DM.type = e.target.value; DM.seed = null; DM.B = null; DM.Bset = false; renderDemo(); };
   $("#dmScen").onchange = e => { DM.seed = +e.target.value; renderDemo(); };
   $("#dmA").onchange = e => { DM.A = e.target.value; renderDemo(); };
@@ -2658,7 +2681,7 @@ const hl = el => { $$(".tour-hl").forEach(x => x.classList.remove("tour-hl")); i
 const nearRow = t => { let best = null, d = 1e9; $$("#tripAlerts tr[data-t]").forEach(tr => { const x = Math.abs(+tr.dataset.t - t); if (x < d) { d = x; best = tr; } }); return best; };
 const TOUR_STEPS = [
   {title: "① 출발 전 — 설정부터 확인", async run(C) {
-    setPage("plan"); await new Promise(r => setTimeout(r, 50));
+    PL_TAB = "setup"; setPage("plan"); await new Promise(r => setTimeout(r, 50));
     const s = C.setup, row = $(`#planSetup tr[data-trip="${C.t.trip}"]`);
     hl(row || $("#planSetup").closest(".card"));
     return s ? `운행 <b>${C.t.trip}</b>. 출발 후 ${CFG().setupMin}분 동안 ${s.ch}채널 ${esc(s.usage)} 칸이 허용 ${f1(s.lo)}~${f1(s.hi)}℃ 밖(<b>${f1(s.med)}℃</b>)에 머물렀습니다. 냉동기 설정·모드가 화물과 안 맞는 경우가 대부분으로 추정되므로, 출발 ${CFG().setupMin}분에 <b>설정 점검 알림</b>이 관리자·기사에게 갑니다. 이 칸의 이후 알림은 관제 화면이 아니라 관리자 대기열로 갑니다.`
