@@ -482,6 +482,10 @@ try {
       <div class="chartbox" style="height:240px"><canvas id="dpRec"></canvas></div>
       <div id="dpRecTable" style="overflow:auto;margin-top:8px"></div>
       <div style="margin-top:8px"><a class="ev" data-go="sim">근거 · 배차 시뮬레이션(상대 비교) →</a></div></div>
+  <div class="card" id="dmCard"><h2>배차 — 같은 날 주문을 방식별로(지도 · 차량별 배차표)</h2>
+    <div class="sub">배송 유형과 하루를 고르면 같은 주문을 <b>지금 방식(왼쪽)</b>과 <b>다른 방식(오른쪽, 처음엔 이 유형의 권고)</b>으로 배차해, 차량마다 어디를 어떤 순서로 도는지와 온도·손실이 어떻게 달라지는지 보여 줍니다. 선 = 차량별 경로(물류센터 → 정차 순서 → 복귀), 숫자 = 정차 순서, 위 표의 줄을 누르면 오른쪽 방식이 바뀝니다. 하루 예시라 손실은 날마다 달라질 수 있고, 방식 선택은 위 '배차·운영 권고'(1,000개 시나리오)를 따릅니다.</div>
+    <div class="note" data-v="res" style="margin:2px 0 8px">시뮬레이터 v4 확정 실행의 예시 하루(유형마다 앞쪽 시나리오 <span data-bind="demoN">2</span>개 — 결과를 보고 고르지 않음)를 정책마다 배차한 결과입니다(하루 합계는 확정 결과 파일과 같음). 선 = 차량별 경로(물류센터 → 정차 순서 → 복귀), 숫자 = 정차 순서. 돈 손실은 금액 대신 지수(그날 지금 방식 = 100)로 보입니다. 하루 한 번의 결과라 방식의 좋고 나쁨은 여기서 판단하지 않습니다 — <span data-bind="scenMain">1,000</span>개 시나리오 결과는 위 '배차·운영 권고'.</div>
+    <div id="dmBody"><div class="muted small">불러오는 중…</div></div></div>
   <div class="card"><h2>출발 직후 설정 점검 대상</h2>
     <div class="sub">출발 후 <span data-bind="setupMin">30</span>분 동안 기록이 모두 허용 범위 밖이고, 범위에서 <span data-bind="setupGap">2</span>℃ 넘게 떨어진 칸입니다. 대부분 냉동기 설정온도나 운전 모드가 화물과 맞지 않는 경우로 보입니다(데이터에 모드 기록은 없음). 출발 전에 바로잡으면 운행 내내 범위 밖인 상황을 막을 수 있습니다. 줄을 누르면 관제에서 열립니다.</div>
     <div class="kpis" id="planSetupKpis"></div>
@@ -556,7 +560,7 @@ try {
 
 <!-- 배차 시뮬레이션 -->
 <section class="page" id="p-sim"><div class="wrap">
-  <div class="tabs" id="simTabs" style="margin:0"><span data-t="sum" class="on">결과 요약</span><span data-t="judge">사전 등록 판정</span><span data-t="day">예시 하루(지도·배차표)</span><span data-t="more">정책 비교 · 회복 시간</span></div>
+  <div class="tabs" id="simTabs" style="margin:0"><span data-t="sum" class="on">결과 요약</span><span data-t="judge">사전 등록 판정</span><span data-t="more">정책 비교 · 회복 시간</span></div>
   <div class="card" data-simtab="sum"><h2>배차에서 온도를 지키는 법 — 세 가지</h2>
     <div class="sub"><span class="badge b-done">시뮬레이터 v4 확정 실행, 상대 비교</span> 같은 하루 주문을 배차·운영 방식만 바꿔 돌린 차이입니다(유형마다 새 시나리오 <span data-bind="scenMain">1,000</span>개, 새벽·간선 <span data-bind="scenSmall">200</span>개 — 절대 금액 아님). 여름(30℃ 이상)은 추정입니다.</div>
     <div class="hero" id="dpHero"></div>
@@ -567,9 +571,6 @@ try {
     <div class="note">막대 = 95% 구간, 점 = 추정값. 0보다 위 = 줄어듦(좋음). 막대가 0을 걸치면 차이가 있다고 말할 수 없습니다. '전체' = 식자재·급식·장거리 합친 것. 운영 규칙만·고르기 몫·GRU 대 부스팅은 같은 확정 실행을 다시 본 사후 탐색입니다. <span id="dpThin"></span></div>
     <div class="note" style="margin-top:8px">유형별 판정(통과·미통과)과 가정을 바꿔도 효과가 남는지는 <a class="ev" href="#" data-simgo="judge">사전 등록 판정 탭 →</a></div></div>
   <div class="card" data-simtab="judge" hidden><div id="dpMoney"></div></div>
-  <div class="card" data-simtab="day" hidden><h2>배차 — 같은 날 주문을 방식별로(지도 · 차량별 배차표)</h2>
-    <div class="sub">시뮬레이터 v4 확정 실행의 예시 하루(유형마다 앞쪽 시나리오 <span data-bind="demoN">2</span>개 — 결과를 보고 고르지 않음)를 정책마다 배차한 결과입니다(하루 합계는 확정 결과 파일과 같음). 선 = 차량별 경로(물류센터 → 정차 순서 → 복귀), 숫자 = 정차 순서. 돈 손실은 금액 대신 지수(그날 지금 방식 = 100)로 보입니다. 하루 한 번의 결과라 정책의 좋고 나쁨은 여기서 판단할 수 없습니다 — <span data-bind="scenMain">1,000</span>개 시나리오 결과는 <a class="ev" data-go="plan">출발 전 점검의 '배차·운영 권고' →</a></div>
-    <div id="dmBody"><div class="muted small">불러오는 중…</div></div></div>
   <div class="card" data-simtab="more" hidden><h2>배송 경로·배차 정책 비교</h2>
     <div class="sub">같은 하루 주문을 정책마다 다르게 배정·순서화해 온도 시뮬레이터로 돌린 결과입니다. 값은 지금의 거리·시간 기준 배차 대비 변화율이며 절대 금액으로 읽지 않습니다.</div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="tabs" id="rtTabs" style="margin:0"></div><span id="rtState" class="small"></span></div>
@@ -791,7 +792,7 @@ function setView(v, keep) {
 const PARENT = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, ps]) => ps.map(x => [x, g])));
 /* 화면마다 맨 위에 그 화면에서 내리는 결정(질문 → 방향). 숫자는 화면 본문에 */
 const DECIDE = {
-  plan: ["배차 방식과 출발 전 확인은?", "배차는 유형별 권고대로, 출발 전엔 설정 점검·동결 점검 목록의 칸부터 확인"],
+  plan: ["배차 방식과 출발 전 확인은?", "배차는 유형별 권고대로(지도·차량별 배차표로 지금 방식과 비교), 출발 전엔 설정 점검·동결 점검 목록의 칸부터 확인"],
   sim: ["배차 방식을 바꿀까?", "배송 유형마다 다르게 — 권고는 출발 전·배차 화면 맨 위 '배차·운영 권고'"],
   live: ["지금 어느 운행·경보부터 볼까?", "위험 순위 위에서부터. 경보가 쌓이면 아래 관제 보조 순위 순서로, 관제는 '관제로 올림'과 누적 노출만 직접 챙김"],
   driver: ["기사는 알림이 오면 무엇을 하나?", "알림 종류별 할 일 카드 하나만 따르고, 이유 버튼을 한 번 누름"],
@@ -826,7 +827,7 @@ function setPage(pg) {
   if (pg === "impact") { renderNext(); renderUpload(); }
   tagSources(); refreshPresetChip(); fillBinds();
   if (pg === "trust") renderTrust();
-  if (pg === "sim") renderDemo();
+  if (pg === "plan") { if (DM_MAPS.A) Object.values(DM_MAPS).forEach(m => m?.invalidateSize()); else renderDemo(); }
   if (DS) {
     if (pg === "driver") renderDriver();
     if (pg === "live" && selTrip && selTrip !== LIVE_TRIP) showTrip(selTrip);
@@ -845,9 +846,9 @@ $$("nav button").forEach(b => b.onclick = () => setPage(b.dataset.page));
 $$("#viewSeg button").forEach(b => b.onclick = () => setView(b.dataset.v));
 (() => { let v = new URLSearchParams(location.search).get("view"); if (!v) { try { v = localStorage.getItem("dash.view"); } catch (e) {} } setView(v === "svc" ? "svc" : "all", true); })();
 $("#rankF")?.addEventListener("load", () => { try { $("#rankF").contentWindow.postMessage({view: isSvc() ? "svc" : "all"}, location.origin); } catch (e) {} });
-/* 배차 시뮬레이션: 결과 요약 · 사전 등록 판정 · 예시 하루 · 정책 비교/회복 시간을 탭으로(한 화면에 다 쌓여 5,600px이던 것) */
+/* 배차 시뮬레이션: 결과 요약 · 사전 등록 판정 · 정책 비교/회복 시간을 탭으로(지도·배차표는 출발 전·배차 화면)(한 화면에 다 쌓여 5,600px이던 것) */
 function simTab(k) { $$("#simTabs span").forEach(x => x.classList.toggle("on", x.dataset.t === k)); $$("#p-sim [data-simtab]").forEach(c => c.hidden = c.dataset.simtab !== k);
-  if (k === "day") renderDemo(); window.dispatchEvent(new Event("resize")); window.scrollTo(0, 0); }
+  window.dispatchEvent(new Event("resize")); window.scrollTo(0, 0); }
 $$("#simTabs span").forEach(t => t.onclick = () => simTab(t.dataset.t));
 document.addEventListener("click", e => { const a = e.target.closest("[data-simgo]"); if (a) { e.preventDefault(); simTab(a.dataset.simgo); } });
 document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); setPage(a.dataset.go); } });
@@ -2373,7 +2374,7 @@ async function loadExtra() {
   } catch (e) { EXTRA = null; EXTRA_ERR = e.message; }
   renderGlance();
   if (CUR_PAGE === "trust") renderTrust();
-  if (CUR_PAGE === "sim") renderDemo();
+  if (CUR_PAGE === "plan") renderDemo();
 }
 
 // ---------- 한눈에 ----------
@@ -2487,7 +2488,7 @@ const VCOL = ["#2f6fe4", "#f47230", "#0aac23", "#7c5cff", "#dc3c3d", "#00a3a3", 
 const DM_ORDER = ["P1", "P3", "P3+fix", "P3+", "P4a", "P4c"];   /* 시뮬레이터 v4 확정 실행 예시 */
 const recPolicy = t => { const a = DS?.ops?.route?.ablation?.[t]; if (!a) return null; const sel = a["고르기_몫(P3+fix_대비)"]["P3+"], pp = a["P1_대비"]["P3+"], fix = a["P1_대비"]["P3+fix"];
   return sel[1] > 0 && pp[1] > 0 ? "P3+" : fix[1] > 0 ? "P3+fix" : "P1"; };   /* 유형별 권고 카드와 같은 규칙 */
-const DM = {type: null, seed: null, A: "P1", B: "P3"}, DM_MAPS = {};
+const DM = {type: null, seed: null, A: "P1", B: null}, DM_MAPS = {};   /* B = null이면 그 유형의 권고 방식으로 */
 const tsH = (s, day) => (new Date(String(s).replace(" ", "T")) - new Date(day + "T00:00:00")) / 36e5;     /* 시나리오 날짜 0시부터 시간 */
 const hm = h => { const m = Math.round(h * 60), d = Math.floor(m / 1440), r = ((m % 1440) + 1440) % 1440; return `${d > 0 ? "다음 날 " : ""}${String(Math.floor(r / 60)).padStart(2, "0")}:${String(r % 60).padStart(2, "0")}`; };
 const riskCol = p => p == null ? css("--tM") : p >= .5 ? css("--bad") : p >= .2 ? css("--warn") : css("--good");
@@ -2501,7 +2502,7 @@ function renderDemo() {
     box.innerHTML = `<div class="muted small">${EXTRA_ERR ? esc(EXTRA_ERR) : EXTRA?.errors?.demo ? `배차 예시를 읽지 못했습니다(${esc(EXTRA.errors.demo)})` : EXTRA ? "배차 예시 파일(out/routesim/dash_demo.json)이 아직 없습니다." : "불러오는 중…"}</div>`;
     return;
   }
-  if (CUR_PAGE !== "sim") return;          /* 지도는 화면이 보일 때 그린다(숨은 칸에서는 크기가 0) */
+  if (CUR_PAGE !== "plan") return;          /* 지도는 화면이 보일 때 그린다(숨은 칸에서는 크기가 0) */
   const types = [...new Map(D.scenarios.map(s => [s.type, s.type_name || s.type])).entries()].sort((a, b) => a[0].localeCompare(b[0]));
   if (!types.some(([t]) => t === DM.type)) DM.type = types[0][0];
   const list = D.scenarios.filter(s => s.type === DM.type);
@@ -2539,7 +2540,7 @@ function renderDemo() {
       <div class="pol-head" title="${esc(pn(p))}"><div><b>${esc(short(p))}</b> <span class="muted small">${esc(p)}${k === "A" ? " · 왼쪽" : " · 오른쪽"}</span></div>
         <div class="small muted">출발 ${hm(tsH(P.depart, sc.date))} · 차량 ${P.vehicles.length}대 · ${f1(P.km)} km · 돈 손실 지수 ${idx(P.loss_won)} · ${f1(P.cmin_run)} ℃·분</div></div>
       <div class="dmap" id="dmMap${k}"></div>${dmVehicles(sc, P, dep0)}</div>`).join("")}</div>`;
-  $("#dmType").onchange = e => { DM.type = e.target.value; DM.seed = null; renderDemo(); };
+  $("#dmType").onchange = e => { DM.type = e.target.value; DM.seed = null; DM.B = null; renderDemo(); };
   $("#dmScen").onchange = e => { DM.seed = +e.target.value; renderDemo(); };
   $("#dmA").onchange = e => { DM.A = e.target.value; renderDemo(); };
   $("#dmB").onchange = e => { DM.B = e.target.value; renderDemo(); };
