@@ -48,6 +48,7 @@ tr.top .rk{background:var(--accent);color:#fff}
 
 details p,details li{font-size:12.5px;color:var(--text2)}
 .legend{margin-top:6px;overflow-x:auto}
+.svc .res{display:none!important}
 .legend td{vertical-align:top}
 .legend .why{color:var(--text2);font-size:12px;margin-top:3px}
 svg.sp{display:block}
@@ -60,7 +61,7 @@ svg.sp{display:block}
   <h1>관제 보조 순위</h1>
   <p class="sub">경보는 지금 기준 그대로 울립니다. 여러 건이 한꺼번에 와 있을 때 <b>어느 것부터 볼지</b> 순서를 매기고, 원인별 할 일을 붙입니다. 검증 구간 실데이터 재생입니다.</p>
 
-  <section class="card">
+  <section class="card res">
     <div class="tiles" id="tiles"></div>
     <div class="note" id="tnote"></div>
   </section>
@@ -89,7 +90,7 @@ svg.sp{display:block}
     <b>원인 표시와 할 일</b>
     <div class="note" style="margin:2px 0 0">경보가 울린 순간 같은 차의 다른 칸 온도가 함께 올랐는지로 원인을 추정해, 순위 표의 '원인 · 할 일' 칸에 붙입니다. 숫자는 검증 구간 경보 기준입니다.</div>
     <div class="legend" id="legend"></div>
-    <div style="margin-top:10px">
+    <div class="res" style="margin-top:10px">
       <b style="font-size:13px">어떻게 계산했나</b>
       <ul>
         <li>경보 시점: 검증 구간(실데이터, 보류해 둔 평가 구간 아님)에서 범위를 벗어나고 이탈이 시작된 지 5분 안인 시점 <span id="dn"></span>.</li>
@@ -193,10 +194,14 @@ loadRank().then(d => {
 }).catch(e => { $("#q").innerHTML = `<tr><td colspan="10">자료를 못 불러왔어요: ${esc(e.message || e)}</td></tr>`; });
 </script>
 <script>
+/* 대시보드의 '서비스 시안' 보기면 성능 비교 타일과 계산 방법을 숨긴다 */
+const syncView = v => document.documentElement.classList.toggle("svc", v === "svc");
+try { if (parent !== window) syncView(parent.document.documentElement.classList.contains("svc") ? "svc" : "all"); } catch (e) {}
+window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.view) syncView(e.data.view); });
 /* 대시보드 알림 화면 안에 들어갈 때: 내용 높이를 부모에 알려 이중 스크롤을 없앤다 */
 if (new URLSearchParams(location.search).get("embed")) {
   document.documentElement.classList.add("embed");
-  const post = () => { try { parent.postMessage({rankH: document.documentElement.scrollHeight}, location.origin); } catch (e) {} };
+  const post = () => { try { parent.postMessage({rankH: Math.ceil(document.body.getBoundingClientRect().bottom + 8)}, location.origin); } catch (e) {} };   /* 문서 높이(scrollHeight)는 담긴 칸보다 작아지지 않아, 내용이 줄 때 빈 공간이 남았음 → 실제 내용 높이로 */
   new ResizeObserver(post).observe(document.body); window.addEventListener("load", post); setTimeout(post, 800);
 }
 </script>
