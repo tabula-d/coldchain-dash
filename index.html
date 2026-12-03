@@ -102,7 +102,7 @@ th{font-weight:600;color:var(--text2);text-align:left;background:var(--bg);paddi
 td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums} td.num{white-space:nowrap} tr.grp td{background:var(--bg);padding-top:10px;font-size:12px;border-top:2px solid var(--line)} tr.grp .chip{font-size:11px;margin-left:4px} #mtKrw td{white-space:nowrap}
 tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{background:var(--accent-soft)}
-tr.future{opacity:.3} .morebar{margin-top:6px;text-align:center} .morebar:empty{display:none}
+tr.future{opacity:.3} #p-live [data-lvtab][hidden]{display:none!important} #lvTabs small{font-weight:400;font-size:11px} .morebar{margin-top:6px;text-align:center} .morebar:empty{display:none}
 .optc3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px} @media (max-width:900px){.optc3{grid-template-columns:minmax(0,1fr)}}
 .optc{position:relative;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
 .optc:hover{border-color:var(--accent)} .optc.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset} .optc .nm{font-size:17px} .optc .aic{align-self:flex-start;font-size:11px;font-weight:600;padding:1px 8px;border-radius:9px;background:var(--new-soft);color:var(--new)} .optc .aic.off{background:var(--bg);color:var(--text2)}
@@ -332,8 +332,8 @@ try {
 <!-- ===================== 운영 화면 ===================== -->
 <!-- 실시간 관제 -->
 <section class="page on" id="p-live"><div style="width:100%;display:flex;flex-direction:column;min-width:0">
-<div style="padding:12px 16px 0"><div class="kpis" id="liveTop"></div></div>
-<div class="split">
+<div style="padding:12px 16px 0"><div class="kpis" id="liveTop"></div><div class="tabs" id="lvTabs" style="margin:10px 0 0"><span data-t="trip" class="on">운행 보기</span><span data-t="rank">관제 보조 순위 <small class="muted">경보가 몰릴 때 무엇부터</small></span><span data-t="log">알림 기록 · 종류별 수</span></div></div>
+<div class="split" data-lvtab="trip">
   <div class="col">
     <div class="card">
       <input id="q" placeholder="운행번호, 칸 종류로 검색" style="width:100%;margin-bottom:10px">
@@ -368,13 +368,12 @@ try {
       <div class="scroll" style="max-height:260px;margin-top:8px" id="tripEvents"></div></div>
   </div>
 </div>
-<div class="wrap" id="alertSec" style="padding-top:4px">
-  <div class="sec" style="margin:0">알림 기록과 관제 보조 순위</div>
+<div class="wrap" id="alertSec" data-lvtab="log" hidden style="padding-top:4px">
   <div class="kpis" id="alTop"></div>
   <div class="card"><h2>알림 기록과 종류별 수</h2>
     <div class="tabs" id="alTabs"><span data-t="log" class="on">알림 기록</span><span data-t="count">종류별 알림 수</span></div>
     <div id="alPaneLog">
-      <div class="sub">이 데이터의 모든 운행에서 제안 체계가 낸 알림입니다. 줄을 누르면 위 관제 화면에 그 운행을 열고 알림 시각을 표시합니다.</div>
+      <div class="sub">이 데이터의 모든 운행에서 제안 체계가 낸 알림입니다. 줄을 누르면 '운행 보기' 탭에서 그 운행을 열고 알림 시각을 표시합니다.</div>
       <div class="toolbar" style="margin-bottom:8px">
         <label class="small muted">종류 <select id="alType"></select></label>
         <label class="small muted">받는 사람 <select id="alWho"><option value="rt">실시간 알림(관제·기사)</option><option value="">전체(관리자 대기열 포함)</option><option value="기사">기사</option><option value="관제">관제</option><option value="관리자">관리자 대기열</option></select></label>
@@ -384,6 +383,8 @@ try {
     <div id="alPaneCount" hidden><div class="sub">10시간당 알림 수 · 이 데이터 기준</div>
       <div class="chartbox" style="height:220px"><canvas id="alChart"></canvas></div>
       <div style="margin-top:6px"><a class="ev" data-go="impact">근거 · 현행 규칙 대비 경보 수와 포착률 →</a></div></div></div>
+</div>
+<div class="wrap" id="rankSec" data-lvtab="rank" hidden style="padding-top:4px">
   <div class="card" id="rankCard" style="padding:0;overflow:hidden">
     <iframe id="rankF" src="rank.html?embed=1" title="관제 보조 순위" style="display:block;width:100%;height:1200px;border:0;background:transparent" loading="lazy"></iframe></div>
 </div></div></section>
@@ -808,7 +809,7 @@ const PARENT = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, ps]) => ps
 const DECIDE = {
   plan: ["배차 방식과 출발 전 확인은?", "배차는 유형별 권고대로(지도·차량별 배차표로 지금 방식과 비교), 출발 전엔 설정 점검·동결 점검 목록의 칸부터 확인"],
   sim: ["배차 방식을 바꿀까?", "배송 유형마다 다르게 — 권고는 출발 전·배차 화면 맨 위 '배차·운영 권고'"],
-  live: ["지금 어느 운행·경보부터 볼까?", "위험 순위 위에서부터. 경보가 쌓이면 아래 관제 보조 순위 순서로, 관제는 '관제로 올림'과 누적 노출만 직접 챙김"],
+  live: ["지금 어느 운행·경보부터 볼까?", "위험 순위 위에서부터. 경보가 쌓이면 '관제 보조 순위' 탭 순서로, 관제는 '관제로 올림'과 누적 노출만 직접 챙김"],
   driver: ["기사는 알림이 오면 무엇을 하나?", "알림 종류별 할 일 카드 하나만 따르고, 이유 버튼을 한 번 누름"],
   log: ["화주에게 무엇을 보고할까?", "왼쪽 목록에서 운행을 골라 오른쪽 리포트로 — 긴 이탈·손실 큰 운행부터"],
   loss: ["손실은 어디서 나고 누가 내나?", "손실 경로별 몫을 보고 줄일 곳(동결·검수 반품 등)을 고름"],
@@ -823,7 +824,7 @@ function setPage(pg) {
   if (!PAGES[pg] && !MOVED[pg]) pg = "glance";
   if (isSvc() && RES_PAGES.has(pg)) setView("all", true);   /* 근거 화면을 열면 전체 보기로 */
   const mv = MOVED[pg];
-  if (mv) { pg = mv[0]; const tb = document.getElementById(mv[1])?.closest("[data-pltab]"); if (tb) PL_TAB = tb.dataset.pltab; else setTimeout(() => document.getElementById(mv[1])?.scrollIntoView({behavior: "smooth", block: "start"}), 150); }
+  if (mv) { pg = mv[0]; const el = document.getElementById(mv[1]), tb = el?.closest("[data-pltab]"), tv = el?.closest("[data-lvtab]"); if (tb) PL_TAB = tb.dataset.pltab; else if (tv) LV_TAB = tv.dataset.lvtab; else setTimeout(() => document.getElementById(mv[1])?.scrollIntoView({behavior: "smooth", block: "start"}), 150); }
   if (pg !== CUR_PAGE && CUR_PAGE !== "truck3d") PREV_PAGE = CUR_PAGE;
   CUR_PAGE = pg;
   const g = PARENT[pg] || pg;
@@ -842,6 +843,7 @@ function setPage(pg) {
   tagSources(); refreshPresetChip(); fillBinds();
   if (pg === "trust") renderTrust();
   if (pg === "plan") planTab(PL_TAB);
+  if (pg === "live") lvTab(LV_TAB);
   if (DS) {
     if (pg === "driver") renderDriver();
     if (pg === "live" && selTrip && selTrip !== LIVE_TRIP) showTrip(selTrip);
@@ -865,6 +867,7 @@ function simTab(k) { $$("#simTabs span").forEach(x => x.classList.toggle("on", x
   window.dispatchEvent(new Event("resize")); window.scrollTo(0, 0); }
 $$("#simTabs span").forEach(t => t.onclick = () => simTab(t.dataset.t));
 $$("#plTabs span").forEach(t => t.onclick = () => planTab(t.dataset.t));
+$$("#lvTabs span").forEach(t => t.onclick = () => lvTab(t.dataset.t));
 document.addEventListener("click", e => { const a = e.target.closest("[data-simgo]"); if (a) { e.preventDefault(); simTab(a.dataset.simgo); } });
 document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); setPage(a.dataset.go); } });
 
@@ -988,7 +991,7 @@ async function loadDataset(id) {
   $("#dsinfo").textContent = `운행 ${DS.n_trips.toLocaleString()}개 · ${Math.round(DS.hours).toLocaleString()}시간`;
   fillBinds(); renderLiveTop(); renderCounters(); renderTrips(); renderData(); renderPlan(); renderImpact(); renderNext(); refreshPresetChip(); renderDriverCards(); renderMetrics(); renderSim();
   if (CUR_PAGE === "trust" && typeof renderTrust === "function") renderTrust();     // 감사 B-34: 데이터셋을 받은 뒤 판정 문구를 다시 채움
-  ({impact: () => { drawFleet(); renderSettingsEvidence(); }, driver: renderDriver, alerts: renderAlerts, settings: () => { renderSettings(); renderAlertFlow(); }, log: renderLog, loss: () => { renderLossChain(); renderLossPaths(); }})[CUR_PAGE]?.();
+  ({impact: () => { drawFleet(); renderSettingsEvidence(); }, driver: renderDriver, live: renderAlerts, settings: () => { renderSettings(); renderAlertFlow(); }, log: renderLog, loss: () => { renderLossChain(); renderLossPaths(); }})[CUR_PAGE]?.();
   try { RUNS_ALL = await api("runs"); fillCmp(RUNS_ALL); } catch (e) { fillCmp([]); }
   renderGlance();
   const wantTrip = +new URLSearchParams(location.search).get("trip");
@@ -1087,7 +1090,7 @@ function renderTrips() {
   });
 }
 async function openTrip(trip, at) {          // 다른 화면·알림 기록에서 운행을 열 때(at = 그 시각 표시)
-  if (CUR_PAGE === "live") window.scrollTo({top: 0, behavior: "smooth"}); else setPage("live");
+  LV_TAB = "trip"; if (CUR_PAGE === "live") { lvTab("trip"); window.scrollTo({top: 0, behavior: "smooth"}); } else setPage("live");
   await showTrip(trip);
   if (at != null) setNow(at);
 }
@@ -1215,7 +1218,12 @@ function stepTrip(dir, actOnly) {
   if (nx != null) pickTrip(nx);
 }
 /* 출발 전·배차: 위 요약 띠(일마다 숫자 하나) + 탭 세 개(배차 권고·지도 / 출발 설정 점검 / 동결 점검) */
-let PL_TAB = "disp";
+let PL_TAB = "disp", LV_TAB = "trip";
+/* 관제: 운행 보기 / 관제 보조 순위 / 알림 기록 탭(한 화면에 쌓여 순위가 맨 아래 묻히던 것) */
+function lvTab(k) {
+  LV_TAB = k; $$("#lvTabs span").forEach(x => x.classList.toggle("on", x.dataset.t === k)); $$("#p-live [data-lvtab]").forEach(c => c.hidden = c.dataset.lvtab !== k);
+  if (k === "trip") window.dispatchEvent(new Event("resize"));
+}
 function planTab(k) {
   PL_TAB = k; $$("#plTabs span").forEach(x => x.classList.toggle("on", x.dataset.t === k)); $$("#plSum .kpi").forEach(x => x.classList.toggle("on", x.dataset.t === k));
   $$("#p-plan [data-pltab]").forEach(c => c.hidden = c.dataset.pltab !== k);
