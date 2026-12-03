@@ -363,8 +363,9 @@ try {
       <div class="legend" id="laneLegend"></div>
     </div>
     <div class="card"><h2>이 운행의 알림</h2><div class="sub" id="alSub"></div>
-      <div class="scroll" style="max-height:300px" id="tripAlerts"></div></div>
-    <div class="card"><h2 id="evTitle">이 운행의 이탈</h2>
+      <div class="scroll" style="max-height:300px" id="tripAlerts"></div>
+      <div style="margin-top:8px"><a class="ev" href="#" id="toReport2">이탈별 내역과 손실은 운행 리포트에서 →</a></div></div>
+    <div class="card" id="evCard" hidden><h2 id="evTitle">이 운행의 사건</h2>
       <div class="scroll" style="max-height:260px;margin-top:8px" id="tripEvents"></div></div>
     <div class="card" id="refCard"><h2>참고 그래프 <span class="small muted" style="font-weight:400">누적 온도 이탈</span></h2>
       <div id="cumBox" style="display:none;margin-top:6px"><div class="small muted">누적 온도 이탈 = 벗어난 온도 × 분(공기 ℃·분)을 운행 처음부터 더한 값입니다(참고용). 누적 노출 알림은 이탈 하나 안에서 이 값이 문턱의 배수를 넘을 때마다 울립니다.</div>
@@ -405,7 +406,7 @@ try {
     <div class="toolbar" style="margin-bottom:8px">
       <input id="lgQ" placeholder="운행번호, 칸 종류" style="width:180px">
       <div class="fchips" id="lgF"><button data-f="" class="on">전체</button><button data-f="long">긴 이탈 있음</button><button data-f="setup">출발 설정 점검</button><button data-f="cold">냉장 하한 아래</button><button data-f="always">내내 범위 밖 칸</button><button data-f="err">기록 이상</button></div>
-      <label class="small muted">정렬 <select id="lgSort"><option value="risk">위험 순</option><option value="loss">벗어난 ℃·분 순</option><option value="krw">손실 어림 순</option><option value="cold">냉장 하한 아래 분 순</option><option value="trip">운행번호 순</option></select></label>
+      <label class="small muted">정렬 <select id="lgSort"><option value="krw">손실 어림 순</option><option value="risk">위험 순</option><option value="loss">벗어난 ℃·분 순</option><option value="cold">냉장 하한 아래 분 순</option><option value="trip">운행번호 순</option></select></label>
       <span id="lgCount" class="small muted"></span></div>
     <div class="scroll" id="lgList" style="max-height:420px"></div>
     <div id="lgMore" style="margin-top:6px"></div></div>
@@ -818,7 +819,7 @@ const DECIDE = {
   sim: ["배차 방식을 바꿀까?", "배송 유형마다 다르게 — 권고는 출발 전·배차 화면 맨 위 '배차·운영 권고'"],
   live: ["지금 어느 운행·경보부터 볼까?", "위험 순위 위에서부터. 경보가 쌓이면 '관제 보조 순위' 탭 순서로, 관제는 '관제로 올림'과 누적 노출만 직접 챙김"],
   driver: ["기사는 알림이 오면 무엇을 하나?", "알림 종류별 할 일 카드 하나만 따르고, 이유 버튼을 한 번 누름"],
-  log: ["화주에게 무엇을 보고할까?", "왼쪽 목록에서 운행을 골라 오른쪽 리포트로 — 긴 이탈·손실 큰 운행부터"],
+  log: ["화주에게 무엇을 보고할까?", "왼쪽 목록(손실 큰 순)에서 운행을 골라 오른쪽 리포트로 — 인쇄·PDF로 화주에게"],
   loss: ["손실은 어디서 나고 누가 내나?", "손실 경로별 몫을 보고 줄일 곳(동결·검수 반품 등)을 고름"],
   settings: ["이 고객사에는 알림을 얼마나 자주 보낼까?", "세 가지 중 거래처에 맞게 — 검수형 급식은 '민감하게', 일반 거래처는 '조용히'도 가능"],
   impact: ["새 경보 체계를 들여도 될까?", "알림은 확실히 줄고 긴 이탈 포착은 비슷 — 기록이 빠지는 차량은 현행 알림 병행"],
@@ -1202,6 +1203,7 @@ function setNow(v) {
   [tripChart, laneChart, cumChart, scoreChart].forEach(c => c && c.draw());
   $$("#tripAlerts tr[data-t]").forEach(tr => tr.classList.toggle("mark", NOW != null && Math.abs(+tr.dataset.t - NOW) < 0.5));
 }
+$("#toReport2").onclick = e => { e.preventDefault(); $("#toReport").click(); };
 $("#toReport").onclick = () => { if (selTrip != null) { $("#repTrip").value = selTrip; setPage("log"); } };
 $("#toDriver").onclick = () => { if (selTrip != null) { $("#drTrip").value = selTrip; setPage("driver"); } };
 /* 운행번호 선택기: 관제·기사 앱·리포트가 같은 '지금 고른 운행'(selTrip)을 쓴다 */
@@ -1299,7 +1301,6 @@ async function showTrip(trip) {
     (prop ? chip("알림", prop.length, "info") + (mgr.length ? chip("관리자 대기열", mgr.length) : "") : "") +
     (showRule ? chip("현행 규칙 알림", rule.length) : "") +
     (P ? chip(`${esc(P.label || "모델")} 알림`, pt ? model.length : "예측 없음", "", P.sealed_dropped ? `평가 구간 운행 예측 ${P.sealed_dropped}개는 뺌` : "") : "") +
-    (meta.krw_gen ? chip("손실 어림", `${fwon(meta.krw_gen)}`, "", `일반 거래처 기준 · 검수형 급식 ${fwon(meta.krw_sch)}`) : "") +
     (S.setup?.length ? chip("출발 설정 점검", S.setup.map(x => `${x.ch}채널`).join("·"), "info") : "") +
     (meta.always ? chip("내내 범위 밖 칸", "있음") : "") + (DS.real ? "" : chip("대응 필요 사건(정답)", S.events.filter(e => e.needs_action).length));
   $("#tripLegend").innerHTML = chs.map(ch => `<span><i style="background:${cols[ch]}"></i>${ch}채널 ${esc(S.ch[ch].usage)}</span>`).join("") +
@@ -1393,15 +1394,13 @@ function renderTripAlerts(S, rule, prop, mgr, showRule) {
 }
 function renderTripEvents(S) {
   const bad = Object.keys(S.ch).flatMap(ch => (S.ch[ch].bad || []).map(b => `${ch}채널 ${b.t.toFixed(0)}분 ${b.v}`));
-  $("#evTitle").textContent = S.events.length ? "이 운행의 사건(가상데이터 정답)" : "이 운행의 이탈";
+  const hasEv = S.events.length > 0; $("#evCard").hidden = !hasEv && !bad.length;   /* 실데이터 이탈 표는 운행 리포트의 '이탈별 내역'과 같아 관제에서 뺌 */
+  $("#evTitle").textContent = hasEv ? "이 운행의 사건(가상데이터 정답)" : "센서 이상값";
   $("#tripEvents").innerHTML = (S.events.length ? `<table><thead><tr><th>사건</th><th>칸</th><th class="num">시작~끝(분)</th><th>대응 필요</th><th class="num">최대 초과</th></tr></thead><tbody>` +
     S.events.map(e => `<tr><td>${esc(e.name)}${e.group ? `<div class="small muted">${esc(e.group)}</div>` : ""}</td><td>${e.ch}</td>
       <td class="num">${f1(e.onset_min)}~${f1(e.end_min)}</td><td>${e.needs_action ? `<span class="badge b-action">예</span>` : `<span class="muted">아니오</span>`}</td>
       <td class="num">${e.max_excess_c != null ? f1(e.max_excess_c) + "℃" : "—"}</td></tr>`).join("") + `</tbody></table>`
-    : S.long?.length ? table(["칸", "구분", "시작~끝(분)", "길이(분)", "공기 ℃·분"], S.long.map(e => [`${e.ch}채널 ${KIND[e.kind] || ""}`,
-        e.precool ? "예냉 구간(평가 제외)" : e.long ? `긴 이탈(${e.D}분 이상)` : e.censored ? "길이 모름(운행 끝)" : "짧은 이탈", `${e.start_m}~${e.end_m}`, e.length, e.dev_cm != null ? Math.round(e.dev_cm) : null]), 2) +
-      `<div class="note">이탈 = 허용 범위 밖 기록. ${CFG().sameEv}분 안에 다시 벗어나면 같은 이탈로 묶습니다.</div>`
-    : `<div class="empty">이탈 없음</div>`) +
+    : "") +
     (bad.length ? `<div class="small" style="margin-top:8px;color:var(--warn)">센서 이상값(그래프에서 뺌): ${esc(bad.slice(0, 10).join(", "))}${bad.length > 10 ? " …" : ""}</div>` : "");
 }
 
@@ -1489,10 +1488,10 @@ function renderLog() {
   const key = {risk: rankKey, loss: t => t.loss || 0, krw: t => t.krw_gen || 0, cold: t => t.cold_min || 0, trip: t => -t.trip}[so];
   rows = [...rows].sort((a, b) => key(b) - key(a));
   $("#lgCount").textContent = `${fint(rows.length)}개 운행`;
-  $("#lgList").innerHTML = rows.length ? `<table><thead><tr><th>운행</th><th>칸 배치</th><th class="num">시간</th><th class="num">긴 이탈</th><th class="num">짧은 이탈</th><th class="num">벗어난 ℃·분</th><th class="num" title="냉장 칸이 허용 하한 아래였던 시간(동결 위험)">냉장 하한 아래</th><th class="num">알림</th><th class="num">손실 어림</th><th>표시</th></tr></thead><tbody>` +
+  $("#lgList").innerHTML = rows.length ? `<table><thead><tr><th>운행</th><th>칸 배치</th><th class="num">시간</th><th class="num">긴 이탈</th><th class="num">짧은 이탈</th><th class="num">벗어난 ℃·분</th><th class="num" title="냉장 칸이 허용 하한 아래였던 시간(동결 위험)">냉장 하한 아래</th><th class="num">손실 어림</th><th>표시</th></tr></thead><tbody>` +
     rows.slice(0, LG_N).map(t => `<tr class="pick ${t.trip === +$("#repTrip").value ? "sel" : ""}" data-trip="${t.trip}" style="${hasSeries(t.trip) ? "" : "opacity:.55"}">
       <td><b>${t.trip}</b></td><td class="small">${esc(t.layout)}</td><td class="num">${f1(t.dur_h)}h</td><td class="num ${t.n_long ? "t-out" : ""}">${t.n_long ?? "—"}</td><td class="num">${t.n_short ?? "—"}</td>
-      <td class="num">${fint(t.loss)}</td><td class="num" style="${t.cold_min ? "color:var(--tC);font-weight:600" : ""}">${t.cold_min ? fint(t.cold_min) + "분" : "—"}</td><td class="num" title="현행 규칙 ${t.n_rule ?? "—"}건">${nProp(t) ?? t.n_rule ?? "—"}</td><td class="num">${t.krw_gen != null ? fwon(t.krw_gen) : "—"}</td>
+      <td class="num">${fint(t.loss)}</td><td class="num" style="${t.cold_min ? "color:var(--tC);font-weight:600" : ""}">${t.cold_min ? fint(t.cold_min) + "분" : "—"}</td><td class="num">${t.krw_gen != null ? fwon(t.krw_gen) : "—"}</td>
       <td>${flags(t)}${t.has_err ? ` <span class="badge b-error">센서 이상값</span>` : ""}</td></tr>`).join("") + `</tbody></table>`
     : `<div class="empty">맞는 운행이 없습니다</div>`;
   $("#lgMore").innerHTML = ""; if (rows.length > LG_N) $("#lgList").insertAdjacentHTML("beforeend", `<div class="small muted" id="lgMoreS" style="padding:8px">${fint(LG_N)}개 표시 · 내리면 나머지 ${fint(rows.length - LG_N)}개가 이어서 나옵니다</div>`);
@@ -1513,10 +1512,9 @@ async function renderReport() {
   const ev = (S.long || []).filter(e => e.grp);
   const krw = sc === "gen" ? meta.krw_gen : meta.krw_sch;
   const nLong = (S.long || []).filter(e => e.long && !e.precool).length;
-  const nAl = (propOf(S) || []).length;
   $("#repBody").innerHTML = `<div class="hd"><div><div class="small muted">운행 뒤 온도 리포트</div><b>운행 ${trip}</b></div><div class="small muted">${esc(meta.layout ?? "")} · ${f1(meta.dur_h)}시간 · ${sc === "gen" ? "일반 거래처" : "검수형 급식"} 기준</div></div>
     <div class="kpis">${kpi("오래 이어진 이탈", `${nLong}건`, `${LONG_TXT()} 이상`)}${kpi("벗어난 ℃·분", fint(meta.loss), `운행 중 ${fint(meta.loss1)} · 종료 직전 ${fint(meta.loss2)}`)}
-      ${kpi("추정 손실", krw != null ? fwon(krw) : "—", "화물 온도 변화 → 품목 피해 → 원(어림)")}${S.prop ? kpi("운행 중 알림", `${nAl}건`, "관제·기사") : ""}${meta.always ? kpi("설정 문제 칸", "있음", "운행 내내 범위 밖 — 손실과 따로 관리") : ""}</div>
+      ${kpi("추정 손실", krw != null ? fwon(krw) : "—", "화물 온도 변화 → 품목 피해 → 원(어림)")}${meta.always ? kpi("설정 문제 칸", "있음", "운행 내내 범위 밖 — 손실과 따로 관리") : ""}</div>
     <div class="chartbox" style="height:220px;margin-top:12px"><canvas id="repChart"></canvas></div>
     <div class="sec">이탈별 내역</div>` +
     (ev.length ? table(["칸", "구분", "시각(분)", "길이(분)", "공기 ℃·분", "추정 손실"], ev.map(e => [`${e.ch}채널 ${KIND[e.kind] || ""}`, GRP[e.grp] || e.grp, `${e.start_m}~${e.end_m}`, e.length,
