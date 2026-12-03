@@ -102,7 +102,7 @@ th{font-weight:600;color:var(--text2);text-align:left;background:var(--bg);paddi
 td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums} td.num{white-space:nowrap} tr.grp td{background:var(--bg);padding-top:10px;font-size:12px;border-top:2px solid var(--line)} tr.grp .chip{font-size:11px;margin-left:4px} #mtKrw td{white-space:nowrap}
 tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{background:var(--accent-soft)}
-tr.future{opacity:.3}
+tr.future{opacity:.3} .morebar{margin-top:6px;text-align:center} .morebar:empty{display:none}
 .optc3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px} @media (max-width:900px){.optc3{grid-template-columns:minmax(0,1fr)}}
 .optc{position:relative;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
 .optc:hover{border-color:var(--accent)} .optc.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset} .optc .nm{font-size:17px} .optc .aic{align-self:flex-start;font-size:11px;font-weight:600;padding:1px 8px;border-radius:9px;background:var(--new-soft);color:var(--new)} .optc .aic.off{background:var(--bg);color:var(--text2)}
@@ -503,14 +503,14 @@ try {
   <div class="card" id="setupCard" data-pltab="setup" hidden><h2>출발 직후 설정 점검 대상</h2>
     <div class="sub">출발 후 <span data-bind="setupMin">30</span>분 동안 기록이 모두 허용 범위 밖이고, 범위에서 <span data-bind="setupGap">2</span>℃ 넘게 떨어진 칸입니다. 대부분 냉동기 설정온도나 운전 모드가 화물과 맞지 않는 경우로 보입니다(데이터에 모드 기록은 없음). 출발 전에 바로잡으면 운행 내내 범위 밖인 상황을 막을 수 있습니다. 줄을 누르면 관제에서 열립니다.</div>
     <div class="kpis" id="planSetupKpis"></div>
-    <div class="scroll" id="planSetup" style="margin-top:10px;max-height:300px"></div>
+    <div id="planSetup" style="margin-top:10px"></div>
     <div style="margin-top:8px"><a class="ev" data-go="setupPerf">근거 · 출발 설정 점검 성능 →</a></div></div>
   <div class="card" id="coldCard" data-pltab="cold" hidden><h2>추운 날 동결 점검 — 냉장 칸</h2>
     <div class="sub">냉장 화물, 특히 엽채(상추·시금치)는 <span data-bind="freeze">−0.3</span>℃ 아래에서 겉잎이 얼어 상품 가치를 잃습니다. 과열보다 눈에 덜 띄지만 시뮬레이터에서는 <span data-bind="freezeTxt">냉장 배송 돈 손실의 큰 몫이 여기서 나왔습니다</span>. 출발 전에는 외기 예보로, 운행 중에는 '너무 차가움' 알림으로 잡습니다.</div>
     <div class="kpis" id="coldKpis"></div>
     <div class="g2 svc1" style="margin-top:10px">
       <div data-v="res"><div class="sec">외기별 동결 피해 — 시뮬레이터, 지금 방식 배차</div><div id="coldAmb" style="overflow:auto"></div></div>
-      <div><div class="sec">실데이터: 냉장 칸이 하한 아래로 오래 내려간 운행 (누르면 관제에서 열림)</div><div class="scroll" id="coldList" style="max-height:260px"></div></div></div>
+      <div><div class="sec">실데이터: 냉장 칸이 하한 아래로 오래 내려간 운행 (누르면 관제에서 열림)</div><div id="coldList"></div></div></div>
     <div class="note"><b>출발 전 점검(제안)</b>: 외기 예보 0℃ 이하 + 냉장 칸이면 ① 설정온도·운전 모드가 냉장 범위인지(냉동 모드 아닌지) ② 난방 모드가 있는 차는 켜 두기 [가정: 난방 장착 여부는 차마다 다르고 아직 확인 전].
       실데이터에는 날짜·외기가 없어 외기와의 관계는 시뮬레이터로만 봅니다. <span data-bind="freeze">−0.3</span>℃ = 엽채 동결점(손실 경로 D).</div>
     <div style="margin-top:8px"><a class="ev" data-go="loss">근거 · 손실 경로별 몫 →</a> <a class="ev" data-go="driver">기사 앱 · 너무 차가움 카드 →</a></div></div>
@@ -1232,6 +1232,14 @@ function renderPlanSum() {
     tile("cold", kpi("추운 날 동결 점검 대상", C ? `${fint(C.n_03_10)}칸` : "—", C ? `냉장 칸이 ${cT(CFG().freeze)}℃ 아래 10분 넘게 · −5℃ 아래 ${fint(C.n_deep)}칸` : "냉장 칸 기록 없음"));
   $$("#plSum .kpi").forEach(x => { x.onclick = () => planTab(x.dataset.t); x.onkeydown = e => { if (e.key === "Enter") planTab(x.dataset.t); }; x.classList.toggle("on", x.dataset.t === PL_TAB); });
 }
+/* 긴 표: 안쪽 스크롤 상자 대신 앞 줄만 보이고 '더 보기'로 이어서 펼침 */
+function clipRows(box, step = 15) {
+  if (!box) return; const rows = [...box.querySelectorAll("tbody tr")]; let n = step;
+  const bar = document.createElement("div"); bar.className = "morebar";
+  const draw = () => { rows.forEach((r, i) => r.hidden = i >= n); bar.innerHTML = rows.length > n ? `<button class="btn">더 보기 · ${fint(Math.min(20, rows.length - n))}개 더 (남은 ${fint(rows.length - n)}개)</button>` : rows.length > step ? `<button class="btn">접기</button>` : ""; };
+  bar.onclick = e => { if (!e.target.closest("button")) return; n = rows.length > n ? n + 20 : step; draw(); };
+  box.appendChild(bar); draw();
+}
 let LIVE_TRIP = null;   /* 관제 그래프에 지금 보이는 운행 */
 async function showTrip(trip) {
   selTrip = trip; LIVE_TRIP = trip; if ($("#tpIn")) $("#tpIn").value = trip;
@@ -1744,7 +1752,7 @@ function renderCold() {
     L.map(r => `<tr class="pick" data-trip="${r.trip}"><td><b>${r.trip}</b></td><td>${r.ch}채널</td><td class="num t-out">${f1(r.tmin)}℃</td><td class="num">${r.lo == null ? "—" : f1(r.lo) + "℃"}</td><td class="num">${fint(r.mlo)}분</td><td class="num">${fint(r.m03)}분</td>
       <td class="small">${r.setup ? `<span class="badge b-stale">출발 설정 점검</span>` : r.tmin < -5 ? `<span class="badge b-unknown">냉동처럼 운전</span>` : "운행 중 과냉"}</td></tr>`).join("") + `</tbody></table>`
     : `<div class="empty">없음</div>`;
-  $$("#coldList tr.pick").forEach(tr => tr.onclick = () => openTrip(+tr.dataset.trip));
+  $$("#coldList tr.pick").forEach(tr => tr.onclick = () => openTrip(+tr.dataset.trip)); clipRows($("#coldList"));
 }
 let fleetChart = null, RT_TYPE = null;
 function renderPlan() {
@@ -1760,7 +1768,7 @@ function renderPlan() {
       <td class="num t-out">${f1(s.med)}℃</td><td class="num">${s.med > s.hi ? `상한보다 ${f1(s.med - s.hi)}℃ 높음` : `하한보다 ${f1(s.lo - s.med)}℃ 낮음`}</td>
       <td class="small">${s.med > s.hi ? "냉동기 설정온도·모드 확인" : "설정온도 올리기(냉장인데 냉동 모드?)"}</td></tr>`).join("") + `</tbody></table>` +
     (su.length > 300 ? `<div class="small muted" style="padding:6px">앞 300개만 보임</div>` : "") : `<div class="empty">없음</div>`;
-  $$("#planSetup tr.pick").forEach(tr => tr.onclick = () => openTrip(+tr.dataset.trip, +tr.dataset.t));
+  $$("#planSetup tr.pick").forEach(tr => tr.onclick = () => openTrip(+tr.dataset.trip, +tr.dataset.t)); clipRows($("#planSetup"));
   renderCold(); renderRecovery(); drawFleet(); renderRecommender(); renderRiseGrid(); renderPlanSum();
   renderDemo();   /* 권고 배지·기본 오른쪽 방식은 데이터(ops.route)에 달려 있어 데이터가 늦게 와도 다시 그림 */
 }
@@ -2797,7 +2805,7 @@ $("#tourX").onclick = endTour;
 Chart.defaults.color = css("--text2"); Chart.defaults.borderColor = css("--line");
 Chart.defaults.font.family = '"Pretendard","Malgun Gothic",system-ui,sans-serif';
 const startPage = location.hash.slice(1);
-setPage(PAGES[startPage] ? startPage : "glance");
+setPage(PAGES[startPage] || MOVED[startPage] ? startPage : "glance");   /* 옛 주소·바로 가기(#alerts·#coldCheck 등)도 처음 열 때 그 자리로 */
 loadDatasets().catch(e => { $("#triplist").innerHTML = `<div class="err">${esc(e.message)}</div>`; });
 </script>
 </body>
