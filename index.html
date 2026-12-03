@@ -102,7 +102,7 @@ th{font-weight:600;color:var(--text2);text-align:left;background:var(--bg);paddi
 td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums} td.num{white-space:nowrap} tr.grp td{background:var(--bg);padding-top:10px;font-size:12px;border-top:2px solid var(--line)} tr.grp .chip{font-size:11px;margin-left:4px} #mtKrw td{white-space:nowrap}
 tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{background:var(--accent-soft)}
-tr.future{opacity:.3}
+tr.future{opacity:.3} .al2{display:grid;grid-template-columns:minmax(240px,3fr) minmax(0,9fr);gap:20px;align-items:start} @media (max-width:1100px){.al2{grid-template-columns:minmax(0,1fr)}}
 .thrd{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px} .thrd .rd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:6px} .thrd .rd span{font-size:12px;color:var(--text2)} .thrd .rd b{display:block;font-size:18px;color:var(--text)} .thrd .rd em{display:block;font-style:normal;font-size:11px} #p-live [data-lvtab][hidden]{display:none!important} #lvTabs small{font-weight:400;font-size:11px} .morebar{margin-top:6px;text-align:center} .morebar:empty{display:none}
 .optc3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px} @media (max-width:900px){.optc3{grid-template-columns:minmax(0,1fr)}}
 .optc{position:relative;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
@@ -372,7 +372,10 @@ try {
 <div class="wrap" id="alertSec" data-lvtab="log" hidden style="padding-top:4px">
   <div class="kpis" id="alTop"></div>
   <div class="card"><h2>알림 기록과 종류별 수</h2>
-    <div class="tabs" id="alTabs"><span data-t="log" class="on">알림 기록</span><span data-t="count">종류별 알림 수</span></div>
+    <div class="al2">
+    <div id="alPaneCount"><div class="sec" style="margin-top:0">종류별 알림 수 · 10시간당</div><div class="small muted">막대를 누르면 오른쪽 기록이 그 종류만 보입니다(다시 누르면 전체)</div>
+      <div class="chartbox" style="height:240px;margin-top:6px"><canvas id="alChart"></canvas></div>
+      <div style="margin-top:6px"><a class="ev" data-go="impact">근거 · 현행 규칙 대비 경보 수와 포착률 →</a></div></div>
     <div id="alPaneLog">
       <div class="sub">이 데이터의 모든 운행에서 제안 체계가 낸 알림입니다. 줄을 누르면 '운행 보기' 탭에서 그 운행을 열고 알림 시각을 표시합니다.</div>
       <div class="toolbar" style="margin-bottom:8px">
@@ -381,9 +384,7 @@ try {
         <input id="alQ" type="number" placeholder="운행번호" style="width:120px"><span id="alCount" class="small muted"></span></div>
       <div class="scroll" id="alList" style="max-height:560px"></div>
       <div id="alMore" style="margin-top:6px"></div></div>
-    <div id="alPaneCount" hidden><div class="sub">10시간당 알림 수 · 이 데이터 기준</div>
-      <div class="chartbox" style="height:220px"><canvas id="alChart"></canvas></div>
-      <div style="margin-top:6px"><a class="ev" data-go="impact">근거 · 현행 규칙 대비 경보 수와 포착률 →</a></div></div></div>
+    </div></div>
 </div>
 <div class="wrap" id="rankSec" data-lvtab="rank" hidden style="padding-top:4px">
   <div class="card" id="rankCard" style="padding:0;overflow:hidden">
@@ -1455,13 +1456,13 @@ function renderAlerts() {
   $$("#alList [data-rep]").forEach(a => a.onclick = e => { e.stopPropagation(); openReport(+a.dataset.rep); });
   if (alChart) alChart.destroy();
   const cnt = A.types.map(t => disp.filter(r => r.typ === t).length * h10);
-  alChart = new Chart($("#alChart"), {type: "bar", data: {labels: A.types.map(tname), datasets: [{data: cnt, backgroundColor: A.types.map(tcol)}]},
+  alChart = new Chart($("#alChart"), {type: "bar", data: {labels: A.types.map(tname), datasets: [{data: cnt, backgroundColor: A.types.map(t => !ty || t === ty ? tcol(t) : tcol(t) + "40")}]},
     options: {animation: false, maintainAspectRatio: false, indexAxis: "y", scales: {x: {title: {display: true, text: "10시간당 알림"}, min: 0}},
-      plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => `${f1(c.raw)}건 / 10시간`}}}}});
+      plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => `${f1(c.raw)}건 / 10시간 · 누르면 이 종류만`}}},
+      onHover: (e, els) => { e.native.target.style.cursor = els.length ? "pointer" : "default"; },
+      onClick: (e, els) => { if (!els.length) return; const t = A.types[els[0].index]; setTimeout(() => { $("#alType").value = $("#alType").value === t ? "" : t; AL_N = 200; renderAlerts(); }, 0); }}});
 }
 ["#alType", "#alWho"].forEach(s => $(s).onchange = () => { AL_N = 200; renderAlerts(); });
-$$("#alTabs span").forEach(t => t.onclick = () => { const c = t.dataset.t === "count"; $$("#alTabs span").forEach(x => x.classList.toggle("on", x === t));
-  $("#alPaneLog").hidden = c; $("#alPaneCount").hidden = !c; if (c && alChart) alChart.resize(); });
 $("#alQ").oninput = () => { AL_N = 200; renderAlerts(); };
 
 // ========== 운행일지 + 운행 리포트 ==========
