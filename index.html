@@ -102,7 +102,11 @@ th{font-weight:600;color:var(--text2);text-align:left;background:var(--bg);paddi
 td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums} td.num{white-space:nowrap} tr.grp td{background:var(--bg);padding-top:10px;font-size:12px;border-top:2px solid var(--line)} tr.grp .chip{font-size:11px;margin-left:4px} #mtKrw td{white-space:nowrap}
 tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{background:var(--accent-soft)}
-tr.future{opacity:.3} .al2{display:grid;grid-template-columns:minmax(240px,3fr) minmax(0,9fr);gap:20px;align-items:start} @media (max-width:1100px){.al2{grid-template-columns:minmax(0,1fr)}}
+tr.future{opacity:.3}
+/* 칸 길이 맞추기: 한국어는 단어 중간에서 줄바꿈하지 않음, 숫자 상자는 개수만큼 한 줄에, 나란한 카드는 같은 높이 */
+body{word-break:keep-all;overflow-wrap:break-word}
+.kpis:has(>.kpi:nth-child(2):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 10px)/2)),1fr))} .kpis:has(>.kpi:nth-child(3):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 20px)/3)),1fr))} .kpis:has(>.kpi:nth-child(4):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 30px)/4)),1fr))} .kpis:has(>.kpi:nth-child(5):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 40px)/5)),1fr))} .kpis:has(>.kpi:nth-child(6):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 20px)/3)),1fr))}
+@media (max-width:700px){.card table{min-width:560px} .card{overflow-x:auto}} .g2.eqh{align-items:stretch} #p-driver .split2{align-items:stretch} #drCards.pcards{align-items:stretch} .kpis .kpi .v{font-size:clamp(18px,1.55vw,22px)} .hero .kpi .v{font-size:clamp(20px,1.8vw,26px)} #bgK{grid-template-columns:repeat(6,minmax(0,1fr))} #bgK>.kpi{grid-column:span 2} #bgK>.kpi:nth-child(4):nth-last-child(2), #bgK>.kpi:nth-child(5):last-child{grid-column:span 3} @media (max-width:1399px){#repBody .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}} .al2{display:grid;grid-template-columns:minmax(240px,3fr) minmax(0,9fr);gap:20px;align-items:start} @media (max-width:1100px){.al2{grid-template-columns:minmax(0,1fr)}}
 .thrd{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px} .thrd .rd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:6px} .thrd .rd span{font-size:12px;color:var(--text2)} .thrd .rd b{display:block;font-size:18px;color:var(--text)} .thrd .rd em{display:block;font-style:normal;font-size:11px} #p-live [data-lvtab][hidden]{display:none!important} #lvTabs small{font-weight:400;font-size:11px} .morebar{margin-top:6px;text-align:center} .morebar:empty{display:none}
 .optc3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px} @media (max-width:900px){.optc3{grid-template-columns:minmax(0,1fr)}}
 .optc{position:relative;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
@@ -111,8 +115,8 @@ tr.future{opacity:.3} .al2{display:grid;grid-template-columns:minmax(240px,3fr) 
 .thgrid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px;align-items:start} @media (max-width:1100px){.thgrid{grid-template-columns:minmax(0,1fr)}} .thk{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px} .calc.knobs{flex-direction:column;align-items:flex-start;flex-wrap:nowrap;gap:2px} .calc.knobs label{align-items:flex-start;font-size:13px;color:var(--text)} .knobs select{min-width:170px} .knobs .small{text-align:left} .knobs label{font-weight:600} .knobs .small{margin:-4px 0 8px}
 .rec2{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:16px;align-items:center;margin-top:6px} @media (max-width:1100px){.rec2{grid-template-columns:minmax(0,1fr)}}
 #p-plan [data-pltab][hidden]{display:none!important} .plsum{margin-bottom:10px} .plsum .kpi{cursor:pointer;transition:border-color .15s} .plsum .kpi:hover{border-color:var(--accent)} .plsum .kpi.on{border-color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
-.lr2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start} .lr2 #repCard{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
-.lr2 #lgList{max-height:calc(100vh - 330px)!important} .lr2 #lgList th:nth-child(3), .lr2 #lgList td:nth-child(3), .lr2 #lgList th:nth-child(5), .lr2 #lgList td:nth-child(5), .lr2 #lgList th:nth-child(7), .lr2 #lgList td:nth-child(7){display:none} .lr2 #lgList th, .lr2 #lgList td:not(:last-child){white-space:nowrap}
+.lr2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start} .lr2{align-items:stretch} .lr2>.card:first-child{display:flex;flex-direction:column} .lr2 #repCard{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.lr2 #lgList{flex:1 1 0;min-height:420px;max-height:none!important} .lr2 #lgList th:nth-child(3), .lr2 #lgList td:nth-child(3), .lr2 #lgList th:nth-child(5), .lr2 #lgList td:nth-child(5), .lr2 #lgList th:nth-child(7), .lr2 #lgList td:nth-child(7){display:none} .lr2 #lgList th, .lr2 #lgList td:not(:last-child){white-space:nowrap}
 .lr3{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start;margin-top:8px} .lr3-l .calc{flex-direction:column;align-items:flex-start}
 @media (max-width:1100px){.lr2,.lr3{grid-template-columns:minmax(0,1fr)} .lr2 #repCard{position:static;max-height:none}}
 .trippick{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap} .trippick input{width:100px;padding:3px 8px} .trippick .btn{padding:3px 10px}
@@ -136,7 +140,7 @@ th,td{word-break:keep-all;overflow-wrap:anywhere}   /* 한글은 띄어쓰기에
 .kpi .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpi .k{font-size:12px;color:var(--text2)}
 .kpi .d{font-size:12px;margin-top:2px}
-.hero{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
 .hero .kpi{padding:14px}
 .hero .v{font-size:26px}
 .hero .arrow{color:var(--text2);font-weight:400;font-size:18px;margin:0 4px}
@@ -413,20 +417,20 @@ try {
   </div>
   </div>
   <div class="sec" id="logSummary" style="margin-top:18px">운행 후 요약 지표</div>
-  <div class="card" data-v="res"><h2>벗어난 양·긴 이탈 지표</h2>
-    <div class="sub">'범위 밖 기록의 비율'은 설정이 잘못돼 운행 내내 범위 밖인 칸 때문에 크게 부풀려집니다. 그래서 벗어난 양(℃·분)과 긴 이탈 수로 봅니다(위에서 고른 데이터).</div>
-    <div id="mtInd" style="overflow:auto"></div></div>
-  <div class="card"><h2>칸 배치별 품질</h2>
-    <div class="sub">칸 배치(1·2채널 용도)별로 묶은 값입니다. 데이터에 차량·기사 정보가 없어서 칸 배치로 대신했고, 실제 서비스에서는 같은 표를 차량·기사·그룹별로 냅니다.</div>
-    <div id="mtLayout" style="overflow:auto"></div></div>
-  <div class="g2">
-    <div class="card"><h2>기록 품질</h2>
-      <div class="sub">기록이 빠지거나 늦으면 경보도 늦습니다. 칸 운행 중 각 문제가 한 번이라도 있었던 비율입니다.</div>
-      <div id="mtQual" style="overflow:auto"></div></div>
-    <div class="card"><h2>100운행당 손실 어림</h2>
+  <div class="card"><h2>100운행당 손실 어림</h2>
       <div class="sub">벗어난 공기 ℃·분을 화물 손실 금액으로 바꾼 값입니다(운행당 화물 <span data-bind="cargo">—</span> 기준, 괄호 = 가정 8개를 함께 바꿔 본 90% 범위).</div>
       <div id="mtKrw" style="overflow:auto"></div>
       <div style="margin-top:8px"><a class="ev" data-go="loss">근거 · 손실 금액 환산 3단계와 누가 내나 →</a></div></div>
+  <div class="card"><h2>칸 배치별 품질</h2>
+    <div class="sub">칸 배치(1·2채널 용도)별로 묶은 값입니다. 데이터에 차량·기사 정보가 없어서 칸 배치로 대신했고, 실제 서비스에서는 같은 표를 차량·기사·그룹별로 냅니다.</div>
+    <div id="mtLayout" style="overflow:auto"></div></div>
+  <div class="g2 svc1 eqh">
+    <div class="card" data-v="res"><h2>벗어난 양·긴 이탈 지표</h2>
+    <div class="sub">'범위 밖 기록의 비율'은 설정이 잘못돼 운행 내내 범위 밖인 칸 때문에 크게 부풀려집니다. 그래서 벗어난 양(℃·분)과 긴 이탈 수로 봅니다(위에서 고른 데이터).</div>
+    <div id="mtInd" style="overflow:auto"></div></div>
+    <div class="card"><h2>기록 품질</h2>
+      <div class="sub">기록이 빠지거나 늦으면 경보도 늦습니다. 칸 운행 중 각 문제가 한 번이라도 있었던 비율입니다.</div>
+      <div id="mtQual" style="overflow:auto"></div></div>
   </div>
 </div></section>
 
