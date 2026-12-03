@@ -102,7 +102,7 @@ th{font-weight:600;color:var(--text2);text-align:left;background:var(--bg);paddi
 td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums} td.num{white-space:nowrap} tr.grp td{background:var(--bg);padding-top:10px;font-size:12px;border-top:2px solid var(--line)} tr.grp .chip{font-size:11px;margin-left:4px} #mtKrw td{white-space:nowrap}
 tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{background:var(--accent-soft)}
-tr.future{opacity:.3}
+tr.future{opacity:.3} #p-settings [data-sttab][hidden]{display:none!important}
 /* 칸 길이 맞추기: 한국어는 단어 중간에서 줄바꿈하지 않음, 숫자 상자는 개수만큼 한 줄에, 나란한 카드는 같은 높이 */
 body{word-break:keep-all;overflow-wrap:break-word}
 .kpis:has(>.kpi:nth-child(2):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 10px)/2)),1fr))} .kpis:has(>.kpi:nth-child(3):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 20px)/3)),1fr))} .kpis:has(>.kpi:nth-child(4):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 30px)/4)),1fr))} .kpis:has(>.kpi:nth-child(5):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 40px)/5)),1fr))} .kpis:has(>.kpi:nth-child(6):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 20px)/3)),1fr))}
@@ -131,7 +131,7 @@ html.svc a.ev[data-go="impact"], html.svc a.ev[data-go="sim"], html.svc a.ev[dat
 /* 관제 운행 목록: 왼쪽 칸을 화면 높이에 붙여 두고(오른쪽 상세를 내려도 목록이 보임) 목록이 카드 끝까지 채움 — 창 높이로만 잘려 아래가 비던 문제. 열 제목은 목록을 내려도 남김 */
 @media (min-width:901px){#p-live .split>.col:first-child{position:sticky;top:12px;align-self:start;height:calc(100vh - 24px)} #tripCard{display:flex;flex-direction:column} #triplist{flex:1;min-height:0;max-height:none}}
 #triplist thead th{position:sticky;top:0;z-index:1}
-.chartbox{position:relative;height:320px}
+.chartbox{position:relative;height:320px} .split .col .chartbox:has(>#tripChart){height:250px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
 th,td{word-break:keep-all;overflow-wrap:anywhere}   /* 한글은 띄어쓰기에서만 줄바꿈(글자 단위로 끊기지 않게) */
 .chk{display:inline-flex;align-items:center;gap:6px}
@@ -354,23 +354,24 @@ try {
       <div class="toolbar" style="justify-content:space-between">
         <div><b id="tripTitle" style="font-size:16px">운행을 고르세요</b> <span id="tripMeta" class="small muted"></span></div>
         <div class="toolbar">
-          <button class="btn" id="toReport">운행 리포트</button><button class="btn" id="to3d" title="이 운행의 냉장 칸 기록으로 탑차 안을 재생">3D로 보기</button><button class="btn" id="toDriver">기사 화면</button></div>
+          <label class="small muted noprint" data-v="res" title="연구용: 현행 규칙이나 학습한 모델을 같은 그래프에 겹쳐 봅니다" style="flex-direction:row;align-items:center;gap:4px">겹쳐 보기 <select id="cmpSel" style="width:130px;flex:none"><option value="">없음</option><option value="rule">현행 규칙</option></select></label><button class="btn" id="toReport">운행 리포트</button><button class="btn" id="to3d" title="이 운행의 냉장 칸 기록으로 탑차 안을 재생">3D로 보기</button><button class="btn" id="toDriver">기사 화면</button></div>
       </div>
       <div class="chips" id="tripKpis"></div>
       <div class="legend" id="tripLegend"></div>
       <div class="chartbox"><canvas id="tripChart"></canvas></div>
-      <div class="chartbox" id="laneWrap" style="height:120px;margin-top:2px"><canvas id="laneChart"></canvas></div>
+      <div class="chartbox" id="laneWrap" style="height:100px;margin-top:2px"><canvas id="laneChart"></canvas></div>
       <div class="legend" id="laneLegend"></div>
-      <div class="noprint" data-v="res" style="text-align:right;margin-top:4px"><label class="small muted" title="연구용: 현행 규칙이나 학습한 모델을 같은 그래프에 겹쳐 봅니다">겹쳐 보기 <select id="cmpSel" style="width:auto"><option value="">없음</option><option value="rule">현행 규칙</option></select></label></div>
-      <div id="cumBox" style="display:none;margin-top:6px"><div class="small muted">누적 온도 이탈 = 벗어난 온도 × 분(공기 ℃·분)을 운행 처음부터 더한 값입니다(참고용). 누적 노출 알림은 이탈 하나 안에서 이 값이 문턱의 배수를 넘을 때마다 울립니다.</div>
-        <div class="chartbox" style="height:110px"><canvas id="cumChart"></canvas></div></div>
-      <div id="scoreBox" style="display:none;margin-top:6px"><div class="small muted">모델 위험 점수(0~1, 점선 = 알림 문턱) — 연구용 겹쳐 보기</div>
-        <div class="chartbox" style="height:120px"><canvas id="scoreChart"></canvas></div></div>
     </div>
     <div class="card"><h2>이 운행의 알림</h2><div class="sub" id="alSub"></div>
       <div class="scroll" style="max-height:300px" id="tripAlerts"></div></div>
     <div class="card"><h2 id="evTitle">이 운행의 이탈</h2>
       <div class="scroll" style="max-height:260px;margin-top:8px" id="tripEvents"></div></div>
+    <div class="card" id="refCard"><h2>참고 그래프 <span class="small muted" style="font-weight:400">누적 온도 이탈</span></h2>
+      <div id="cumBox" style="display:none;margin-top:6px"><div class="small muted">누적 온도 이탈 = 벗어난 온도 × 분(공기 ℃·분)을 운행 처음부터 더한 값입니다(참고용). 누적 노출 알림은 이탈 하나 안에서 이 값이 문턱의 배수를 넘을 때마다 울립니다.</div>
+        <div class="chartbox" style="height:110px"><canvas id="cumChart"></canvas></div></div>
+      <div id="scoreBox" style="display:none;margin-top:6px"><div class="small muted">모델 위험 점수(0~1, 점선 = 알림 문턱) — 연구용 겹쳐 보기</div>
+        <div class="chartbox" style="height:120px"><canvas id="scoreChart"></canvas></div></div>
+    </div>
   </div>
 </div>
 <div class="wrap" id="alertSec" data-lvtab="log" hidden style="padding-top:4px">
@@ -439,7 +440,8 @@ try {
 
 <!-- 경보 설정 -->
 <section class="page" id="p-settings"><div class="wrap">
-  <div class="card"><h2>알림 민감도 고르기</h2>
+  <div class="tabs" id="stTabs" style="margin:0"><span data-t="sens" class="on">알림 민감도 고르기</span><span data-t="rules">경보 규칙 · 처리 흐름</span></div>
+  <div class="card" data-sttab="sens"><h2>알림 민감도 고르기</h2>
     <div class="sub">알림을 자주 보내면 놓치는 이탈이 줄고, 덜 보내면 기사·관제가 덜 시달립니다. 거래처에 맞는 수준을 하나 고르면 관제·기사 앱·리포트 화면이 모두 그 설정으로 바뀝니다. 숫자는 같은 실운행 기록에 설정마다 적용해 본 결과입니다.</div>
     <div class="small" id="thCur" style="margin:8px 0"></div>
     <div class="optc3" id="thPre"></div>
@@ -456,11 +458,11 @@ try {
     </div>
     <div class="note" data-v="res">검증 구간(운행번호 <span data-bind="splitVal">60~80%</span>, <span data-bind="nval">—</span>운행)에서 계산했고, 보류해 둔 평가 구간은 쓰지 않았습니다. 알림 수 = 같은 칸 <span data-bind="mergeMin">10</span>분 병합 뒤 관제 화면에 뜨는 수. 포착 = 긴 이탈 시작 <span data-bind="lead">10</span>분 전부터 시작 뒤 절반 사이에 알림이 있었던 비율(사전 등록 정의). 지속 분은 냉장 기준이며 냉동은 <span data-bind="bdiff">—</span>분 더 깁니다. 출발 설정 점검 뒤 같은 칸 알림은 관리자 대기열로 따로 셉니다.</div>
     <div style="margin-top:6px"><a class="ev" data-go="impact">근거 · 도입 효과(현행 대비) →</a></div></div>
-  <div class="card"><h2>경보 규칙</h2>
+  <div class="card" id="rulesCard" data-sttab="rules" hidden><h2>경보 규칙</h2>
     <div class="sub">현행은 '범위 밖 기록이 1건이라도 나오면 바로 알림, 같은 차량은 <span data-bind="realert">20</span>분 안에 다시 알리지 않음' 규칙 하나입니다. 제안 체계는 알림을 네 종류로 나누고 종류마다 켜지는 조건·문턱·받는 사람을 정합니다. 예고 모델은 학습 구간(<span data-bind="splitTrain">0~60%</span>)에서 학습했고 문턱은 검증 구간(<span data-bind="splitVal">60~80%</span>)에서 골라, 그 구간의 숫자는 낙관적일 수 있습니다. 최종 판정은 보류해 둔 평가 구간에서 따로 했습니다(도입 효과의 H1).</div>
     <div id="stRules" style="overflow:auto"></div>
     <div class="note">같은 칸에서 <span data-bind="mergeMin">10</span>분 안에 겹친 알림은 하나로 묶습니다. 냉장 칸이 하한 아래로 내려가면 '너무 차가움' 알림이 되고, 할 일은 '설정온도 올리기'입니다.</div></div>
-  <div class="card"><h2>알림 처리 흐름 — 기사 선에서 끝내고, 안 풀리면 관제로</h2>
+  <div class="card" data-sttab="rules" hidden><h2>알림 처리 흐름 — 기사 선에서 끝내고, 안 풀리면 관제로</h2>
     <div class="sub">지금은 알림이 뜨면 관제와 기사가 같이 받고 끝납니다. 제안 흐름은 예고·지속 알림을 먼저 기사에게 보내고, 정해 둔 시간 안에 온도가 돌아오지 않을 때만 관제 화면에 올립니다. 아래 숫자는 실제 온도 기록에서 알림마다 그 시간 뒤 범위 안이었는지 확인한 것입니다.</div>
     <div class="flowrow" id="alFlow"></div>
     <div class="kpis" id="alEsc" style="margin-top:10px"></div>
@@ -795,7 +797,7 @@ let CUR_PAGE = "live";
 /* 사이드바는 운행 흐름 순서, 같은 묶음 화면은 위쪽 탭으로. 산출물에 해당하는 화면은 맨 위에 표시 */
 const GROUPS = {glance: ["glance"], plan: ["plan"], live: ["live"], driver: ["driver"], log: ["log"], settings: ["settings"], impact: ["impact", "sim", "loss", "trust"], data: ["data", "runs"]};
 /* 합친 화면은 새 자리로(옛 주소도 열림), 팀용·3D는 메뉴에 없고 주소·버튼으로만 */
-const MOVED = {setupCheck: ["plan", "setupCard"], coldCheck: ["plan", "coldCard"], alerts: ["live", "alertSec"], rank: ["live", "rankCard"], metrics: ["log", "logSummary"], setupPerf: ["impact", "setupPerfCard"]};
+const MOVED = {rules: ["settings", "rulesCard"], setupCheck: ["plan", "setupCard"], coldCheck: ["plan", "coldCard"], alerts: ["live", "alertSec"], rank: ["live", "rankCard"], metrics: ["log", "logSummary"], setupPerf: ["impact", "setupPerfCard"]};
 let PREV_PAGE = "live";
 const GTITLE = {glance: "한눈에 요약", plan: "출발 전·배차", live: "관제", driver: "기사 앱", log: "리포트", settings: "경보 설정", impact: "근거", data: "팀용"};
 /* 서비스 시안 / 전체 보기. 서비스 시안은 근거 화면(도입 효과·배차 시뮬레이션·손실 금액 환산·신뢰도)을 하위 탭에서 빼고 연구 단서를 숨긴다 */
@@ -829,7 +831,7 @@ function setPage(pg) {
   if (!PAGES[pg] && !MOVED[pg]) pg = "glance";
   if (isSvc() && RES_PAGES.has(pg)) setView("all", true);   /* 근거 화면을 열면 전체 보기로 */
   const mv = MOVED[pg];
-  if (mv) { pg = mv[0]; const el = document.getElementById(mv[1]), tb = el?.closest("[data-pltab]"), tv = el?.closest("[data-lvtab]"); if (tb) PL_TAB = tb.dataset.pltab; else if (tv) LV_TAB = tv.dataset.lvtab; else setTimeout(() => document.getElementById(mv[1])?.scrollIntoView({behavior: "smooth", block: "start"}), 150); }
+  if (mv) { pg = mv[0]; const el = document.getElementById(mv[1]), tb = el?.closest("[data-pltab]"), tv = el?.closest("[data-lvtab]"), ts = el?.closest("[data-sttab]"); if (tb) PL_TAB = tb.dataset.pltab; else if (tv) LV_TAB = tv.dataset.lvtab; else if (ts) ST_TAB = ts.dataset.sttab; else setTimeout(() => document.getElementById(mv[1])?.scrollIntoView({behavior: "smooth", block: "start"}), 150); }
   if (pg !== CUR_PAGE && CUR_PAGE !== "truck3d") PREV_PAGE = CUR_PAGE;
   CUR_PAGE = pg;
   const g = PARENT[pg] || pg;
@@ -849,6 +851,7 @@ function setPage(pg) {
   if (pg === "trust") renderTrust();
   if (pg === "plan") planTab(PL_TAB);
   if (pg === "live") lvTab(LV_TAB);
+  if (pg === "settings") stTab(ST_TAB);
   if (DS) {
     if (pg === "driver") renderDriver();
     if (pg === "live" && selTrip && selTrip !== LIVE_TRIP) showTrip(selTrip);
@@ -873,6 +876,7 @@ function simTab(k) { $$("#simTabs span").forEach(x => x.classList.toggle("on", x
 $$("#simTabs span").forEach(t => t.onclick = () => simTab(t.dataset.t));
 $$("#plTabs span").forEach(t => t.onclick = () => planTab(t.dataset.t));
 $$("#lvTabs span").forEach(t => t.onclick = () => lvTab(t.dataset.t));
+$$("#stTabs span").forEach(t => t.onclick = () => stTab(t.dataset.t));
 document.addEventListener("click", e => { const a = e.target.closest("[data-simgo]"); if (a) { e.preventDefault(); simTab(a.dataset.simgo); } });
 document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); setPage(a.dataset.go); } });
 
@@ -1223,7 +1227,12 @@ function stepTrip(dir, actOnly) {
   if (nx != null) pickTrip(nx);
 }
 /* 출발 전·배차: 위 요약 띠(일마다 숫자 하나) + 탭 세 개(배차 권고·지도 / 출발 설정 점검 / 동결 점검) */
-let PL_TAB = "disp", LV_TAB = "trip";
+let PL_TAB = "disp", LV_TAB = "trip", ST_TAB = "sens";
+/* 경보 설정: 민감도 고르기 / 경보 규칙·처리 흐름(산출물 '경보 로직 명세서'가 그래프 아래 1,200px 밖에 묻히던 것) */
+function stTab(k) {
+  ST_TAB = k; $$("#stTabs span").forEach(x => x.classList.toggle("on", x.dataset.t === k)); $$("#p-settings [data-sttab]").forEach(c => c.hidden = c.dataset.sttab !== k);
+  window.dispatchEvent(new Event("resize"));
+}
 /* 관제: 운행 보기 / 관제 보조 순위 / 알림 기록 탭(한 화면에 쌓여 순위가 맨 아래 묻히던 것) */
 function lvTab(k) {
   LV_TAB = k; $$("#lvTabs span").forEach(x => x.classList.toggle("on", x.dataset.t === k)); $$("#p-live [data-lvtab]").forEach(c => c.hidden = c.dataset.lvtab !== k);
@@ -1322,7 +1331,7 @@ async function showTrip(trip) {
   if (S.long) chs.forEach(ch => lanes.push({label: `${ch}채널 이탈`, bars: S.long.filter(e => String(e.ch) === ch).map(e => ({a: e.start_m, b: e.end_m + 1,
     col: e.precool || e.censored ? LONG_COL.grey : e.long ? LONG_COL.long : LONG_COL.short}))}));
   if (laneChart) laneChart.destroy();
-  $("#laneWrap").style.height = `${26 * lanes.length + 30}px`;
+  $("#laneWrap").style.height = `${22 * lanes.length + 28}px`;
   const xs = {min: X0, max: X1};
   laneChart = new Chart($("#laneChart"), {type: "line", data: {labels: lanes.map(l => l.label), datasets: []}, plugins: [lanePlugin, nowPlugin],
     options: {animation: false, maintainAspectRatio: false, events: [],
@@ -1335,7 +1344,7 @@ async function showTrip(trip) {
     (S.long ? `<span><i class="box" style="background:${LONG_COL.long}"></i>긴 이탈</span><span><i class="box" style="background:${LONG_COL.short}"></i>짧은 이탈</span><span><i class="box" style="background:${LONG_COL.grey}"></i>예냉 구간·길이 모름</span>` : "");
   if (cumChart) { cumChart.destroy(); cumChart = null; }
   const hasCum = chs.some(ch => S.ch[ch].cum);
-  $("#cumBox").style.display = hasCum ? "" : "none";
+  $("#cumBox").style.display = hasCum ? "" : "none"; $("#refCard").hidden = !hasCum && $("#scoreBox").style.display === "none";   /* 그릴 것이 없으면 참고 카드 빼기 */
   if (hasCum) cumChart = new Chart($("#cumChart"), {type: "line", plugins: [nowPlugin],
     data: {datasets: chs.filter(ch => S.ch[ch].cum).map(ch => ({label: `${ch}채널 ${S.ch[ch].usage}`, data: S.t.map((t, i) => ({x: t, y: S.ch[ch].cum[i]})),
       borderColor: cols[ch], backgroundColor: cols[ch], borderWidth: 2, pointRadius: 0, stepped: true}))},
@@ -2524,7 +2533,7 @@ function renderGlance() {
       [G.length && `기준값 조합 <b>${fint(G.length - 1)}</b>개 미리 계산`, `빠른 선택 <b>3</b>가지(민감 · 기본 · 조용히)`]],
   ];
   const deliv = [
-    ["경보 로직 명세서", "알림 네 종류의 켜지는 조건·문턱·받는 사람·할 일, 기사 → 관제 처리 흐름", [["settings", "경보 규칙·처리 흐름"], ["driver", "기사 할 일 카드"]], "시안 완료"],
+    ["경보 로직 명세서", "알림 네 종류의 켜지는 조건·문턱·받는 사람·할 일, 기사 → 관제 처리 흐름", [["rules", "경보 규칙·처리 흐름"], ["driver", "기사 할 일 카드"]], "시안 완료"],
     ["임계값 리포트", "기준값을 바꿀 때 알림 수·포착·대응 여유가 어떻게 바뀌는지, 현행 대비", [["settings", "알림 민감도 고르기"], ["impact", "근거 · 도입 효과"]],
       h1?._구간 === "봉인" ? "최종 판정 반영" : "검증 구간 값 · 최종 판정 대기"],
     ["손실 시나리오", "공기 ℃·분 → 화물 ℃·분 → 원, 거래처 유형별·손실 경로별, 누가 내나", [["loss", "손실 금액 환산"], ["log", "운행 리포트"]], "실데이터(회사 설명 3개월, 날짜 없음) · 가정 단가"],
@@ -2785,7 +2794,7 @@ const TOUR_STEPS = [
     setPage("log"); $("#repTrip").value = C.t.trip; selTrip = C.t.trip; await renderReport(); hl($("#repCard"));
     return `운행이 끝나면 이 운행이 범위를 얼마나, 얼마나 오래 벗어났는지(<b>${fint(C.t.loss)} ℃·분</b>)를 화물 손실로 바꿔 <b>약 ${fwon(C.t.krw_gen)}</b>(일반 거래처 기준)으로 보고합니다. 리포트는 화주에게 인쇄·PDF로 줄 수 있고, 누가 부담하는지는 손실 금액 환산 화면에서 나눠 봅니다.`; }},
   {title: "④ 경보 설정 — 고객사마다 민감도", async run(C) {
-    setPage("settings"); const v = TH_PRE.sens; $("#thA").value = v[0]; $("#thB").value = v[1]; $("#thC").value = v[2]; renderThr(); hl($("#thPre"));
+    ST_TAB = "sens"; setPage("settings"); const v = TH_PRE.sens; $("#thA").value = v[0]; $("#thB").value = v[1]; $("#thC").value = v[2]; renderThr(); hl($("#thPre"));
     const G = DS.ops.company?.thr_grid || [], f = (a, b, c) => G.find(r => !r["현행"] && r.a === a && r.b === b && r.budget === c), P = f(1, 15, 200), S = f(0.8, 10, 100), cur = G.find(r => r["현행"]);
     return P && S && cur ? `검수가 까다로운 고객사(급식 등)라면 '민감하게'를 고릅니다. 알림은 10시간당 <b>${f1(P["경보_10h"])} → ${f1(S["경보_10h"])}건</b>으로 늘지만 위험한 이탈 포착은 <b>${fpct(S["포착률_등록"], 1)}</b>로 오릅니다(현행 규칙: ${f1(cur["경보_10h"])}건, ${fpct(cur["포착률_등록"], 1)}). 이 표가 임계값 리포트입니다.`
       : `고객사마다 기준값을 고르고, 바꾸면 알림 수와 포착이 바로 바뀝니다.`; }},
