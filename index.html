@@ -102,7 +102,7 @@ th{font-weight:600;color:var(--text2);text-align:left;background:var(--bg);paddi
 td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums} td.num{white-space:nowrap} tr.grp td{background:var(--bg);padding-top:10px;font-size:12px;border-top:2px solid var(--line)} tr.grp .chip{font-size:11px;margin-left:4px} #mtKrw td{white-space:nowrap}
 tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{background:var(--accent-soft)}
-tr.future{opacity:.3} #p-settings [data-sttab][hidden]{display:none!important}
+tr.future{opacity:.3} #p-log [data-rptab][hidden]{display:none!important} #logSummary{display:flex;flex-direction:column;gap:16px} #p-settings [data-sttab][hidden]{display:none!important}
 /* 칸 길이 맞추기: 한국어는 단어 중간에서 줄바꿈하지 않음, 숫자 상자는 개수만큼 한 줄에, 나란한 카드는 같은 높이 */
 body{word-break:keep-all;overflow-wrap:break-word}
 .kpis:has(>.kpi:nth-child(2):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 10px)/2)),1fr))} .kpis:has(>.kpi:nth-child(3):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 20px)/3)),1fr))} .kpis:has(>.kpi:nth-child(4):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 30px)/4)),1fr))} .kpis:has(>.kpi:nth-child(5):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 40px)/5)),1fr))} .kpis:has(>.kpi:nth-child(6):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 20px)/3)),1fr))}
@@ -400,7 +400,8 @@ try {
 
 <!-- 운행일지 -->
 <section class="page" id="p-log"><div class="wrap">
-  <div class="lr2">
+  <div class="tabs noprint" id="rpTabs" style="margin:0"><span data-t="trip" class="on">운행 리포트</span><span data-t="sum">운행 후 요약 지표</span></div>
+  <div class="lr2" data-rptab="trip">
   <div class="card noprint"><h2>운행일지</h2>
     <div class="sub">운행마다 온도를 얼마나 지켰는지 한 줄씩 봅니다.</div>
     <div class="toolbar" style="margin-bottom:8px">
@@ -418,7 +419,7 @@ try {
     <div id="repBody"><div class="empty">왼쪽 목록에서 운행을 고르세요</div></div>
   </div>
   </div>
-  <div class="sec" id="logSummary" style="margin-top:18px">운행 후 요약 지표</div>
+  <div id="logSummary" data-rptab="sum" hidden>
   <div class="card"><h2>100운행당 손실 어림</h2>
       <div class="sub">벗어난 공기 ℃·분을 화물 손실 금액으로 바꾼 값입니다(운행당 화물 <span data-bind="cargo">—</span> 기준, 괄호 = 가정 8개를 함께 바꿔 본 90% 범위).</div>
       <div id="mtKrw" style="overflow:auto"></div>
@@ -433,6 +434,7 @@ try {
     <div class="card"><h2>기록 품질</h2>
       <div class="sub">기록이 빠지거나 늦으면 경보도 늦습니다. 칸 운행 중 각 문제가 한 번이라도 있었던 비율입니다.</div>
       <div id="mtQual" style="overflow:auto"></div></div>
+  </div>
   </div>
 </div></section>
 
@@ -832,7 +834,7 @@ function setPage(pg) {
   if (!PAGES[pg] && !MOVED[pg]) pg = "glance";
   if (isSvc() && RES_PAGES.has(pg)) setView("all", true);   /* 근거 화면을 열면 전체 보기로 */
   const mv = MOVED[pg];
-  if (mv) { pg = mv[0]; const el = document.getElementById(mv[1]), tb = el?.closest("[data-pltab]"), tv = el?.closest("[data-lvtab]"), ts = el?.closest("[data-sttab]"); if (tb) PL_TAB = tb.dataset.pltab; else if (tv) LV_TAB = tv.dataset.lvtab; else if (ts) ST_TAB = ts.dataset.sttab; else setTimeout(() => document.getElementById(mv[1])?.scrollIntoView({behavior: "smooth", block: "start"}), 150); }
+  if (mv) { pg = mv[0]; const el = document.getElementById(mv[1]), tb = el?.closest("[data-pltab]"), tv = el?.closest("[data-lvtab]"), ts = el?.closest("[data-sttab]"), tr = el?.closest("[data-rptab]"); if (tb) PL_TAB = tb.dataset.pltab; else if (tv) LV_TAB = tv.dataset.lvtab; else if (ts) ST_TAB = ts.dataset.sttab; else if (tr) RP_TAB = tr.dataset.rptab; else setTimeout(() => document.getElementById(mv[1])?.scrollIntoView({behavior: "smooth", block: "start"}), 150); }
   if (pg !== CUR_PAGE && CUR_PAGE !== "truck3d") PREV_PAGE = CUR_PAGE;
   CUR_PAGE = pg;
   const g = PARENT[pg] || pg;
@@ -853,6 +855,7 @@ function setPage(pg) {
   if (pg === "plan") planTab(PL_TAB);
   if (pg === "live") lvTab(LV_TAB);
   if (pg === "settings") stTab(ST_TAB);
+  if (pg === "log") rpTab(RP_TAB);
   if (DS) {
     if (pg === "driver") renderDriver();
     if (pg === "live" && selTrip && selTrip !== LIVE_TRIP) showTrip(selTrip);
@@ -878,6 +881,7 @@ $$("#simTabs span").forEach(t => t.onclick = () => simTab(t.dataset.t));
 $$("#plTabs span").forEach(t => t.onclick = () => planTab(t.dataset.t));
 $$("#lvTabs span").forEach(t => t.onclick = () => lvTab(t.dataset.t));
 $$("#stTabs span").forEach(t => t.onclick = () => stTab(t.dataset.t));
+$$("#rpTabs span").forEach(t => t.onclick = () => rpTab(t.dataset.t));
 document.addEventListener("click", e => { const a = e.target.closest("[data-simgo]"); if (a) { e.preventDefault(); simTab(a.dataset.simgo); } });
 document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); setPage(a.dataset.go); } });
 
@@ -1204,7 +1208,7 @@ function setNow(v) {
   $$("#tripAlerts tr[data-t]").forEach(tr => tr.classList.toggle("mark", NOW != null && Math.abs(+tr.dataset.t - NOW) < 0.5));
 }
 $("#toReport2").onclick = e => { e.preventDefault(); $("#toReport").click(); };
-$("#toReport").onclick = () => { if (selTrip != null) { $("#repTrip").value = selTrip; setPage("log"); } };
+$("#toReport").onclick = () => { if (selTrip != null) { $("#repTrip").value = selTrip; RP_TAB = "trip"; setPage("log"); } };
 $("#toDriver").onclick = () => { if (selTrip != null) { $("#drTrip").value = selTrip; setPage("driver"); } };
 /* 운행번호 선택기: 관제·기사 앱·리포트가 같은 '지금 고른 운행'(selTrip)을 쓴다 */
 function tripPickerMount() {
@@ -1220,7 +1224,7 @@ function pickTrip(n) {
   if (msg) msg.textContent = ""; selTrip = n; if ($("#tpIn")) $("#tpIn").value = n;
   if (CUR_PAGE === "live") showTrip(n);
   else if (CUR_PAGE === "driver") renderDriver();
-  else if (CUR_PAGE === "log") { $("#repTrip").value = n; renderReport(); $$("#lgList tr.pick").forEach(x => x.classList.toggle("sel", +x.dataset.trip === n)); }
+  else if (CUR_PAGE === "log") { rpTab("trip"); $("#repTrip").value = n; renderReport(); $$("#lgList tr.pick").forEach(x => x.classList.toggle("sel", +x.dataset.trip === n)); }
 }
 function stepTrip(dir, actOnly) {
   if (!DS) return;
@@ -1229,7 +1233,11 @@ function stepTrip(dir, actOnly) {
   if (nx != null) pickTrip(nx);
 }
 /* 출발 전·배차: 위 요약 띠(일마다 숫자 하나) + 탭 세 개(배차 권고·지도 / 출발 설정 점검 / 동결 점검) */
-let PL_TAB = "disp", LV_TAB = "trip", ST_TAB = "sens";
+let PL_TAB = "disp", LV_TAB = "trip", ST_TAB = "sens", RP_TAB = "trip";
+/* 리포트: 운행 리포트(목록 + 화주용 리포트) / 운행 후 요약 지표(전체 운행 묶음) */
+function rpTab(k) {
+  RP_TAB = k; $$("#rpTabs span").forEach(x => x.classList.toggle("on", x.dataset.t === k)); $$("#p-log [data-rptab]").forEach(c => c.hidden = c.dataset.rptab !== k);
+}
 /* 경보 설정: 민감도 고르기 / 경보 규칙·처리 흐름(산출물 '경보 로직 명세서'가 그래프 아래 1,200px 밖에 묻히던 것) */
 function stTab(k) {
   ST_TAB = k; $$("#stTabs span").forEach(x => x.classList.toggle("on", x.dataset.t === k)); $$("#p-settings [data-sttab]").forEach(c => c.hidden = c.dataset.sttab !== k);
@@ -1503,7 +1511,7 @@ $("#lgQ").oninput = () => { LG_N = 200; renderLog(); };
 $("#lgSort").onchange = () => { LG_N = 200; renderLog(); };
 $$("#lgF button").forEach(b => b.onclick = () => { LG_F = b.dataset.f; $$("#lgF button").forEach(x => x.classList.toggle("on", x === b)); LG_N = 200; renderLog(); });
 /* 알림·관제에서 그 운행의 리포트(손실 어림 포함)로 바로 가기 */
-function openReport(trip) { selTrip = trip; if ($("#repTrip")) $("#repTrip").value = trip; setPage("log"); setTimeout(() => $("#repBody")?.scrollIntoView({behavior: "smooth", block: "start"}), 200); }
+function openReport(trip) { selTrip = trip; if ($("#repTrip")) $("#repTrip").value = trip; RP_TAB = "trip"; setPage("log"); setTimeout(() => $("#repBody")?.scrollIntoView({behavior: "smooth", block: "start"}), 200); }
 async function renderReport() {
   if (!DS) return;
   const trip = selTrip || +$("#repTrip").value; if (!trip) return; $("#repTrip").value = trip; if ($("#tpIn")) $("#tpIn").value = trip;
