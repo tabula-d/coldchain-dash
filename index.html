@@ -69,8 +69,8 @@ header{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:
 .purpose .area{font-size:11px;border-radius:999px;padding:1px 8px;background:var(--accent-soft);color:var(--accent);font-weight:600;white-space:nowrap}
 .purpose .area.res{background:#e9ebef;color:#4b5468}
 select,input{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
-button.btn{font:inherit;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 12px;cursor:pointer}
-button.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.btn, a.btn{font:inherit;text-decoration:none;display:inline-block;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 12px;cursor:pointer}
+button.btn.on, a.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .seg{display:inline-flex}.seg button.btn{border-radius:0;margin-left:-1px}.seg button.btn:first-child{border-radius:8px 0 0 8px;margin-left:0}.seg button.btn:last-child{border-radius:0 8px 8px 0}
 .muted{color:var(--text2)} .small{font-size:12px}
 .page{display:none;flex:1;min-height:0} .page.on{display:flex} .page>*{min-width:0}
@@ -102,7 +102,10 @@ th{font-weight:600;color:var(--text2);text-align:left;background:var(--bg);paddi
 td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums} td.num{white-space:nowrap} tr.grp td{background:var(--bg);padding-top:10px;font-size:12px;border-top:2px solid var(--line)} tr.grp .chip{font-size:11px;margin-left:4px} #mtKrw td{white-space:nowrap}
 tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{background:var(--accent-soft)}
-tr.future{opacity:.3} #p-log [data-rptab][hidden]{display:none!important} #logSummary{display:flex;flex-direction:column;gap:16px} #p-settings [data-sttab][hidden]{display:none!important}
+tr.future{opacity:.3}
+.algo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px;align-items:stretch} @media (max-width:700px){.algo-grid{grid-template-columns:minmax(0,1fr)}}
+.card.algo{display:flex;flex-direction:column;margin:0} .cmd{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0 0} .cmd>div{padding:3px 0} .cmd>div+div{border-top:1px dashed var(--line)} .cmd code{display:block;font:12px/1.5 Consolas,'D2Coding',monospace;overflow-x:auto;white-space:nowrap} .cmd span{display:block;font-size:11px;color:var(--text2)}
+.afiles{margin-top:8px;font-size:12px} .afiles summary{cursor:pointer;color:var(--accent)} .afiles ul{margin:6px 0 0;padding-left:18px;max-height:240px;overflow:auto} .afiles li{margin:2px 0;word-break:break-all} #p-log [data-rptab][hidden]{display:none!important} #logSummary{display:flex;flex-direction:column;gap:16px} #p-settings [data-sttab][hidden]{display:none!important}
 /* 칸 길이 맞추기: 한국어는 단어 중간에서 줄바꿈하지 않음, 숫자 상자는 개수만큼 한 줄에, 나란한 카드는 같은 높이 */
 body{word-break:keep-all;overflow-wrap:break-word}
 .kpis:has(>.kpi:nth-child(2):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 10px)/2)),1fr))} .kpis:has(>.kpi:nth-child(3):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 20px)/3)),1fr))} .kpis:has(>.kpi:nth-child(4):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 30px)/4)),1fr))} .kpis:has(>.kpi:nth-child(5):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 40px)/5)),1fr))} .kpis:has(>.kpi:nth-child(6):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 20px)/3)),1fr))}
@@ -295,6 +298,7 @@ try {
   <button data-page="driver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>기사 앱</button>
   <button data-page="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg>리포트</button>
   <button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>경보<br>설정</button>
+  <button data-page="algo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/><path d="M13.5 4l-3 16"/></svg>알고리즘<br>·코드</button>
   <button data-page="impact" data-v="res"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/></svg>근거</button>
 </nav>
 <main>
@@ -529,6 +533,10 @@ try {
 
 <!-- ===================== 연구·검증 ===================== -->
 <!-- 도입 효과 -->
+<!-- 알고리즘·코드: 최종 제출 코드 내려받기(algorithms/index.json — 이도겸/dash/algo_export.py가 만듦) -->
+<section class="page" id="p-algo"><div class="wrap">
+  <div id="algoBody"><div class="muted small">불러오는 중…</div></div>
+</div></section>
 <section class="page" id="p-impact"><div class="wrap">
   <div class="card"><h2>현행 규칙 대비 제안 경보 체계</h2>
     <div class="sub">현행 = 범위 밖 기록이 나오면 바로 알림, 같은 차량은 <span data-bind="realert">20</span>분 안에 다시 알리지 않음. 제안 = 출발 설정 점검 + 안정 칸 예고 + 이탈 지속 + 누적 노출, 같은 칸 <span data-bind="mergeMin">10</span>분 병합. 맨 위 묶음은 보류해 둔 평가 구간(최종) 값이고, 그 아래는 문턱을 고른 검증 구간(운행번호 <span data-bind="splitVal">60~80%</span>) 값이라 낙관적일 수 있습니다.</div>
@@ -785,6 +793,7 @@ const PAGES = {
   alerts: {title: "알림 기록·처리", area: "op", who: "관제 담당·관리자", now: "차량번호, '설정범위를 벗어났습니다', 발생 시각", add: "관제 보조 순위(무엇부터 볼지), 알림마다 종류·칸·받는 사람·할 일, 기사 선에서 끝났는지, 리포트 바로 가기"},
   log: {title: "리포트", area: "op", who: "관리자·화주 응대", now: "수집 횟수, 이탈 횟수, 온도 기록지", add: "긴 이탈, 벗어난 ℃·분, 설정 문제, 손실 어림, 운행 리포트, 운행 후 요약 지표(기록 품질·100운행당 손실)"},
   metrics: {title: "온도 지표", area: "op", who: "관리자·경영", now: "평균 온도, 이탈 비율(기록의 몇 %)", add: "손실·긴 이탈 기준 지표, 기록 품질, 100운행당 손실"},
+  algo: {title: "알고리즘·코드", area: "op", who: "위밋 개발·데이터 담당", now: "", add: "최종 결과를 만든 코드·모델·판정 파일과 문서를 묶음별 ZIP으로 내려받기"},
   settings: {title: "경보 설정", area: "op", who: "서비스 운영·고객사 관리자", now: "칸 온도 범위, 알림 켜기/끄기", add: "알림 종류별 조건·문턱·받는 사람, 기사 → 관제 처리 흐름, 기준값을 바꿨을 때 알림 수·포착"},
   rank: {title: "관제 보조 순위", area: "res", who: "고객사 관제 담당", now: "알림이 들어온 순서대로 목록", add: "경보가 여러 건 와 있을 때 30분 뒤 심각도 예측(GRU) 순서와 원인별 할 일. 경보 자체(H1)는 그대로. 검증 구간 실데이터 재생"},
   driver: {title: "기사 앱", area: "op", who: "기사", now: "온도 이탈 메시지 한 가지", add: "알림 종류별 할 일 카드"},
@@ -798,11 +807,11 @@ const PAGES = {
   trust: {title: "판정·신뢰도", area: "res", who: "도입 검토·분석 팀", now: "", add: "사전 등록 가설 상태, 시뮬레이터 패턴 검증, 독립 검토·재계산, 사전 등록 변경 기록"}};
 let CUR_PAGE = "live";
 /* 사이드바는 운행 흐름 순서, 같은 묶음 화면은 위쪽 탭으로. 산출물에 해당하는 화면은 맨 위에 표시 */
-const GROUPS = {glance: ["glance"], plan: ["plan"], live: ["live"], driver: ["driver"], log: ["log"], settings: ["settings"], impact: ["impact", "sim", "loss", "trust"], data: ["data", "runs"]};
+const GROUPS = {algo: ["algo"], glance: ["glance"], plan: ["plan"], live: ["live"], driver: ["driver"], log: ["log"], settings: ["settings"], impact: ["impact", "sim", "loss", "trust"], data: ["data", "runs"]};
 /* 합친 화면은 새 자리로(옛 주소도 열림), 팀용·3D는 메뉴에 없고 주소·버튼으로만 */
 const MOVED = {rules: ["settings", "rulesCard"], setupCheck: ["plan", "setupCard"], coldCheck: ["plan", "coldCard"], alerts: ["live", "alertSec"], rank: ["live", "rankCard"], metrics: ["log", "logSummary"], setupPerf: ["impact", "setupPerfCard"]};
 let PREV_PAGE = "live";
-const GTITLE = {glance: "한눈에 요약", plan: "출발 전·배차", live: "관제", driver: "기사 앱", log: "리포트", settings: "경보 설정", impact: "근거", data: "팀용"};
+const GTITLE = {algo: "알고리즘·코드", glance: "한눈에 요약", plan: "출발 전·배차", live: "관제", driver: "기사 앱", log: "리포트", settings: "경보 설정", impact: "근거", data: "팀용"};
 /* 서비스 시안 / 전체 보기. 서비스 시안은 근거 화면(도입 효과·배차 시뮬레이션·손실 금액 환산·신뢰도)을 하위 탭에서 빼고 연구 단서를 숨긴다 */
 const RES_PAGES = new Set(["sim", "impact", "loss", "trust"]);
 const TRIP_PAGES = new Set(["live", "driver", "log"]);   /* 운행번호 선택기를 붙이는 화면 */
@@ -849,6 +858,7 @@ function setPage(pg) {
   if (history.replaceState) history.replaceState(null, "", location.pathname + location.search + "#" + pg);
   if (pg === "runs") loadRuns();
   if (pg === "glance") renderGlance();
+  if (pg === "algo") renderAlgo();
   if (pg === "impact") { renderNext(); renderUpload(); }
   tagSources(); refreshPresetChip(); fillBinds();
   if (pg === "trust") renderTrust();
@@ -1271,6 +1281,28 @@ function clipRows(box, step = 15, sel = "tbody tr") {
   const draw = () => { rows.forEach((r, i) => r.hidden = i >= n); bar.innerHTML = rows.length > n ? `<button class="btn">더 보기 · ${fint(Math.min(20, rows.length - n))}개 더 (남은 ${fint(rows.length - n)}개)</button>` : rows.length > step ? `<button class="btn">접기</button>` : ""; };
   bar.onclick = e => { if (!e.target.closest("button")) return; n = rows.length > n ? n + 20 : step; draw(); };
   box.appendChild(bar); draw();
+}
+/* 알고리즘·코드: 최종 결과(결과종합 12-01)를 만든 코드만 묶음별 ZIP으로. 목록은 algorithms/index.json에서 읽는다(손으로 적지 않음) */
+let ALGO = null;
+const fsize = b => b >= 1e6 ? `${(b / 1e6).toFixed(1)}MB` : `${Math.max(1, Math.round(b / 1e3))}KB`;
+async function renderAlgo() {
+  const box = $("#algoBody"); if (!box) return;
+  if (!ALGO) { try { const r = await fetch("algorithms/index.json", {cache: "no-cache"}); if (!r.ok) throw new Error(r.status); ALGO = await r.json(); }
+    catch (e) { box.innerHTML = `<div class="card"><h2>알고리즘·코드</h2><div class="sub">이 화면은 공개 대시보드에서 내려받을 수 있습니다.</div><a class="btn on" href="https://tabula-d.github.io/coldchain-dash/#algo" target="_blank" rel="noopener">공개 대시보드에서 열기</a></div>`; return; } }
+  const A = ALGO, view = path => `${A.repo}/blob/main/algorithms/files/${path.split("/").map(encodeURIComponent).join("/")}`;
+  const code = A.groups.filter(g => g.run?.length), docs = A.groups.filter(g => !g.run?.length);
+  const card = g => `<div class="card algo"><h2>${esc(g.title)} <span class="tag">${esc(g.tag)}</span></h2><div class="sub">${esc(g.what)}</div>` +
+    (g.io ? `<div class="small" style="margin:6px 0"><b>입력 → 출력</b> ${esc(g.io)}</div>` : "") +
+    (g.run?.length ? `<div class="cmd">${g.run.map(r => { const [c, ...m] = r.split("#"); return `<div><code>${esc(c.trim())}</code>${m.length ? `<span>${esc(m.join("#").trim())}</span>` : ""}</div>`; }).join("")}</div>` : "") +
+    `<div class="toolbar" style="margin-top:auto;padding-top:8px"><a class="btn on" href="${g.zip}" download>ZIP 받기 · ${fsize(g.zip_size)}</a>` +
+    (g.go ? `<a class="ev" data-go="${g.go}">관련 화면 →</a>` : "") + `</div>` +
+    `<details class="afiles"><summary>파일 ${g.files.length}개 보기</summary><ul>${g.files.map(f => `<li><a href="${view(f.path)}" target="_blank" rel="noopener">${esc(f.path)}</a> <span class="muted">${fsize(f.size)}</span></li>`).join("")}</ul></details></div>`;
+  box.innerHTML = `<div class="card"><h2>최종 제출 코드 — 전체 받기</h2>` +
+    `<div class="sub">최종 결과(평가 구간 판정·배차 시뮬레이터 v4 확정 실행)를 만든 코드만 골랐습니다. 묶음마다 필요한 공용 코드(coldeye)와 기준값·보정값·학습된 모델·판정 결과를 함께 넣었고, 옛 버전·탐색 코드는 뺐습니다.</div>` +
+    `<div class="toolbar" style="margin:8px 0"><a class="btn on" href="${A.all.zip}" download>전체 ZIP 받기 · 파일 ${fint(A.all.n_files)}개 · ${fsize(A.all.zip_size)}</a>` +
+    `<a class="btn" href="${A.repo}/tree/main/algorithms" target="_blank" rel="noopener">GitHub에서 보기</a></div>` +
+    `<div class="note">실행: 압축을 푼 폴더에서 <code>pip install -r requirements.txt</code> 뒤 각 묶음의 명령(<code>python -m …</code>). 원자료(위밋 운행 온도 기록)와 대용량 가상데이터 CSV는 들어 있지 않습니다 — 원자료를 <code>data/</code>에 두고, 가상데이터는 같은 seed로 다시 만듭니다. 출처 ${esc(A.source)} · ${esc(A.generated)} 내보냄.</div></div>` +
+    `<div class="sec">알고리즘 묶음 · 문서</div><div class="algo-grid">${[...code, ...docs].map(card).join("")}</div>`;
 }
 let LIVE_TRIP = null;   /* 관제 그래프에 지금 보이는 운행 */
 async function showTrip(trip) {
@@ -2225,7 +2257,7 @@ const CARD_SRC = [["출발 직후 설정 점검 대상", ["real"]], ["추운 날
   ["운행일지", ["real", "assume"]], ["100운행당 손실 어림", ["real", "assume"]], ["지표 바꾸기", ["real"]], ["칸 배치별 품질", ["real"]], ["기록 품질", ["real"]],
   ["관제 보조 순위", ["val", "final"]], ["새 데이터 올리기", ["plan"]], ["다음 단계", ["plan"]], ["알림 처리 흐름", ["real"]], ["알림 기록", ["real"]]];
 function tagSources() {
-  $$(".card > h2").forEach(h => { if (h.querySelector(".src")) return; const tx = h.textContent.trim(), m = CARD_SRC.find(([p]) => tx.startsWith(p)); if (m) h.insertAdjacentHTML("beforeend", srcB(...m[1])); });
+  $$(".card:not(.algo) > h2").forEach(h => { if (h.querySelector(".src")) return; const tx = h.textContent.trim(), m = CARD_SRC.find(([p]) => tx.startsWith(p)); if (m) h.insertAdjacentHTML("beforeend", srcB(...m[1])); });
 }
 /* ---------- 한눈에: 요청에 대한 우리 답(최종 결과 기준) ---------- */
 /* 실운행 데이터의 결과(최종 판정·기준값 표 등). 위 '데이터'에서 가상데이터를 골라도 홈의 결정 카드는 실운행 결과로 */

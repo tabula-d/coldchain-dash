@@ -1,0 +1,7 @@
+# 로컬에서 시험한 버전(2026-11-24). 자동 검사(.github/workflows/tests.yml)도 이것으로 설치한다.
+numpy==2.5.5
+pandas==3.1.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+openpyxl==3.1.5
+pytest==9.2.0

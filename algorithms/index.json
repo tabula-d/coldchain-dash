@@ -1,0 +1,1111 @@
+{
+ "generated": "2026-12-04",
+ "repo": "https://github.com/tabula-d/coldchain-dash",
+ "source": "tabula-d/wemeet-algo · analysis/sealed-ready-2026-11-30",
+ "groups": [
+  {
+   "id": "alarm",
+   "title": "경보 체계",
+   "tag": "H1 · 경보 로직 명세서 · 임계값 리포트",
+   "what": "현행 '범위 밖 기록 1건이면 즉시 알림'을 출발 설정 점검 · 예고 · 지속 · 누적 노출 네 경보와 '기사 먼저 → 안 풀리면 관제' 흐름으로 바꾸고, 같은 실운행에서 현행 규칙과 경보 수·포착률을 비교한다.",
+   "io": "위밋 운행 온도 기록(1분) → 경보 목록, 현행 대비 경보 수·포착률, 기준값 조합표",
+   "run": [
+    "python -m 이도겸.alarm.run                    # 학습·검증 구간(0~80%) 채점",
+    "python -m 이도겸.verify.h1_independent      # 다른 코드로 독립 재계산",
+    "python -m 이도겸.dash.thr_grid               # 기준값 조합표(임계값 리포트)"
+   ],
+   "go": "rules",
+   "zip": "algorithms/zip/alarm.zip",
+   "zip_size": 81580,
+   "files": [
+    {
+     "path": "coldeye/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "coldeye/config.py",
+     "size": 11955
+    },
+    {
+     "path": "coldeye/core/__init__.py",
+     "size": 137
+    },
+    {
+     "path": "coldeye/core/evaluate.py",
+     "size": 11627
+    },
+    {
+     "path": "coldeye/core/excursion.py",
+     "size": 3745
+    },
+    {
+     "path": "coldeye/core/sources.py",
+     "size": 9817
+    },
+    {
+     "path": "coldeye/loss/__init__.py",
+     "size": 87
+    },
+    {
+     "path": "coldeye/loss/product.py",
+     "size": 5564
+    },
+    {
+     "path": "coldeye/paths.py",
+     "size": 1656
+    },
+    {
+     "path": "coldeye/real/__init__.py",
+     "size": 252
+    },
+    {
+     "path": "coldeye/real/data.py",
+     "size": 27270
+    },
+    {
+     "path": "coldeye/sim/__init__.py",
+     "size": 127
+    },
+    {
+     "path": "coldeye/sim/sim.py",
+     "size": 22916
+    },
+    {
+     "path": "requirements.txt",
+     "size": 221
+    },
+    {
+     "path": "이도겸/__init__.py",
+     "size": 140
+    },
+    {
+     "path": "이도겸/alarm/README.md",
+     "size": 2829
+    },
+    {
+     "path": "이도겸/alarm/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/alarm/data.py",
+     "size": 10999
+    },
+    {
+     "path": "이도겸/alarm/run.py",
+     "size": 30707
+    },
+    {
+     "path": "이도겸/alarm/결과_경보체계_2026-11-29.md",
+     "size": 9643
+    },
+    {
+     "path": "이도겸/dash/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/dash/thr_grid.py",
+     "size": 3596
+    },
+    {
+     "path": "이도겸/data/alarm/H1_판정_봉인.json",
+     "size": 760
+    },
+    {
+     "path": "이도겸/data/alarm/params.json",
+     "size": 399
+    },
+    {
+     "path": "이도겸/loss/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/loss/always_out.py",
+     "size": 5045
+    },
+    {
+     "path": "이도겸/loss/team_def.py",
+     "size": 4191
+    },
+    {
+     "path": "이도겸/risk/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/risk/long_exc.py",
+     "size": 10410
+    },
+    {
+     "path": "이도겸/verify/h1_independent.py",
+     "size": 9074
+    }
+   ]
+  },
+  {
+   "id": "synth",
+   "title": "가상데이터 생성 v2.7",
+   "tag": "사건 주입형 가상 운행",
+   "what": "실제 운행을 배경으로 문 개방·냉동기 정지 등 사건 13종의 온도 변화를 탑차 열수지(공기·내벽·화물 3절점)로 더해, 원인·시작 시각 정답이 붙은 가상 운행을 만들고 실데이터와 구별되는지 시험한다.",
+   "io": "실운행 학습 구간 + 외기(기상청·Open-Meteo) → 위밋 형식 CSV + 정답 라벨, 사실감 시험",
+   "run": [
+    "python -m 이도겸.synth.generate --mode real-rate --n 1500 --seed 0 --out 이도겸/data/v2.7/real-rate",
+    "python -m 이도겸.synth.realism                # 판별 AUC 사실감 시험"
+   ],
+   "go": null,
+   "zip": "algorithms/zip/synth.zip",
+   "zip_size": 171810,
+   "files": [
+    {
+     "path": "coldeye/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "coldeye/config.py",
+     "size": 11955
+    },
+    {
+     "path": "coldeye/core/__init__.py",
+     "size": 137
+    },
+    {
+     "path": "coldeye/core/evaluate.py",
+     "size": 11627
+    },
+    {
+     "path": "coldeye/core/excursion.py",
+     "size": 3745
+    },
+    {
+     "path": "coldeye/core/sources.py",
+     "size": 9817
+    },
+    {
+     "path": "coldeye/loss/__init__.py",
+     "size": 87
+    },
+    {
+     "path": "coldeye/loss/product.py",
+     "size": 5564
+    },
+    {
+     "path": "coldeye/paths.py",
+     "size": 1656
+    },
+    {
+     "path": "coldeye/real/__init__.py",
+     "size": 252
+    },
+    {
+     "path": "coldeye/real/data.py",
+     "size": 27270
+    },
+    {
+     "path": "coldeye/real/loss.py",
+     "size": 11180
+    },
+    {
+     "path": "coldeye/sim/__init__.py",
+     "size": 127
+    },
+    {
+     "path": "coldeye/sim/sim.py",
+     "size": 22916
+    },
+    {
+     "path": "requirements.txt",
+     "size": 221
+    },
+    {
+     "path": "이도겸/README.md",
+     "size": 4521
+    },
+    {
+     "path": "이도겸/__init__.py",
+     "size": 140
+    },
+    {
+     "path": "이도겸/door/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/door/detect.py",
+     "size": 4358
+    },
+    {
+     "path": "이도겸/sealguard.py",
+     "size": 799
+    },
+    {
+     "path": "이도겸/synth/__init__.py",
+     "size": 150
+    },
+    {
+     "path": "이도겸/synth/artifacts.py",
+     "size": 6375
+    },
+    {
+     "path": "이도겸/synth/cargo.py",
+     "size": 26655
+    },
+    {
+     "path": "이도겸/synth/context.py",
+     "size": 8940
+    },
+    {
+     "path": "이도겸/synth/generate.py",
+     "size": 119469
+    },
+    {
+     "path": "이도겸/synth/physics.py",
+     "size": 11123
+    },
+    {
+     "path": "이도겸/synth/problems.py",
+     "size": 6671
+    },
+    {
+     "path": "이도겸/synth/realism.py",
+     "size": 12162
+    },
+    {
+     "path": "이도겸/synth/realism_heldout.py",
+     "size": 3505
+    },
+    {
+     "path": "이도겸/synth/validate.py",
+     "size": 9648
+    },
+    {
+     "path": "이도겸/synth/weather.py",
+     "size": 10339
+    },
+    {
+     "path": "이도겸/문제정의_가상데이터_2026-11-27.md",
+     "size": 97439
+    }
+   ]
+  },
+  {
+   "id": "h2",
+   "title": "이탈 예측 GRU + 가상 사전 학습",
+   "tag": "H2",
+   "what": "최근 60분 온도로 30분 안 이탈 시작을 예측하는 GRU를 가상데이터로 먼저 학습한 뒤 실데이터로 마무리했을 때, 실데이터가 적은 조건에서 성능이 오르는지 시험한다.",
+   "io": "실운행 + 가상데이터 → 실데이터 비율(10~100%)별 PR-AUC 비교",
+   "run": [
+    "python -m 이도겸.h2.run2                     # 세 갈래(실데이터만·가상 사전·실배경 사전) 비교, 검증 구간"
+   ],
+   "go": null,
+   "zip": "algorithms/zip/h2.zip",
+   "zip_size": 35039,
+   "files": [
+    {
+     "path": "requirements.txt",
+     "size": 221
+    },
+    {
+     "path": "이도겸/__init__.py",
+     "size": 140
+    },
+    {
+     "path": "이도겸/dash/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/dash/runlog.py",
+     "size": 5210
+    },
+    {
+     "path": "이도겸/data/h2/H2v2_봉인_열기기록.json",
+     "size": 235
+    },
+    {
+     "path": "이도겸/h2/README.md",
+     "size": 3947
+    },
+    {
+     "path": "이도겸/h2/__init__.py",
+     "size": 118
+    },
+    {
+     "path": "이도겸/h2/data.py",
+     "size": 5406
+    },
+    {
+     "path": "이도겸/h2/model.py",
+     "size": 6163
+    },
+    {
+     "path": "이도겸/h2/run.py",
+     "size": 11894
+    },
+    {
+     "path": "이도겸/h2/run2.py",
+     "size": 15730
+    },
+    {
+     "path": "이도겸/h2/결과_H2_2026-11-29.md",
+     "size": 7234
+    },
+    {
+     "path": "이도겸/synth/__init__.py",
+     "size": 150
+    },
+    {
+     "path": "이도겸/synth/labels.py",
+     "size": 9175
+    },
+    {
+     "path": "이도겸/synth/realism.py",
+     "size": 12162
+    }
+   ]
+  },
+  {
+   "id": "cum30",
+   "title": "30분 누적 이탈 예측 GRU-B · 관제 보조 순위",
+   "tag": "E3",
+   "what": "지금까지의 기록으로 30분 뒤까지 쌓일 이탈량(℃·분)을 예측하고(GRU-B는 다른 칸 변화까지 입력), 경보가 몰릴 때 예측이 큰 순서로 관제가 먼저 볼 경보를 정한다.",
+   "io": "실운행 온도 기록 → 30분 누적 이탈 예측, 관제 보조 순위",
+   "run": [
+    "python -m 이도겸.explore16.cum30_data",
+    "python -m 이도겸.explore16.cum30_train        # → out/explore16/models/",
+    "python -m 이도겸.explore16.rank_card          # 관제 보조 순위 카드"
+   ],
+   "go": "rank",
+   "zip": "algorithms/zip/cum30.zip",
+   "zip_size": 1227433,
+   "files": [
+    {
+     "path": "coldeye/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "coldeye/config.py",
+     "size": 11955
+    },
+    {
+     "path": "coldeye/core/__init__.py",
+     "size": 137
+    },
+    {
+     "path": "coldeye/core/evaluate.py",
+     "size": 11627
+    },
+    {
+     "path": "coldeye/core/excursion.py",
+     "size": 3745
+    },
+    {
+     "path": "coldeye/core/sources.py",
+     "size": 9817
+    },
+    {
+     "path": "coldeye/loss/__init__.py",
+     "size": 87
+    },
+    {
+     "path": "coldeye/loss/product.py",
+     "size": 5564
+    },
+    {
+     "path": "coldeye/paths.py",
+     "size": 1656
+    },
+    {
+     "path": "coldeye/real/__init__.py",
+     "size": 252
+    },
+    {
+     "path": "coldeye/real/data.py",
+     "size": 27270
+    },
+    {
+     "path": "coldeye/real/loss.py",
+     "size": 11180
+    },
+    {
+     "path": "coldeye/sim/__init__.py",
+     "size": 127
+    },
+    {
+     "path": "coldeye/sim/sim.py",
+     "size": 22916
+    },
+    {
+     "path": "out/explore16/models/gb_A.pkl",
+     "size": 582108
+    },
+    {
+     "path": "out/explore16/models/gb_B.pkl",
+     "size": 588869
+    },
+    {
+     "path": "out/explore16/models/gru_A.pkl",
+     "size": 225385
+    },
+    {
+     "path": "out/explore16/models/gru_B.pkl",
+     "size": 234063
+    },
+    {
+     "path": "out/explore16/models/gru_B_pre.pkl",
+     "size": 234063
+    },
+    {
+     "path": "requirements.txt",
+     "size": 221
+    },
+    {
+     "path": "이도겸/__init__.py",
+     "size": 140
+    },
+    {
+     "path": "이도겸/door/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/door/detect.py",
+     "size": 4358
+    },
+    {
+     "path": "이도겸/explore16/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/explore16/cum30_data.py",
+     "size": 6946
+    },
+    {
+     "path": "이도겸/explore16/cum30_pairs.py",
+     "size": 2175
+    },
+    {
+     "path": "이도겸/explore16/cum30_sealed.py",
+     "size": 3363
+    },
+    {
+     "path": "이도겸/explore16/cum30_train.py",
+     "size": 8248
+    },
+    {
+     "path": "이도겸/explore16/rank_card.py",
+     "size": 6850
+    },
+    {
+     "path": "이도겸/risk/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/risk/long_exc.py",
+     "size": 10410
+    },
+    {
+     "path": "이도겸/routesim/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/routesim/vehicles.py",
+     "size": 7137
+    },
+    {
+     "path": "이도겸/synth/__init__.py",
+     "size": 150
+    },
+    {
+     "path": "이도겸/synth/artifacts.py",
+     "size": 6375
+    },
+    {
+     "path": "이도겸/synth/cargo.py",
+     "size": 26655
+    },
+    {
+     "path": "이도겸/synth/context.py",
+     "size": 8940
+    },
+    {
+     "path": "이도겸/synth/generate.py",
+     "size": 119469
+    },
+    {
+     "path": "이도겸/synth/physics.py",
+     "size": 11123
+    },
+    {
+     "path": "이도겸/synth/problems.py",
+     "size": 6671
+    },
+    {
+     "path": "이도겸/synth/realism.py",
+     "size": 12162
+    },
+    {
+     "path": "이도겸/synth/validate.py",
+     "size": 9648
+    },
+    {
+     "path": "이도겸/synth/weather.py",
+     "size": 10339
+    }
+   ]
+  },
+  {
+   "id": "routesim",
+   "title": "배송·배차 시뮬레이터 v4 · 손실 인지 배차",
+   "tag": "H3c · H5c",
+   "what": "하루 배송(주문·차량·도로·날씨·문 개방)을 재현하고 배송 중 화물 온도를 모의해, 지금 방식 · 손실 인지 배차(P3+) · 회복 대기 지침(P4c)을 같은 조건에서 비교한다. 실운행 패턴 13개 재현 시험 포함.",
+   "io": "배송 유형별 주문·차량 가정 + 보정값 → 정책별 ℃·분·돈 손실(상대 비교)",
+   "run": [
+    "python -m 이도겸.routesim.compare --type T1 --n 500 --seed 10000   # 정책 비교",
+    "python -m 이도겸.routesim.patterns             # 실운행 패턴 13개 재현 시험",
+    "python -m 이도겸.routesim.plus_train           # P3+ 손실 예측 모델",
+    "python -m 이도겸.routesim.ablation_v4          # P3+ 효과 나누기"
+   ],
+   "go": "sim",
+   "zip": "algorithms/zip/routesim.zip",
+   "zip_size": 1315761,
+   "files": [
+    {
+     "path": "coldeye/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "coldeye/config.py",
+     "size": 11955
+    },
+    {
+     "path": "coldeye/core/__init__.py",
+     "size": 137
+    },
+    {
+     "path": "coldeye/core/evaluate.py",
+     "size": 11627
+    },
+    {
+     "path": "coldeye/core/excursion.py",
+     "size": 3745
+    },
+    {
+     "path": "coldeye/core/sources.py",
+     "size": 9817
+    },
+    {
+     "path": "coldeye/loss/__init__.py",
+     "size": 87
+    },
+    {
+     "path": "coldeye/loss/product.py",
+     "size": 5564
+    },
+    {
+     "path": "coldeye/paths.py",
+     "size": 1656
+    },
+    {
+     "path": "coldeye/real/__init__.py",
+     "size": 252
+    },
+    {
+     "path": "coldeye/real/data.py",
+     "size": 27270
+    },
+    {
+     "path": "coldeye/real/loss.py",
+     "size": 11180
+    },
+    {
+     "path": "coldeye/sim/__init__.py",
+     "size": 127
+    },
+    {
+     "path": "coldeye/sim/sim.py",
+     "size": 22916
+    },
+    {
+     "path": "out/routesim/calib_events.json",
+     "size": 650
+    },
+    {
+     "path": "out/routesim/calib_habit.json",
+     "size": 286
+    },
+    {
+     "path": "out/routesim/calib_length.json",
+     "size": 180
+    },
+    {
+     "path": "out/routesim/calib_road.json",
+     "size": 609
+    },
+    {
+     "path": "out/routesim/calib_t2pool.json",
+     "size": 474
+    },
+    {
+     "path": "out/routesim/plus/model_gb.pkl",
+     "size": 1878899
+    },
+    {
+     "path": "out/routesim/plus/model_gru.pkl",
+     "size": 320314
+    },
+    {
+     "path": "out/routesim/plus/학습보고.json",
+     "size": 2946
+    },
+    {
+     "path": "requirements.txt",
+     "size": 221
+    },
+    {
+     "path": "이도겸/__init__.py",
+     "size": 140
+    },
+    {
+     "path": "이도겸/door/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/door/detect.py",
+     "size": 4358
+    },
+    {
+     "path": "이도겸/loss/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/loss/evidence_model.py",
+     "size": 15321
+    },
+    {
+     "path": "이도겸/risk/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/risk/long_exc.py",
+     "size": 10410
+    },
+    {
+     "path": "이도겸/routesim/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/routesim/ablation_v4.py",
+     "size": 2594
+    },
+    {
+     "path": "이도겸/routesim/calib_events.py",
+     "size": 5735
+    },
+    {
+     "path": "이도겸/routesim/compare.py",
+     "size": 19719
+    },
+    {
+     "path": "이도겸/routesim/dispatch.py",
+     "size": 14438
+    },
+    {
+     "path": "이도겸/routesim/dispatch_v4_summary.py",
+     "size": 3140
+    },
+    {
+     "path": "이도겸/routesim/events.py",
+     "size": 8345
+    },
+    {
+     "path": "이도겸/routesim/fleet.py",
+     "size": 2948
+    },
+    {
+     "path": "이도겸/routesim/g5.py",
+     "size": 6437
+    },
+    {
+     "path": "이도겸/routesim/h3c_method.py",
+     "size": 2943
+    },
+    {
+     "path": "이도겸/routesim/hazard.py",
+     "size": 4843
+    },
+    {
+     "path": "이도겸/routesim/orders.py",
+     "size": 16697
+    },
+    {
+     "path": "이도겸/routesim/patterns.py",
+     "size": 9409
+    },
+    {
+     "path": "이도겸/routesim/places.py",
+     "size": 3359
+    },
+    {
+     "path": "이도겸/routesim/plus.py",
+     "size": 13155
+    },
+    {
+     "path": "이도겸/routesim/plus_train.py",
+     "size": 8004
+    },
+    {
+     "path": "이도겸/routesim/premise.py",
+     "size": 2806
+    },
+    {
+     "path": "이도겸/routesim/recovery.py",
+     "size": 5560
+    },
+    {
+     "path": "이도겸/routesim/roads.py",
+     "size": 1900
+    },
+    {
+     "path": "이도겸/routesim/robust_analyze.py",
+     "size": 8475
+    },
+    {
+     "path": "이도겸/routesim/sim.py",
+     "size": 41860
+    },
+    {
+     "path": "이도겸/routesim/surr_data.py",
+     "size": 6732
+    },
+    {
+     "path": "이도겸/routesim/thermal.py",
+     "size": 11626
+    },
+    {
+     "path": "이도겸/routesim/vehicles.py",
+     "size": 7137
+    },
+    {
+     "path": "이도겸/routesim/설계_2026-11-29.md",
+     "size": 33065
+    },
+    {
+     "path": "이도겸/synth/__init__.py",
+     "size": 150
+    },
+    {
+     "path": "이도겸/synth/artifacts.py",
+     "size": 6375
+    },
+    {
+     "path": "이도겸/synth/cargo.py",
+     "size": 26655
+    },
+    {
+     "path": "이도겸/synth/context.py",
+     "size": 8940
+    },
+    {
+     "path": "이도겸/synth/generate.py",
+     "size": 119469
+    },
+    {
+     "path": "이도겸/synth/physics.py",
+     "size": 11123
+    },
+    {
+     "path": "이도겸/synth/problems.py",
+     "size": 6671
+    },
+    {
+     "path": "이도겸/synth/realism.py",
+     "size": 12162
+    },
+    {
+     "path": "이도겸/synth/validate.py",
+     "size": 9648
+    },
+    {
+     "path": "이도겸/synth/weather.py",
+     "size": 10339
+    }
+   ]
+  },
+  {
+   "id": "loss",
+   "title": "손실 금액 환산",
+   "tag": "손실 시나리오",
+   "what": "이탈의 공기 ℃·분을 화물(상자 겉면·속) ℃·분과 품목 피해를 거쳐 원으로 바꾸고, 손실 경로별로 누가 부담하는지 나눈다(가정 단가).",
+   "io": "운행별 이탈 → 묶음별 원/100운행, 부담 주체",
+   "run": [
+    "python -m 이도겸.losslink.translate_run      # 손실 번역표"
+   ],
+   "go": "loss",
+   "zip": "algorithms/zip/loss.zip",
+   "zip_size": 41646,
+   "files": [
+    {
+     "path": "requirements.txt",
+     "size": 221
+    },
+    {
+     "path": "이도겸/__init__.py",
+     "size": 140
+    },
+    {
+     "path": "이도겸/loss/README.md",
+     "size": 11915
+    },
+    {
+     "path": "이도겸/loss/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/loss/evidence_model.py",
+     "size": 15321
+    },
+    {
+     "path": "이도겸/loss/team_def.py",
+     "size": 4191
+    },
+    {
+     "path": "이도겸/losslink/README.md",
+     "size": 4734
+    },
+    {
+     "path": "이도겸/losslink/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/losslink/avoided_run.py",
+     "size": 7557
+    },
+    {
+     "path": "이도겸/losslink/engine.py",
+     "size": 11180
+    },
+    {
+     "path": "이도겸/losslink/translate_run.py",
+     "size": 14516
+    },
+    {
+     "path": "이도겸/losslink/결과_손실번역_2026-11-29.md",
+     "size": 9590
+    },
+    {
+     "path": "이도겸/risk/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/risk/long_exc.py",
+     "size": 10410
+    }
+   ]
+  },
+  {
+   "id": "judge",
+   "title": "최종 판정",
+   "tag": "평가 구간 열기 · Holm 보정",
+   "what": "보류해 둔 평가 구간(운행번호 80~100%)을 고정 파일 해시 확인 뒤 한 번 열어 사전 등록 가설 7개를 채점하고 Holm으로 보정한다.",
+   "io": "고정한 모델·기준값 + 평가 구간 → 가설별 p·Holm p·통과 여부",
+   "run": [
+    "python -m 이도겸.open_sealed                  # 평가 구간 한 번 열기(8단계)",
+    "python -m 이도겸.holm                         # Holm 7개 보정"
+   ],
+   "go": "trust",
+   "zip": "algorithms/zip/judge.zip",
+   "zip_size": 207096,
+   "files": [
+    {
+     "path": "coldeye/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "coldeye/config.py",
+     "size": 11955
+    },
+    {
+     "path": "coldeye/core/__init__.py",
+     "size": 137
+    },
+    {
+     "path": "coldeye/core/evaluate.py",
+     "size": 11627
+    },
+    {
+     "path": "coldeye/core/excursion.py",
+     "size": 3745
+    },
+    {
+     "path": "coldeye/core/sources.py",
+     "size": 9817
+    },
+    {
+     "path": "coldeye/loss/__init__.py",
+     "size": 87
+    },
+    {
+     "path": "coldeye/loss/product.py",
+     "size": 5564
+    },
+    {
+     "path": "coldeye/paths.py",
+     "size": 1656
+    },
+    {
+     "path": "coldeye/real/__init__.py",
+     "size": 252
+    },
+    {
+     "path": "coldeye/real/data.py",
+     "size": 27270
+    },
+    {
+     "path": "coldeye/real/loss.py",
+     "size": 11180
+    },
+    {
+     "path": "coldeye/sim/__init__.py",
+     "size": 127
+    },
+    {
+     "path": "coldeye/sim/sim.py",
+     "size": 22916
+    },
+    {
+     "path": "requirements.txt",
+     "size": 221
+    },
+    {
+     "path": "이도겸/__init__.py",
+     "size": 140
+    },
+    {
+     "path": "이도겸/data/Holm_판정.json",
+     "size": 3794
+    },
+    {
+     "path": "이도겸/data/봉인_열기기록.json",
+     "size": 19478
+    },
+    {
+     "path": "이도겸/data/사후_민감도_검정력.json",
+     "size": 1808
+    },
+    {
+     "path": "이도겸/door/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/door/detect.py",
+     "size": 4358
+    },
+    {
+     "path": "이도겸/holm.py",
+     "size": 6696
+    },
+    {
+     "path": "이도겸/open_sealed.py",
+     "size": 12471
+    },
+    {
+     "path": "이도겸/posthoc_sealed.py",
+     "size": 4005
+    },
+    {
+     "path": "이도겸/routesim/__init__.py",
+     "size": 0
+    },
+    {
+     "path": "이도겸/routesim/premise.py",
+     "size": 2806
+    },
+    {
+     "path": "이도겸/routesim/vehicles.py",
+     "size": 7137
+    },
+    {
+     "path": "이도겸/sealguard.py",
+     "size": 799
+    },
+    {
+     "path": "이도겸/synth/__init__.py",
+     "size": 150
+    },
+    {
+     "path": "이도겸/synth/artifacts.py",
+     "size": 6375
+    },
+    {
+     "path": "이도겸/synth/cargo.py",
+     "size": 26655
+    },
+    {
+     "path": "이도겸/synth/context.py",
+     "size": 8940
+    },
+    {
+     "path": "이도겸/synth/generate.py",
+     "size": 119469
+    },
+    {
+     "path": "이도겸/synth/physics.py",
+     "size": 11123
+    },
+    {
+     "path": "이도겸/synth/problems.py",
+     "size": 6671
+    },
+    {
+     "path": "이도겸/synth/realism.py",
+     "size": 12162
+    },
+    {
+     "path": "이도겸/synth/validate.py",
+     "size": 9648
+    },
+    {
+     "path": "이도겸/synth/weather.py",
+     "size": 10339
+    },
+    {
+     "path": "이도겸/사전등록_2026-11-29.md",
+     "size": 143930
+    }
+   ]
+  },
+  {
+   "id": "docs",
+   "title": "문서",
+   "tag": "사전 등록 · 결과 · 보고서",
+   "what": "사전 등록(변경 1~26), 최종 결과 종합, 가상데이터·딥러닝 전 과정 보고서, 가정 목록, 파일럿 계획.",
+   "io": "",
+   "run": [],
+   "go": "trust",
+   "zip": "algorithms/zip/docs.zip",
+   "zip_size": 122872,
+   "files": [
+    {
+     "path": "이도겸/pilot/파일럿_사전등록_2026-12-01.md",
+     "size": 4628
+    },
+    {
+     "path": "이도겸/가정목록_2026-11-28.md",
+     "size": 12923
+    },
+    {
+     "path": "이도겸/결과종합_2026-12-01.md",
+     "size": 18289
+    },
+    {
+     "path": "이도겸/보고서_가상데이터_딥러닝_전과정_2026-12-02.md",
+     "size": 137105
+    },
+    {
+     "path": "이도겸/사전등록_2026-11-29.md",
+     "size": 143930
+    }
+   ]
+  }
+ ],
+ "all": {
+  "zip": "algorithms/zip/all.zip",
+  "zip_size": 2677837,
+  "n_files": 120
+ }
+}
