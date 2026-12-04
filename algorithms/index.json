@@ -1261,6 +1261,35 @@
    ]
   }
  ],
+ "reports": [
+  {
+   "title": "가상데이터·딥러닝 전 과정 보고서",
+   "desc": "문제 정의부터 가상데이터 생성, GRU 모델, 경보 체계, 배차 시뮬레이터, 최종 판정과 한계까지 전 과정(2026-12-02).",
+   "html": "algorithms/reports/report_full_2026-12-02.html",
+   "html_size": 164196,
+   "pdf": "algorithms/reports/report_full_2026-12-02.pdf",
+   "pdf_size": 1234418,
+   "md_url": "algorithms/files/이도겸/보고서_가상데이터_딥러닝_전과정_2026-12-02.md"
+  },
+  {
+   "title": "결과 종합 — 최종 판정",
+   "desc": "평가 구간을 연 뒤 가설 7개의 최종 판정(Holm), 경보·사전 학습·배차·시뮬레이터 신뢰도 결과 요약(2026-12-01).",
+   "html": "algorithms/reports/results_2026-12-01.html",
+   "html_size": 23046,
+   "pdf": "algorithms/reports/results_2026-12-01.pdf",
+   "pdf_size": 483327,
+   "md_url": "algorithms/files/이도겸/결과종합_2026-12-01.md"
+  },
+  {
+   "title": "사전 등록",
+   "desc": "평가 구간을 열기 전에 고정한 가설·판정 규칙과 변경 기록 1~26(2026-11-29~12-01).",
+   "html": "algorithms/reports/prereg_2026-11-29.html",
+   "html_size": 156311,
+   "pdf": "algorithms/reports/prereg_2026-11-29.pdf",
+   "pdf_size": 1005441,
+   "md_url": "algorithms/files/이도겸/사전등록_2026-11-29.md"
+  }
+ ],
  "all": {
   "zip": "algorithms/zip/all.zip",
   "zip_size": 2785459,
