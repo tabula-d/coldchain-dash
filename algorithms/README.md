@@ -36,6 +36,7 @@
 - [이도겸/dash/__init__.py](files/이도겸/dash/__init__.py)
 - [이도겸/dash/thr_grid.py](files/이도겸/dash/thr_grid.py)
 - [이도겸/data/alarm/H1_판정_봉인.json](files/이도겸/data/alarm/H1_판정_봉인.json)
+- [이도겸/data/alarm/_cache/modelA.pkl](files/이도겸/data/alarm/_cache/modelA.pkl)
 - [이도겸/data/alarm/params.json](files/이도겸/data/alarm/params.json)
 - [이도겸/loss/__init__.py](files/이도겸/loss/__init__.py)
 - [이도겸/loss/always_out.py](files/이도겸/loss/always_out.py)

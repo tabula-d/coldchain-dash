@@ -105,7 +105,7 @@ tr.pick{cursor:pointer} tr.pick:hover{background:var(--accent-soft)} tr.sel{back
 tr.future{opacity:.3}
 .algo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px;align-items:stretch} @media (max-width:700px){.algo-grid{grid-template-columns:minmax(0,1fr)}}
 .card.algo{display:flex;flex-direction:column;margin:0} .cmd{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0 0} .cmd>div{padding:3px 0} .cmd>div+div{border-top:1px dashed var(--line)} .cmd code{display:block;font:12px/1.5 Consolas,'D2Coding',monospace;overflow-x:auto;white-space:nowrap} .cmd span{display:block;font-size:11px;color:var(--text2)}
-.afiles{margin-top:8px;font-size:12px} .afiles summary{cursor:pointer;color:var(--accent)} .afiles ul{margin:6px 0 0;padding-left:18px;max-height:240px;overflow:auto} .afiles li{margin:2px 0;word-break:break-all} #p-log [data-rptab][hidden]{display:none!important} #logSummary{display:flex;flex-direction:column;gap:16px} #p-settings [data-sttab][hidden]{display:none!important}
+.algo-data{margin-top:0} .algo-stack{display:flex;flex-direction:column;gap:16px} .dgrid{width:auto;margin-top:8px} .dgrid td,.dgrid th{padding:6px 12px 6px 0;text-align:left} .afiles{margin-top:8px;font-size:12px} .afiles summary{cursor:pointer;color:var(--accent)} .afiles ul{margin:6px 0 0;padding-left:18px;max-height:240px;overflow:auto} .afiles li{margin:2px 0;word-break:break-all} #p-log [data-rptab][hidden]{display:none!important} #logSummary{display:flex;flex-direction:column;gap:16px} #p-settings [data-sttab][hidden]{display:none!important}
 /* 칸 길이 맞추기: 한국어는 단어 중간에서 줄바꿈하지 않음, 숫자 상자는 개수만큼 한 줄에, 나란한 카드는 같은 높이 */
 body{word-break:keep-all;overflow-wrap:break-word}
 .kpis:has(>.kpi:nth-child(2):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 10px)/2)),1fr))} .kpis:has(>.kpi:nth-child(3):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 20px)/3)),1fr))} .kpis:has(>.kpi:nth-child(4):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 30px)/4)),1fr))} .kpis:has(>.kpi:nth-child(5):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 40px)/5)),1fr))} .kpis:has(>.kpi:nth-child(6):last-child){grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - 20px)/3)),1fr))}
@@ -1290,7 +1290,23 @@ async function renderAlgo() {
   if (!ALGO) { try { const r = await fetch("algorithms/index.json", {cache: "no-cache"}); if (!r.ok) throw new Error(r.status); ALGO = await r.json(); }
     catch (e) { box.innerHTML = `<div class="card"><h2>알고리즘·코드</h2><div class="sub">이 화면은 공개 대시보드에서 내려받을 수 있습니다.</div><a class="btn on" href="https://tabula-d.github.io/coldchain-dash/#algo" target="_blank" rel="noopener">공개 대시보드에서 열기</a></div>`; return; } }
   const A = ALGO, view = path => `${A.repo}/blob/main/algorithms/files/${path.split("/").map(encodeURIComponent).join("/")}`;
-  const code = A.groups.filter(g => g.run?.length), docs = A.groups.filter(g => !g.run?.length);
+  const code = A.groups.filter(g => g.run?.length), docs = A.groups.filter(g => !g.run?.length && !g.kind), data = A.groups.filter(g => g.kind);
+  /* 결과 묶음: 폴더별 파일 수·크기 표 + ZIP 하나, 릴리스: 파일마다 받기 링크 */
+  const bcard = g => `<div class="card algo algo-data"><h2>${esc(g.title)} <span class="tag">${esc(g.tag)}</span></h2><div class="sub">${esc(g.what)}</div>` +
+    `<table class="dgrid"><thead><tr><th>폴더</th><th class="num">파일</th><th class="num">크기</th></tr></thead><tbody>${g.summary.map(r => `<tr><td><code>${esc(r.path)}</code></td><td class="num">${fint(r.n)}</td><td class="num">${fsize(r.size)}</td></tr>`).join("")}</tbody></table>` +
+    `<div class="toolbar" style="margin-top:8px"><a class="btn on" href="${g.zip}" download>결과 ZIP 받기 · 파일 ${fint(g.n_files)}개 · ${fsize(g.zip_size)}</a>${g.go ? `<a class="ev" data-go="${g.go}">관련 화면 →</a>` : ""}</div></div>`;
+  const rcard = g => `<div class="card algo algo-data"><h2>${esc(g.title)} <span class="tag">${esc(g.tag)}</span></h2><div class="sub">${esc(g.what)}</div>` +
+    `<div class="toolbar" style="margin-top:8px;flex-wrap:wrap">${g.files.map(f => `<a class="btn" href="${f.url}">${esc(f.label)} · ${fsize(f.size)}</a>`).join("")}</div></div>`;
+  const kcard = g => g.kind === "bundle" ? bcard(g) : g.kind === "release" ? rcard(g) : dcard(g);
+  const dcard = g => { const z = {}; const other = []; g.files.forEach(f => { const m = f.path.match(/\/(train|val|eval)_([a-z-]+)\.zip$/); if (m) (z[m[1]] = z[m[1]] || {})[m[2]] = f; else other.push(f); });
+    const sets = ["train", "val", "eval"].filter(k => z[k]), modes = [...new Set(Object.values(z).flatMap(o => Object.keys(o)))];
+    const SN = {train: "train · 학습", val: "val · 검증", eval: "eval · 평가"};
+    return `<div class="card algo algo-data"><h2>${esc(g.title)} <span class="tag">${esc(g.tag)}</span></h2><div class="sub">${esc(g.what)}</div>` +
+      (g.io ? `<div class="small" style="margin:6px 0"><b>ZIP 안</b> ${esc(g.io)}</div>` : "") +
+      `<table class="dgrid"><thead><tr><th>세트</th>${modes.map(m => `<th>${esc(m)}</th>`).join("")}</tr></thead><tbody>` +
+      sets.map(k => `<tr><td><b>${SN[k] || k}</b></td>${modes.map(m => z[k][m] ? `<td><a class="btn on" href="${z[k][m].url}" download>받기 · ${fsize(z[k][m].size)}</a></td>` : "<td></td>").join("")}</tr>`).join("") + `</tbody></table>` +
+      `<div class="toolbar" style="margin-top:8px">${other.map(f => `<a class="btn" href="${f.url}" download>${esc(f.path.split("/").pop())} · ${fsize(f.size)}</a>`).join("")}</div>` +
+      `<div class="note">합계 ${fsize(g.zip_size)}. 받은 ZIP을 풀면 <code>{세트}/{모드}/synthetic_trips.csv</code> 등이 나옵니다. 파일해시.txt로 내려받은 파일을 확인할 수 있습니다(<code>sha256sum -c</code>). 생성 코드는 위 '가상데이터 생성 v2.7' 묶음.</div></div>`; };
   const card = g => `<div class="card algo"><h2>${esc(g.title)} <span class="tag">${esc(g.tag)}</span></h2><div class="sub">${esc(g.what)}</div>` +
     (g.io ? `<div class="small" style="margin:6px 0"><b>입력 → 출력</b> ${esc(g.io)}</div>` : "") +
     (g.run?.length ? `<div class="cmd">${g.run.map(r => { const [c, ...m] = r.split("#"); return `<div><code>${esc(c.trim())}</code>${m.length ? `<span>${esc(m.join("#").trim())}</span>` : ""}</div>`; }).join("")}</div>` : "") +
@@ -1302,7 +1318,8 @@ async function renderAlgo() {
     `<div class="toolbar" style="margin:8px 0"><a class="btn on" href="${A.all.zip}" download>전체 ZIP 받기 · 파일 ${fint(A.all.n_files)}개 · ${fsize(A.all.zip_size)}</a>` +
     `<a class="btn" href="${A.repo}/tree/main/algorithms" target="_blank" rel="noopener">GitHub에서 보기</a></div>` +
     `<div class="note">실행: 압축을 푼 폴더에서 <code>pip install -r requirements.txt</code> 뒤 각 묶음의 명령(<code>python -m …</code>). 원자료(위밋 운행 온도 기록)와 대용량 가상데이터 CSV는 들어 있지 않습니다 — 원자료를 <code>data/</code>에 두고, 가상데이터는 같은 seed로 다시 만듭니다. 출처 ${esc(A.source)} · ${esc(A.generated)} 내보냄.</div></div>` +
-    `<div class="sec">알고리즘 묶음 · 문서</div><div class="algo-grid">${[...code, ...docs].map(card).join("")}</div>`;
+    `<div class="sec">알고리즘 묶음 · 문서</div><div class="algo-grid">${[...code, ...docs].map(card).join("")}</div>` +
+    (data.length ? `<div class="sec">데이터 · 결과 파일</div><div class="algo-stack">${data.map(kcard).join("")}</div>` : "");
 }
 let LIVE_TRIP = null;   /* 관제 그래프에 지금 보이는 운행 */
 async function showTrip(trip) {

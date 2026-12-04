@@ -16,7 +16,7 @@
    ],
    "go": "rules",
    "zip": "algorithms/zip/alarm.zip",
-   "zip_size": 81580,
+   "zip_size": 189218,
    "files": [
     {
      "path": "coldeye/__init__.py",
@@ -109,6 +109,10 @@
     {
      "path": "이도겸/data/alarm/H1_판정_봉인.json",
      "size": 760
+    },
+    {
+     "path": "이도겸/data/alarm/_cache/modelA.pkl",
+     "size": 254003
     },
     {
      "path": "이도겸/data/alarm/params.json",
@@ -1101,11 +1105,165 @@
      "size": 143930
     }
    ]
+  },
+  {
+   "id": "synthdata",
+   "kind": "data",
+   "title": "가상데이터 v2.7 확정본",
+   "tag": "train 1,500 · val 750 · eval 750운행",
+   "what": "위밋 실운행(학습 구간 = 운행번호 앞 60%)을 배경으로 물리로 계산한 사건 차이를 얹은 가상 운행. 원인·시작 시각 정답 포함. 모드: real-rate(실제 빈도) · enriched(사건 많이, 원인 학습용) · context(상황 정보 추가).",
+   "io": "ZIP 하나 = synthetic_trips.csv(위밋 원본과 같은 열) · events.csv(사건 정답) · minute_labels.csv(분 단위 정답) · trips·cargo·context·arrivals·weather_used·meta",
+   "run": [],
+   "go": null,
+   "zip": null,
+   "zip_size": 77914467,
+   "files": [
+    {
+     "path": "data/synth/v2.7/README.md",
+     "size": 2367,
+     "url": "algorithms/files/data/synth/v2.7/README.md"
+    },
+    {
+     "path": "data/synth/v2.7/eval_context.zip",
+     "size": 6481413,
+     "url": "algorithms/files/data/synth/v2.7/eval_context.zip"
+    },
+    {
+     "path": "data/synth/v2.7/eval_enriched.zip",
+     "size": 6308326,
+     "url": "algorithms/files/data/synth/v2.7/eval_enriched.zip"
+    },
+    {
+     "path": "data/synth/v2.7/eval_real-rate.zip",
+     "size": 6267371,
+     "url": "algorithms/files/data/synth/v2.7/eval_real-rate.zip"
+    },
+    {
+     "path": "data/synth/v2.7/train_context.zip",
+     "size": 13271559,
+     "url": "algorithms/files/data/synth/v2.7/train_context.zip"
+    },
+    {
+     "path": "data/synth/v2.7/train_enriched.zip",
+     "size": 13190387,
+     "url": "algorithms/files/data/synth/v2.7/train_enriched.zip"
+    },
+    {
+     "path": "data/synth/v2.7/train_real-rate.zip",
+     "size": 12753565,
+     "url": "algorithms/files/data/synth/v2.7/train_real-rate.zip"
+    },
+    {
+     "path": "data/synth/v2.7/val_context.zip",
+     "size": 6642453,
+     "url": "algorithms/files/data/synth/v2.7/val_context.zip"
+    },
+    {
+     "path": "data/synth/v2.7/val_enriched.zip",
+     "size": 6499443,
+     "url": "algorithms/files/data/synth/v2.7/val_enriched.zip"
+    },
+    {
+     "path": "data/synth/v2.7/val_real-rate.zip",
+     "size": 6478464,
+     "url": "algorithms/files/data/synth/v2.7/val_real-rate.zip"
+    },
+    {
+     "path": "data/synth/v2.7/가상데이터_v2.7_요약.xlsx",
+     "size": 10185,
+     "url": "algorithms/files/data/synth/v2.7/가상데이터_v2.7_요약.xlsx"
+    },
+    {
+     "path": "data/synth/v2.7/파일해시.txt",
+     "size": 8934,
+     "url": "algorithms/files/data/synth/v2.7/파일해시.txt"
+    }
+   ]
+  },
+  {
+   "id": "results",
+   "kind": "bundle",
+   "title": "최종 결과 파일",
+   "tag": "평가 구간 결과 · 시뮬레이터 v4 확정 실행 · 학습 기록",
+   "what": "최종 판정과 문서가 가리키는 결과·모델: 30분 누적 예측·관제 보조 순위 결과(explore16), 시뮬레이터 v4 확정 실행 짝 비교·요약·효과 나누기·강건성·CVaR·사후 분석·보정 결과와 차량 보정·P3+ 모델(routesim), 학습 실행 기록(runs).",
+   "io": "",
+   "run": [],
+   "go": "impact",
+   "zip": "algorithms/zip/results.zip",
+   "zip_size": 35603753,
+   "files": [],
+   "summary": [
+    {
+     "path": "out/README_산출물.md",
+     "n": 1,
+     "size": 1711
+    },
+    {
+     "path": "out/explore16",
+     "n": 19,
+     "size": 4021791
+    },
+    {
+     "path": "out/routesim",
+     "n": 699,
+     "size": 123684536
+    },
+    {
+     "path": "out/runs",
+     "n": 574,
+     "size": 6596668
+    }
+   ],
+   "n_files": 1293
+  },
+  {
+   "id": "release",
+   "kind": "release",
+   "title": "큰 파일 (GitHub 릴리스)",
+   "tag": "final-2026-12-01",
+   "what": "용량이 커서 저장소 대신 릴리스에 올린 최종 파일. 시뮬레이터 v4 확정 실행 원자료와 세트 단위로 묶은 가상데이터 v2.7, 대시보드 데이터 묶음.",
+   "go": null,
+   "zip": null,
+   "zip_size": 99337287,
+   "run": [],
+   "io": "",
+   "files": [
+    {
+     "path": "dashboard_data.json.zip",
+     "size": 1278824,
+     "label": "대시보드 데이터 묶음(전체 화면 자료)",
+     "url": "https://github.com/tabula-d/coldchain-dash/releases/download/final-2026-12-01/dashboard_data.json.zip"
+    },
+    {
+     "path": "sim_v4_raw.zip",
+     "size": 20162456,
+     "label": "시뮬레이터 v4 확정 실행 원자료",
+     "url": "https://github.com/tabula-d/coldchain-dash/releases/download/final-2026-12-01/sim_v4_raw.zip"
+    },
+    {
+     "path": "synthetic_v27_eval.zip",
+     "size": 19058104,
+     "label": "가상데이터 v2.7 eval(세 모드 한 묶음)",
+     "url": "https://github.com/tabula-d/coldchain-dash/releases/download/final-2026-12-01/synthetic_v27_eval.zip"
+    },
+    {
+     "path": "synthetic_v27_train.zip",
+     "size": 39216555,
+     "label": "가상데이터 v2.7 train(세 모드 한 묶음)",
+     "url": "https://github.com/tabula-d/coldchain-dash/releases/download/final-2026-12-01/synthetic_v27_train.zip"
+    },
+    {
+     "path": "synthetic_v27_val.zip",
+     "size": 19621348,
+     "label": "가상데이터 v2.7 val(세 모드 한 묶음)",
+     "url": "https://github.com/tabula-d/coldchain-dash/releases/download/final-2026-12-01/synthetic_v27_val.zip"
+    }
+   ]
   }
  ],
  "all": {
   "zip": "algorithms/zip/all.zip",
-  "zip_size": 2677837,
-  "n_files": 120
+  "zip_size": 2785459,
+  "n_files": 121
  }
 }
